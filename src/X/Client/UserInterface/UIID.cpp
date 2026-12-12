@@ -36,7 +36,9 @@ static BOOL sStartWithValidUIIDHash(LPCSTR szLabel, uint64& dwHash) {
         }
         if (!bLegalValue)
             return FALSE;
-        dwLocalHash = (dwLocalHash << 4) + cCharValue;
+        dwLocalHash += cCharValue;
+        if (i != 15)
+            dwLocalHash <<= 4;
     }
     dwHash = dwLocalHash;
     return TRUE;
