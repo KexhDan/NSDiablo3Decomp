@@ -1178,7 +1178,6 @@ void UITransmute::ReplaceItemsWithCopies()
 // Inference: early returns express original common exit branches; the found-slot
 // break preserves the original first available column/row selection.
 #line 352
-// NON_MATCHING: Clang eliminates the initial grid-square type reset before the replacement type is stored.
 BOOL UITransmute::ForceAddItem(const ActorCommonData * ptACDItem, const IVector2D * pvGridSlot, const GBID gbidItem, const int64 nStackCount, const TransmuteRecipeIngredientType eType, const BOOL bPlaySound, const int64 nCurrencyCountNeededForRecipe)
 {
 #line 361
@@ -1273,7 +1272,6 @@ BOOL UITransmute::ForceAddItem(const ActorCommonData * ptACDItem, const IVector2
     {
         tSquare.Clear();
         tSquare.id = ptACDItem->id;
-        tSquare.eType = eType;
     }
     else
     {
@@ -1294,8 +1292,8 @@ BOOL UITransmute::ForceAddItem(const ActorCommonData * ptACDItem, const IVector2
         tSquare.idACDFakeItem = idACDFakeItem;
         tSquare.nCountForGBID = nStackCount;
         tSquare.nCurrencyCountNeededForRecipe = nCurrencyCountNeededForRecipe;
-        tSquare.eType = eType;
     }
+    tSquare.eType = eType;
     if (bLargeItem)
     {
 #line 510
