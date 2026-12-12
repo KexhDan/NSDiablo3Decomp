@@ -7382,7 +7382,6 @@ void SPlayerAllPlayersLearnLore(
 
 
 
-// NON_MATCHING: The target duplicates the PlayerGetNextInGame call on the nonlocal and already-learned skip path.
 void SPlayerLearnLore(
     const ACDID idACDPlayer,
     const SNO snoLore)
@@ -7399,41 +7398,49 @@ void SPlayerLearnLore(
 
     PlayerList listDestPlayers(PlayerListGetElementPool());
 
-    for (Player * ptPlayer = PlayerGetFirstInGame(); ptPlayer; ptPlayer = PlayerGetNextInGame(ptPlayer))
+    for (Player * ptPlayer = PlayerGetFirstInGame(); ptPlayer; )
     {
         if (!PlayersAreLocalToEachOther(*ptPlayer, *ptOriginalPlayer))
+        {
+            ptPlayer = PlayerGetNextInGame(ptPlayer);
             continue;
-
+        }
         if (ptPlayer->tHeroStateData.tSavedData.tLearnedLore.Find(snoLore) != -1)
+        {
+            ptPlayer = PlayerGetNextInGame(ptPlayer);
             continue;
+        }
 
         listDestPlayers.AddTail_Tracked(ptPlayer);
 
         ptPlayer->tHeroStateData.tSavedData.tLearnedLore.Add(snoLore);
 
-        ScopedLoreDefinitionLockR pdefLore(snoLore);
-        if (pdefLore->nXPLevel > 0)
         {
-            ScopedGameBalanceDefinitionLockR ptGameBalDef(GlobalSNOGet(GLOBALSNO_GB_EXPERIENCE));
-            const ExperienceTable & tExpTable = ptGameBalDef->tExperienceTable;
-            ActorCommonData & tACDPlayer = ACDGet(ptPlayer->idPlayerACD);
-            int32 nXPAmount = tExpTable.ptExperienceLevels[tACDPlayer.AttributesGetInt(ATTRIBUTE_LEVEL) - 1].nLoreTierXP[pdefLore->nXPTier];
-            BOOL fAwardedToPlayer = ExperienceGrantDirectly(tACDPlayer, nXPAmount, TRUE, FALSE);
-            if (fAwardedToPlayer)
+            ScopedLoreDefinitionLockR pdefLore(snoLore);
+            if (pdefLore->nXPLevel > 0)
             {
-                FloatingAmountMessage tMessage;
-                tMessage.wpPlace = tACDPlayer.GetWorldPlaceCenter();
-                tMessage.eType = FLOATING_NUMBER_TYPE_XP;
-                tMessage.nAmount = nXPAmount;
-                MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
+                ScopedGameBalanceDefinitionLockR ptGameBalDef(GlobalSNOGet(GLOBALSNO_GB_EXPERIENCE));
+                const ExperienceTable & tExpTable = ptGameBalDef->tExperienceTable;
+                ActorCommonData & tACDPlayer = ACDGet(ptPlayer->idPlayerACD);
+                int32 nXPAmount = tExpTable.ptExperienceLevels[tACDPlayer.AttributesGetInt(ATTRIBUTE_LEVEL) - 1].nLoreTierXP[pdefLore->nXPTier];
+                BOOL fAwardedToPlayer = ExperienceGrantDirectly(tACDPlayer, nXPAmount, TRUE, FALSE);
+                if (fAwardedToPlayer)
+                {
+                    FloatingAmountMessage tMessage;
+                    tMessage.wpPlace = tACDPlayer.GetWorldPlaceCenter();
+                    tMessage.eType = FLOATING_NUMBER_TYPE_XP;
+                    tMessage.nAmount = nXPAmount;
+                    MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
+                }
+            }
+
+            {
+                Achievement::EvaluationData tEvaluationData;
+                tEvaluationData.SetPlayer(ptPlayer);
+                tEvaluationData.EvaluateEvent(ptPlayer, Achievement::ACH_EVENT_LORE_LEARNED, pdefLore->snoConversation, 1, (uint32)sub_71007b5e70());
             }
         }
-
-        {
-            Achievement::EvaluationData tEvaluationData;
-            tEvaluationData.SetPlayer(ptPlayer);
-            tEvaluationData.EvaluateEvent(ptPlayer, Achievement::ACH_EVENT_LORE_LEARNED, pdefLore->snoConversation, 1, (uint32)sub_71007b5e70());
-        }
+        ptPlayer = PlayerGetNextInGame(ptPlayer);
     }
 
     LoreMessage tMessage;
