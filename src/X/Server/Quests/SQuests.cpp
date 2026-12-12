@@ -3585,12 +3585,12 @@ BOOL SQuestsAdvanceTo(SNO snoQuest, int32 nStepUID, BOOL bAllowRollback)
     if (nStepIndex < 0)
         return FALSE;
 
-    if (bAllowRollback)
+    if (!bAllowRollback)
     {
-        if (ptQuestInstance->eInstanceState == QUEST_INSTANCE_COMPLETED)
+        if (!QuestStepIsReachableByStep(snoQuest, ptQuestInstance->nCurrentStepUID, nNextStepUID))
             return FALSE;
     }
-    else if (!QuestStepIsReachableByStep(snoQuest, ptQuestInstance->nCurrentStepUID, nNextStepUID))
+    else if (ptQuestInstance->eInstanceState == QUEST_INSTANCE_COMPLETED)
     {
         return FALSE;
     }
