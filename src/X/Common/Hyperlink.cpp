@@ -577,14 +577,14 @@ void HyperlinkRemoveFormattingFromString(
             if (HyperlinkGetPrettyName(szTemp, pszBegin, sizeof(szTemp), TRUE))
             {
                 Blizzard::String::Append(pszModifiedString, szTemp, nLen);
-                pszHyperLinkBegin = pszString = pszBegin;
+                pszString = pszBegin;
+                pszHyperLinkBegin = Blizzard::String::Find(pszString, "|H");
             }
             else
             {
                 pszString = pszBegin;
-                pszHyperLinkBegin = pszString + 2;
+                pszHyperLinkBegin = Blizzard::String::Find(pszString + 2, "|H");
             }
-            pszHyperLinkBegin = Blizzard::String::Find(pszHyperLinkBegin, "|H");
         }
         Blizzard::String::Append(pszModifiedString, pszString, nLen);
     }
