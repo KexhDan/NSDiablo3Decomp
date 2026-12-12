@@ -4228,7 +4228,6 @@ BOOL PlayerCanChangeLoadoutEquipment(const Player & tPlayer, int32 nLoadoutIndex
 
 
 
-// NON_MATCHING: Clang branches around rune reads and uses a different final potion comparison.
 BOOL PlayerLoadoutMatchesCurrentEquipment(
     const Player & tPlayer,
     int32 nLoadoutIndex)
@@ -4339,31 +4338,28 @@ BOOL PlayerLoadoutMatchesCurrentEquipment(
     }
 
     ACDNetworkName annLoadoutPotion = tLoadout.tEquippedPotion.annPotion;
-    if (annLoadoutPotion == ANN_INVALID)
+    if (annLoadoutPotion != ANN_INVALID ||
+        PlayerGetPotionBtnAssignment(&tPlayer).m_gbidItem != GlobalGBIDGet(GLOBALGBID_ITEM_HEALTHPOTION_BOTTOMLESS))
     {
-        if (PlayerGetPotionBtnAssignment(&tPlayer).m_gbidItem == GlobalGBIDGet(GLOBALGBID_ITEM_HEALTHPOTION_BOTTOMLESS))
-            return TRUE;
+        if (annLoadoutPotion == ANN_INVALID)
+        {
+            InventoryLocation tInvLoc;
+            ACDInventoryLocationSet(tInvLoc, tPlayer.idPlayerACD, SLOT_PLAYER_BASE_HEALTHPOTION, 0, 0);
+            ACDID idPotion = ACDInventoryGetItemInSlot(tInvLoc);
+            annLoadoutPotion = ANNFromACD(idPotion);
+        }
 
-        InventoryLocation tInvLoc;
-        ACDInventoryLocationSet(tInvLoc, tPlayer.idPlayerACD, SLOT_PLAYER_BASE_HEALTHPOTION, 0, 0);
-        ACDID idPotion = ACDInventoryGetItemInSlot(tInvLoc);
-        annLoadoutPotion = ANNFromACD(idPotion);
+        if (!ACDTryToGet(ACDFromANN(annLoadoutPotion)))
+        {
+            return FALSE;
+        }
+
+        const HotbarButtonData & tButtonData = PlayerGetPotionBtnAssignment(&tPlayer);
+        if (tButtonData.m_annItem != annLoadoutPotion)
+            return FALSE;
     }
 
-    if (!ACDTryToGet(ACDFromANN(annLoadoutPotion)))
-    {
-        return FALSE;
-    }
-
-    const HotbarButtonData & tButtonData = PlayerGetPotionBtnAssignment(&tPlayer);
-    if (tButtonData.m_annItem != annLoadoutPotion)
-        return FALSE;
     return TRUE;
-
-
-
-
-
 }
 
 
