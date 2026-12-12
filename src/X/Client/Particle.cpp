@@ -2108,14 +2108,15 @@ void ParticleSystemLostRActor(RActor * ptRActor)
         POS posDelete = ptParticleSystem->tParticleRActorList.Find(ptRActor->id);
         ptParticleSystem->tParticleRActorList.RemoveAt(posDelete);
         ptParticleSystem->idCapturedRActor = RACTORID_INVALID;
-        if (ptParticleSystem->eType >= PSTYPE_FOLIAGE_ACTOR && ptParticleSystem->eType <= PSTYPE_CLUTTER_DYNAMIC)
+        switch (ptParticleSystem->eType)
         {
-
-
-
-
-
+        case PSTYPE_FOLIAGE_ACTOR:
+        case PSTYPE_FOLIAGE_BILLBOARD:
+        case PSTYPE_FOLIAGE_DYNAMIC:
+        case PSTYPE_CLUTTER_BILLBOARD:
+        case PSTYPE_CLUTTER_DYNAMIC:
             ptGlobals->tParticleCounts.nStaticCount--;
+            break;
         }
 
 
