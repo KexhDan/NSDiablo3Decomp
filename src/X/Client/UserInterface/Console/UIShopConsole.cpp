@@ -738,7 +738,9 @@ inline UIInventoryViewItemsProvider * PlayerShopScreen::GetProviderForView(const
 
     if (ptView == GetSecondaryView())
     {
-        return eShopMode == SHOP_MODE_REPAIR ? static_cast<UIInventoryViewItemsProvider *>(&m_tSynchedItemProvider) : &m_tEquippedItemProvider;
+        if (eShopMode != SHOP_MODE_REPAIR)
+            return &m_tEquippedItemProvider;
+        return &m_tSynchedItemProvider;
     }
 
     switch (eShopMode)
@@ -747,10 +749,10 @@ inline UIInventoryViewItemsProvider * PlayerShopScreen::GetProviderForView(const
         return &m_tPlayerItemsProvider;
     case SHOP_MODE_BUYING:
         return &m_tShopItemsProvider;
-    case SHOP_MODE_REPAIR:
-        return &m_tRepairItemsProvider;
     case SHOP_MODE_BUYBACK:
         return &m_tBuybackItemsProvider;
+    case SHOP_MODE_REPAIR:
+        return &m_tRepairItemsProvider;
     }
     return NULL;
 }
