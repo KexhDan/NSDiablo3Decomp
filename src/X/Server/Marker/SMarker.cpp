@@ -669,7 +669,7 @@ static BOOL sActorAddInitializeForSpawnItem(
     tActorAdd.eTeam = TEAM_MONSTER_0;
     tActorAdd.idMarkersSScene = idSScene;
     tActorAdd.tMarkersName = MarkerStringHash("DistributionMarker");
-    tActorAdd.dwActorAddFlags = dwActorAddFlags | (1 << ACTORADD_USE_NEW_ENCOUNTER_PASSABILITY) | (1 << ACTORADD_IS_FROM_DISTRIBUTION);
+    tActorAdd.dwActorAddFlags = dwActorAddFlags;
     tActorAdd.eMonsterRarity = tItem.eMonsterRarity;
     tActorAdd.idLevelArea = idLevelArea;
     tActorAdd.tNavMeshHandle = tNavMeshHandle;
@@ -1415,7 +1415,6 @@ void sSpawnChampionPack(
 
 
 
-// NON_MATCHING: 1300 vs 1304 bytes; on DWARF lines; only the prologue differs: the two hoisted EncounterResolve argument addresses (&tActorAdd.tSNOName, &tActorAdd.eTeam) are stored with one stp where the original uses two str. Tried the || form of the item filter.
 void SpawnGroupInstantiate(
     const LevelAreaSpawnPopulation & tSpawnPop,
     int32 nSpawnPopIndex,
@@ -1444,6 +1443,7 @@ void SpawnGroupInstantiate(
 
 
 
+    const uint32 dwSpawnFlags = dwActorAddFlags | (1 << ACTORADD_USE_NEW_ENCOUNTER_PASSABILITY) | (1 << ACTORADD_IS_FROM_DISTRIBUTION);
     for (int32 i = 0; i < tSpawnGroup.nSpawnItemCount; ++i)
     {
         LevelAreaSpawnItem & tItem = tSpawnGroup.arSpawnItems[i];
@@ -1466,7 +1466,7 @@ void SpawnGroupInstantiate(
 
         EncounterAddInitialize(tEncounterAdd, listGroupAffixes);
 
-        if (sActorAddInitializeForSpawnItem(tActorAdd, tItem, idSScene, dwActorAddFlags, idLevelArea, tNavMeshHandle, tPlace))
+        if (sActorAddInitializeForSpawnItem(tActorAdd, tItem, idSScene, dwSpawnFlags, idLevelArea, tNavMeshHandle, tPlace))
         {
             tActorAdd.eTeam = tSpawnGroup.eTeam;
 
@@ -1488,7 +1488,7 @@ void SpawnGroupInstantiate(
                     {
 
 
-                        if (sActorAddInitializeForSpawnItem(tActorAdd, tItemMinion, idSScene, dwActorAddFlags, idLevelArea, tNavMeshHandle, tPlace))
+                        if (sActorAddInitializeForSpawnItem(tActorAdd, tItemMinion, idSScene, dwSpawnFlags, idLevelArea, tNavMeshHandle, tPlace))
                         {
                             tActorAdd.eTeam = tSpawnGroup.eTeam;
 
