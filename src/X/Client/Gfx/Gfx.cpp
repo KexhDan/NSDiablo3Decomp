@@ -697,7 +697,6 @@ static void sSetAppDrawFlags()
 
 
 
-// NON_MATCHING: 1460 B both, 8 of 365 insns differ: at 710/736 the constant 7 and gptGfxData swap registers (x8/x9) and the cmp is scheduled one slot later. Tried a chained assignment on 710, the negated test, and storing eNewGraphicsSystem first.
 BOOL GfxInit()
 
 {
@@ -707,9 +706,10 @@ BOOL GfxInit()
 
     gptGfxData = (GfxInternalData *)SigmaMemoryNew( sizeof( GfxInternalData ), 4, NULL, TRUE );
 
-    gptGfxData->eGraphicsSystem = CmdLineGetParams()->tBitArray.Get( CMDLINE_NULL_RENDER_BIT ) ? GFX_NULL : GFX_NX64NVN;
-
-
+    if (CmdLineGetParams()->tBitArray.Get( CMDLINE_NULL_RENDER_BIT ))
+        gptGfxData->eGraphicsSystem = GFX_NULL;
+    else
+        gptGfxData->eGraphicsSystem = GFX_NX64NVN;
 
 
 
