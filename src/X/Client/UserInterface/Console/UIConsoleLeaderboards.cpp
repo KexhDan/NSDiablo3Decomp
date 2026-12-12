@@ -408,7 +408,13 @@ extern "C" void sub_710018d220(BOOL forward)
     limiter.UpdateLastInputTime();
 }
 
-// NON_MATCHING: Clang combines the navigation and outstanding-request branches (116 versus 120 bytes).
+static inline BOOL sIsLeaderboardRequestPending()
+{
+    return sgtUILeaderboardData.bLeaderboardRequestIssued[LEADERBOARD_FILTER_FRIENDS] == TRUE ||
+           sgtUILeaderboardData.bLeaderboardRequestIssued[LEADERBOARD_FILTER_GLOBAL_POSITION] == TRUE ||
+           sgtUILeaderboardData.bLeaderboardRequestIssued[LEADERBOARD_FILTER_TOP_GLOBAL] == TRUE;
+}
+
 void OnL2(const UIID & id, const int32 nControllerIndex)
 {
     if (UILeaderboardInspect::Console::InspectActive())
@@ -416,14 +422,12 @@ void OnL2(const UIID & id, const int32 nControllerIndex)
     if (sgtUILeaderboardData.eCurrentTab == CURRENT_TAB_GREATER_RIFTS &&
         sgtUILeaderboardData.eUINavigationState == UISTATE_FILTERS_NAVIGATION)
     {
-        for (int32 i = 0; i < LEADERBOARD_FILTER_COUNT; ++i)
-            if (sgtUILeaderboardData.bLeaderboardRequestIssued[i] == TRUE)
-                return;
+        if (sIsLeaderboardRequestPending())
+            return;
         sub_710018d220(TRUE);
     }
 }
 
-// NON_MATCHING: Clang combines the navigation and outstanding-request branches (116 versus 120 bytes).
 void OnR2(const UIID & id, const int32 nControllerIndex)
 {
     if (UILeaderboardInspect::Console::InspectActive())
@@ -431,9 +435,8 @@ void OnR2(const UIID & id, const int32 nControllerIndex)
     if (sgtUILeaderboardData.eCurrentTab == CURRENT_TAB_GREATER_RIFTS &&
         sgtUILeaderboardData.eUINavigationState == UISTATE_FILTERS_NAVIGATION)
     {
-        for (int32 i = 0; i < LEADERBOARD_FILTER_COUNT; ++i)
-            if (sgtUILeaderboardData.bLeaderboardRequestIssued[i] == TRUE)
-                return;
+        if (sIsLeaderboardRequestPending())
+            return;
         sub_710018d220(FALSE);
     }
 }
