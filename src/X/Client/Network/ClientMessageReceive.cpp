@@ -3915,7 +3915,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
     case SMSG_UNLOCKABLE_RANDOM_AFFIX:
         {
             UnlockableRandomAffixMessage * ptUnlockableMsg = (UnlockableRandomAffixMessage *)pMessage;
-            ACDID idACD = ACDFromANN(ptUnlockableMsg->unk_08);
+            ACDID idACD = ACDFromANN((ACDNetworkName)ptUnlockableMsg->unk_08);
             if (idACD != ACDID_INVALID)
             {
                 ActorCommonData::Unk2c0Value & tValue = ACDGet(idACD).unk_2c0[ptUnlockableMsg->unk_0c];
