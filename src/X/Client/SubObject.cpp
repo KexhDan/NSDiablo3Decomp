@@ -1555,7 +1555,6 @@ void SubObjectGetSegmentVertexUV(const SubObject & tSubObject,
     }
 }
 
-// NON_MATCHING: Clang merges packed and skinned vertex-color address calculations earlier.
 void SubObjectGetSegmentVertexColor(const SubObject & tSubObject,
                                     int32 nSegmentIndex,
                                     uint16 wVertexIndex,
@@ -1568,13 +1567,19 @@ void SubObjectGetSegmentVertexColor(const SubObject & tSubObject,
         if (!(tSubObject.dwFlags & PACK_SKIN))
         {
             const Vertex2TexLCPos * ptVert = (const Vertex2TexLCPos *)tSubObject.pPackVertList.Get() + wVertexIndex;
-            vcColor = (nColorSetIndex == 1) ? ptVert->vcAuxColor : ptVert->vcDiffuse;
+            if (nColorSetIndex != 1)
+                vcColor = ptVert->vcDiffuse;
+            else
+                vcColor = ptVert->vcAuxColor;
         }
         else
         {
             const SkinningInfo & tSkinningInfo = tSubObject.ptSkinningInfo[nSegmentIndex];
             const VertexSkinCPos * ptVert = (const VertexSkinCPos *)tSkinningInfo.pPackVertList.Get() + wVertexIndex;
-            vcColor = (nColorSetIndex == 1) ? ptVert->vcAuxColor : ptVert->vcDiffuse;
+            if (nColorSetIndex != 1)
+                vcColor = ptVert->vcDiffuse;
+            else
+                vcColor = ptVert->vcAuxColor;
         }
 
         rgbaColor.r = vcColor.Red();
