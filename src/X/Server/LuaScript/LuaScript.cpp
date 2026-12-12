@@ -1198,9 +1198,9 @@ BOOL LuaScriptIsScriptBeingUsed(SNO snoScript)
 
 
 
-    while (ScriptInstance * ptScriptInstance = ptLuaScriptGlobals->ptScriptInstances->Iterate(tIter))
+    while (ptLuaScriptGlobals->ptScriptInstances->Iterate(tIter))
     {
-        if (ptScriptInstance->idScript == idScript)
+        if (tIter->idScript == idScript)
             return TRUE;
     }
 
