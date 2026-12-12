@@ -1313,7 +1313,6 @@ void Cloth::CopyAsyncVertices(VBID vbid, VBID vbidModelSpacePos, uint32 & dwIBOf
     GfxVBUnlock(vbid);
 }
 
-// NON_MATCHING: 5 insns; loop pointer increments ordered differently (pvCloth stepped before the mapping pointer)
 
 
 
@@ -1370,7 +1369,7 @@ void Cloth::CopyToAsyncVertices()
     const Vertex2TexLCPos * ptPackVertList = (const Vertex2TexLCPos *)(unsigned char *)ptSubObject->pPackVertList;
 
 
-    for (int32 i = 0; i < nRenderVertCount; i++)
+    for (int32 i = 0; i < nRenderVertCount; ++i, ++pv, ++pvCloth)
     {
 
         if (ptPackVertList)
@@ -1385,7 +1384,7 @@ void Cloth::CopyToAsyncVertices()
 
 
             Vertex2TexLSet(
-                pv[i],
+                *pv,
                 ptVertex->wp,
                 normal,
                 ptPackVertex->vcDiffuse,
@@ -1400,7 +1399,7 @@ void Cloth::CopyToAsyncVertices()
 
 
             VertexClothSet(
-                pvCloth[i],
+                *pvCloth,
                 Vector3D(
                     ptPackVertex->nX * ptSubObject->wpFixedPointPosScale.x + ptSubObject->wpFixedPointPosOffset.x,
                     ptPackVertex->nY * ptSubObject->wpFixedPointPosScale.y + ptSubObject->wpFixedPointPosOffset.y,
@@ -1422,7 +1421,7 @@ void Cloth::CopyToAsyncVertices()
 
 
             Vertex2TexLSet(
-                pv[i],
+                *pv,
                 ptVertex->wp,
                 normal,
                 ptFatVertex->rgbaColor[0],
@@ -1436,7 +1435,7 @@ void Cloth::CopyToAsyncVertices()
 
 
 
-            VertexClothSet(pvCloth[i], ptFatVertex->wpPos);
+            VertexClothSet(*pvCloth, ptFatVertex->wpPos);
         }
     }
 
