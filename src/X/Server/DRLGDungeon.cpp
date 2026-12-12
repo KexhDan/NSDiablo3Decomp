@@ -4132,13 +4132,13 @@ DRLGTile * DRLGDungeonGenerator::AddTile(DRLGTile * ptParentTile, DRLGExitDirect
 
     DRLGTile * ptChildTile = AllocTile(ptCommand, ptParentTile, x, y, nTileType, nTileSet, DRLG_INVALID_EXIT_HEIGHT, NULL, FALSE);
 
+    // New tiles connect their exits without overriding either edge type.
+    const DRLGTileType nExit = sExitDirectionToTileType(nExitDirection);
+    const DRLGExitDirection nExitDirectionOpp = sOppositeDirection(nExitDirection);
 
+    ptParentTile->nCurrentExits |= nExit;
+    ptChildTile->nCurrentExits |= sExitDirectionToTileType(nExitDirectionOpp);
 
-
-
-
-
-    ConnectTiles(ptParentTile, ptChildTile, nExitDirection, DRLG_EDGE_UNDEFINED);
     return ptChildTile;
 }
 
