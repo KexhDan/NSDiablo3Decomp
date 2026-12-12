@@ -2849,42 +2849,34 @@ GBHandle ActorCommonData::GetGBHandle() const
 GBID ActorCommonData::GetVisualGBID() const
 
 {
-    GBID gbidTransmog = AttributesGetInt(FastAttribKey(ATTRIBUTE_TRANSMOG_GBID));
-    GBID gbidTransmogTempOverride = AttributesGetInt(FastAttribKey(ATTRIBUTE_TRANSMOG_GBID_TEMP_OVERRIDE));
-    if (gbidTransmogTempOverride != GBID_NONE)
-    {
-        gbidTransmog = gbidTransmogTempOverride;
-    }
+    const GBID gbidBase = AttributesGetInt(FastAttribKey(ATTRIBUTE_TRANSMOG_GBID));
+    const GBID gbidOverride = AttributesGetInt(FastAttribKey(ATTRIBUTE_TRANSMOG_GBID_TEMP_OVERRIDE));
+    const GBID gbidTransmog = gbidOverride != GBID_NONE ? gbidOverride : gbidBase;
+    if (gbidTransmog == GBID_NONE)
+        return hGB.gbid;
 
-    if (gbidTransmog != GBID_NONE)
+    ACDID idACDOwner = ACDInventoryGetUltimateContainer(*this);
+    ActorCommonData * ptACDOwner = ACDTryToGet(idACDOwner);
+    if (ptACDOwner == NULL)
+        return gbidTransmog;
+    if (ACDIsHireling(*ptACDOwner))
     {
-
-        ACDID idACDOwner = ACDInventoryGetUltimateContainer(*this);
-        ActorCommonData * ptACDOwner = ACDTryToGet(idACDOwner);
-        if (ptACDOwner == NULL)
+        HirelingClass _eHirelingClass = HirelingGetClass(*ptACDOwner);
+        if (_eHirelingClass != HC_NONE &&
+            ItemUsableByHireling(gbidTransmog, _eHirelingClass))
+        {
             return gbidTransmog;
-        if (ACDIsHireling(*ptACDOwner))
-        {
-            HirelingClass _eHirelingClass = HirelingGetClass(*ptACDOwner);
-            if (_eHirelingClass != HC_NONE &&
-                ItemUsableByHireling(gbidTransmog, _eHirelingClass))
-            {
-                return gbidTransmog;
-            }
-        }
-        else
-        {
-            PlayerClass ePlayerClass = PlayerGetPlayerClass(ptACDOwner);
-            if (ePlayerClass != PLAYER_CLASS_NONE &&
-                ItemMeetsOwnerClassRestrictions(gbidTransmog, ePlayerClass, FALSE))
-            {
-                return gbidTransmog;
-            }
         }
     }
-
-
-
+    else
+    {
+        PlayerClass ePlayerClass = PlayerGetPlayerClass(ptACDOwner);
+        if (ePlayerClass != PLAYER_CLASS_NONE &&
+            ItemMeetsOwnerClassRestrictions(gbidTransmog, ePlayerClass, FALSE))
+        {
+            return gbidTransmog;
+        }
+    }
 
     return hGB.gbid;
 }
