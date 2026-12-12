@@ -320,13 +320,13 @@ void FileOutputStream::LogToRingBuffer(BOOL bAddTimestamp, LPCSTR szMessage, LPC
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer, "%s\t", szDate);
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer + m_tRingBufferLog.dwCurrentLocation, "%s", szPrependedLabel);
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer + m_tRingBufferLog.dwCurrentLocation, "%s", szMessage);
-        m_tRingBufferLog.pMemoryRingBuffer[m_tRingBufferLog.dwCurrentLocation] = 0;
-}
+    }
     else
     {
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer + m_tRingBufferLog.dwCurrentLocation, "%s\t", szDate);
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer + m_tRingBufferLog.dwCurrentLocation, "%s", szPrependedLabel);
         m_tRingBufferLog.dwCurrentLocation += sprintf(m_tRingBufferLog.pMemoryRingBuffer + m_tRingBufferLog.dwCurrentLocation, "%s", szMessage);
-        m_tRingBufferLog.pMemoryRingBuffer[m_tRingBufferLog.dwCurrentLocation] = 0;
-}
+    }
+
+    m_tRingBufferLog.pMemoryRingBuffer[m_tRingBufferLog.dwCurrentLocation] = 0;
 }
