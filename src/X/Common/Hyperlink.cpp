@@ -413,17 +413,17 @@ BOOL EscapeHyperlink(char * pszEscapedBuffer, LPCSTR szOriginalStr, size_t nEsca
     {
         size_t nLenToCopy = szCurrentPipe - szLastPosition;
         size_t nCopied = Blizzard::String::Copy(pszWriteBuffer, szLastPosition, Math::Min(nLenToCopy + 1, nRemainingBufferSize));
+        nRemainingBufferSize -= nCopied;
+        if (nCopied)
+            pszWriteBuffer += nCopied;
         if (nCopied < nLenToCopy)
             return fWasEscaped;
-        nRemainingBufferSize -= nCopied;
-        pszWriteBuffer += nCopied;
 
         nEscapedLength = Blizzard::String::Copy(pszWriteBuffer, szEscapedPipe, Math::Min((size_t)3, nRemainingBufferSize));
         if (nEscapedLength < 2)
             return TRUE;
-        pszWriteBuffer += nEscapedLength;
         nRemainingBufferSize -= nEscapedLength;
-
+        pszWriteBuffer += nEscapedLength;
         szLastPosition = szCurrentPipe + 1;
         fWasEscaped = TRUE;
         szCurrentPipe = strchr(szLastPosition, '|');
