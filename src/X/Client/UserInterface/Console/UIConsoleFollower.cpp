@@ -763,10 +763,6 @@ void PlayerFollowerScreen::OnUpdate()
     if (idEquippedItem != m_idLastKnownEquippedItem)
     {
         m_tEquippedView.SelectItem(idEquippedItem);
-        // NON_MATCHING (fix, issue 235): the first equip lands on row 0, where the empty placeholder
-        // row already sat, so the list sees no selection change and the pane keeps showing
-        // "No Items". Force the details pane to redraw. Not in the original game.
-        m_tEquippedView.ForceUpdate(UIInventory::Console::KEEP_ITEM_SELECTED);
         m_idLastKnownEquippedItem = idEquippedItem;
     }
 
@@ -827,8 +823,6 @@ void PlayerFollowerScreen::OnRequestedUpdate()
     m_tRingItemsProvider.Refresh();
     m_tItemsProvider.Refresh();
     m_tEquippedView.SelectItem(UIInventory::Console::GetEquippedItem(GetPlayer(), GetFilter(), FALSE));
-    // NON_MATCHING (fix, issue 235): see OnUpdate.
-    m_tEquippedView.ForceUpdate(UIInventory::Console::KEEP_ITEM_SELECTED);
     UpdateFollowerInfoUI(*GetPlayer());
     if (sgptFollowerGlobals)
         sgptFollowerGlobals->UpdateRingIcons();
