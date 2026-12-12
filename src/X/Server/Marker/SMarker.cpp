@@ -467,8 +467,6 @@ void MarkerLoadQuestForServerGame(
 
 
 enum { MAX_NODES_IN_DISTRIBUTION_ARRAY = 45000 };
-// NON_MATCHING: 340 = 340, 8/85 words: only the order of the four zero-initialising movs before each unswitched loop copy (original sets nNodes first). Bit test is `(mask >> nBitIndex) & 1` (instcombine creates the shl at 499:15, t04); tried return instead of break.
-// NON_MATCHING: zero initialization of the node and bit counters is scheduled differently at +0x4c and +0xc8.
 static int32 sMarkerFillValidNodeArrayForDistribution(
     SSceneID idSScene,
     LevelAreaID idLevelArea,
@@ -481,11 +479,12 @@ static int32 sMarkerFillValidNodeArrayForDistribution(
     NavMeshInst * ptNavMeshInst = tSCD.ptNavMeshInst;
 
 
-    int32 nNodes = 0;
     int32 nDWordIndex = 0;
     int32 nBitIndex = 0;
 
-    for (int32 nSquareIndex = 0; nSquareIndex < ptNavMeshInst->nNumSquares; nSquareIndex++)
+    int32 nSquareIndex = 0;
+    int32 nNodes = 0;
+    for (; nSquareIndex < ptNavMeshInst->nNumSquares; ++nSquareIndex)
     {
         BOOL bAllowSpawn = (tSCD.ptSpawnBitMask[nDWordIndex] >> nBitIndex) & 1;
 
@@ -519,7 +518,7 @@ static int32 sMarkerFillValidNodeArrayForDistribution(
 
         if (nNodes >= MAX_NODES_IN_DISTRIBUTION_ARRAY)
         {
-            break;
+            return nNodes;
         }
 
     }
