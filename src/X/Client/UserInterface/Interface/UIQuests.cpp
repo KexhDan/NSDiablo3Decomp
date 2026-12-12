@@ -2103,7 +2103,6 @@ void ObjHUD::Update()
 
     if (GameIsOpenWorld())
     {
-        BOOL bFoundVisible = FALSE;
         RActorID idPlayerRActor = LocalPlayerRActorGet();
         SNO snoLevelArea = WorldGetLevelAreaSNOFromRActor(idPlayerRActor);
         POS pos = m_tList.GetHeadPosition();
@@ -2114,12 +2113,11 @@ void ObjHUD::Update()
             if (tObjHUDEntry.m_snoQuest != GlobalSNOGet(GLOBALSNO_QUEST_DYNAMIC))
             {
                 BOOL bInLevelArea = tObjHUDEntry.m_snoLevelArea == SNO_NONE ||
-                                    tObjHUDEntry.m_snoLevelArea == snoLevelArea ||
-                                    (snoLevelArea != SNO_NONE && tObjHUDEntry.m_snoQuest != SNO_NONE &&
-                                     QuestHasAdditionalLevelArea(tObjHUDEntry.m_snoQuest, snoLevelArea));
+                                    tObjHUDEntry.m_snoLevelArea == snoLevelArea;
+                if (!bInLevelArea && snoLevelArea != SNO_NONE && tObjHUDEntry.m_snoQuest != SNO_NONE)
+                    bInLevelArea = QuestHasAdditionalLevelArea(tObjHUDEntry.m_snoQuest, snoLevelArea);
                 if (bInLevelArea)
                 {
-                    bFoundVisible = TRUE;
                     break;
                 }
             }
