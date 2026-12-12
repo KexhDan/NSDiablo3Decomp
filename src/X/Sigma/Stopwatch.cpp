@@ -30,18 +30,20 @@ float Stopwatch::ToSeconds(int64 liTime) {
     return flTime;
 }
 
-// NON_MATCHING: the three reduction selects at +0x4c are scheduled in a different order.
 float Stopwatch::Check() {
     int64 liLastCheckedTime = SigmaTimingHighResTimer();
-    int64 liStop = liLastCheckedTime;
-    int64 liStart = m_liStartTime;
+    int64 liStart;
+    int64 liFreq;
+    int64 liStop;
+    liStop = liLastCheckedTime;
+    liStart = m_liStartTime;
     uint32 dwReduceMag = 0;
     uint32 dwHigh32 = (uint32)(liStop >> 32) - (uint32)(liStart >> 32);
     while (dwHigh32 != 0) {
         dwHigh32 >>= 1;
         dwReduceMag++;
     }
-    int64 liFreq = s_liFrequency;
+    liFreq = s_liFrequency;
     if (dwReduceMag != 0) {
         liStart >>= dwReduceMag;
         liStop >>= dwReduceMag;
