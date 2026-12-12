@@ -3789,7 +3789,6 @@ int32 ItemGetLevelRequirement(const ItemDefinition * ptItemDef, BOOL bCrafted)
 
 
 
-// NON_MATCHING: At +0x104 the target compares against 64 and selects the constant 61. Clang emits override - 3, or folds the positive-override branch into another select when given the constant.
 int32 ItemGetLevelRequirement(
     const GBID gbidItem,
     const ActorCommonData * ptACDItem,
@@ -3838,11 +3837,9 @@ int32 ItemGetLevelRequirement(
                 int32 nLegendaryItemLevelOverride = ptACDItem->AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE);
                 if (nLegendaryItemLevelOverride > 0)
                 {
-                    const int32 LEGENDARY_LEVEL_REQUIREMENT_REDUCTION = 3;
+                    static const int32 LEGENDARY_LEVEL_REQUIREMENT_REDUCTION = 3;
 
-                    const int32 LEGENDARY_LEVEL_MAX = 64;
-
-
+                    static const int32 LEGENDARY_LEVEL_MAX = 64;
 
 
 
@@ -3854,8 +3851,11 @@ int32 ItemGetLevelRequirement(
 
 
 
-                    // ternary inferred: compare, select and assignment all sit on 3839
-                    nRequiredLevel = (nLegendaryItemLevelOverride == LEGENDARY_LEVEL_MAX) ? (nLegendaryItemLevelOverride - LEGENDARY_LEVEL_REQUIREMENT_REDUCTION) : nLegendaryItemLevelOverride;
+
+
+                    nRequiredLevel = LEGENDARY_LEVEL_MAX - LEGENDARY_LEVEL_REQUIREMENT_REDUCTION;
+                    if (nLegendaryItemLevelOverride != LEGENDARY_LEVEL_MAX)
+                        nRequiredLevel = nLegendaryItemLevelOverride;
                 }
             }
         }
