@@ -135,7 +135,8 @@ inline dm_vec4 dmDot3(dm_vec4Arg a, dm_vec4Arg b)
 inline bool dmIsFinite3(dm_vec4Arg v)
 {
     uint32x4_t u = vreinterpretq_u32_f32(v);
-    uint32x4_t t = vceqzq_u32(vbicq_u32(vreinterpretq_u32_f32(dm_vec4_finite4), u));
+    const uint32x4_t mask = vreinterpretq_u32_f32(dm_vec4_finite4);
+    uint32x4_t t = vceqq_u32(vandq_u32(u, mask), mask);
     return vgetq_lane_u32(t, 0) == 0 && vgetq_lane_u32(t, 1) == 0 && vgetq_lane_u32(t, 2) == 0;
 }
 
