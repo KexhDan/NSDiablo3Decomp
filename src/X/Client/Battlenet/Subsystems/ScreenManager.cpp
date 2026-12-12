@@ -322,7 +322,6 @@ public:
     UIIDList m_arScreenDialogs[nNumScreens];  // 0x58
     UIIDList m_listScreenStack;
 
-    // NON_MATCHING: inlined XBaseList::Find compares tData == node (header) where the original compares node == id, plus nAIndex increment placement.
     BOOL GoBack(
         BOOL fShowPrevious)
     {
@@ -392,6 +391,19 @@ public:
     }
 
 
+    static bool ContainsDialog(const UIIDList & list, const UIID & id)
+    {
+        // GetHeadPosition returns the list's head node as an opaque POS.
+        // Compare each node to the requested ID, the reverse of XBaseList::Find.
+        const auto * head = reinterpret_cast<const XBaseListNode<UIID> *>(list.GetHeadPosition());
+        for (const auto * node = head; node; node = node->m_pNext)
+        {
+            if (node->m_tData == id)
+                return true;
+        }
+        return false;
+    }
+
     void GetSecondaryDialogDifference(const UIIDList & listA, const UIIDList & listB, UIIDList & listDifference)
     {
         POS Apos = listA.GetHeadPosition();
@@ -399,7 +411,7 @@ public:
         while (Apos)
         {
             UIID idScreenA = listA.GetNext(Apos);
-            if (nAIndex++ > 0 && !listB.Find(idScreenA))
+            if (nAIndex++ > 0 && !ContainsDialog(listB, idScreenA))
                 listDifference.AddTail_Tracked(idScreenA);
 
         }
