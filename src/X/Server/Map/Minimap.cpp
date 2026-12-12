@@ -1132,11 +1132,8 @@ void OnNewPlayer(const Player & tPlayer)
     while (pos)
     {
         GetPingList()->GetNextAssoc(pos, nKey, tMarker);
-        if (tMarker.m_idAssignedHero == OnlineService::INVALID_HERO_ID)
-        {
-            SendMarkerInfoToSpecificClient(tPlayer, tMarker);
-        }
-        else if (tMarker.m_idAssignedHero == tPlayer.uHeroId)
+        if (tMarker.m_idAssignedHero == OnlineService::INVALID_HERO_ID ||
+            tMarker.m_idAssignedHero == tPlayer.uHeroId)
         {
             SendMarkerInfoToSpecificClient(tPlayer, tMarker);
         }
