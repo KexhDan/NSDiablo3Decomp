@@ -3977,7 +3977,7 @@ OcclusionHighlighting::OcclusionHighlighting()
 
 
 
-// NON_MATCHING: 316 vs 316 bytes; only the two zero-initialising movs of bHasValidQuery and eOccluded before the loop are swapped. Tried: bHasValidQuery = TRUE before or after the GetResult block, for ( i = 0; ...; ) instead of while.
+// Initialize the loop index first to match the register order on both query paths.
 OcclusionHighlighting::OcclusionState OcclusionHighlighting::FindOcclusionState() {
 
     if ( m_eState == S_QUERYING ) {
@@ -3986,8 +3986,8 @@ OcclusionHighlighting::OcclusionState OcclusionHighlighting::FindOcclusionState(
     }
 
     m_eState = S_QUERYING;
-    OcclusionState eOccluded = OS_UNKNOWN;
     int32 i = 0;
+    OcclusionState eOccluded = OS_UNKNOWN;
     BOOL bHasValidQuery = FALSE;
 
     m_nTotalVisiblePixels = 0;
