@@ -7506,6 +7506,27 @@ BOOL ItemGenerateCommon(
         }
     }
 
+    // 2.7.7: an upgradeable jewel (soul shards) keeps the affixes it unlocks at later ranks
+    // (affix -> unlock rank, chosen at drop in Loot.cpp) in unk_2c0; SItemUpgradeJewel adds each
+    // one as its rank is reached. Without this map a Hellforge Ember raised the rank and added
+    // nothing (issue 347).
+    if (tACD.hGB.eType == GB_ITEMS && ItemHasLabel(tACD.hGB.gbid, ITL_UPGRADEABLE_JEWEL))
+    {
+        int32 nJewelRank = tACD.AttributesGetInt(ATTRIBUTE_JEWEL_RANK);
+        for (int32 i = 0; i < tGenerator.unlockable_random_affix_properties_size(); i++)
+        {
+            D3::Items::UnlockableRandomAffixProperties tProperties(tGenerator.unlockable_random_affix_properties(i));
+            int32 gbidAffix = tProperties.affix();
+            if (gbidAffix != GBID_NONE)
+            {
+                int32 nUnlockRank = tProperties.unlock_rank();
+                ActorCommonData::Unk2c0Value & tValue = tACD.unk_2c0[gbidAffix];
+                tValue.unk_0 = nUnlockRank;
+                tValue.unk_4 = nJewelRank >= nUnlockRank;
+            }
+        }
+    }
+
     if (tGenerator.flags() & (1 << IGF_RESTORED_BIT))
     {
 
@@ -7956,6 +7977,15 @@ void ItemGeneratorPopulateFromACDID(const ActorCommonData & tACDItem,
 
 
         ACDInventoryIterateItems(tACDItem, SLOT_ITEM_SOCKETS, 0, sItemGeneratorSocket, &data);
+    }
+
+    // 2.7.7: the jewel's unlockable affixes go back into the generator (issue 347), so a saved
+    // soul shard keeps the bonuses it has still to unlock.
+    for (blz::unordered_map<int32, ActorCommonData::Unk2c0Value>::const_iterator it = tACDItem.unk_2c0.begin(); it != tACDItem.unk_2c0.end(); ++it)
+    {
+        D3::Items::UnlockableRandomAffixProperties * ptProperties = tGenerator.add_unlockable_random_affix_properties();
+        ptProperties->set_affix(it->first);
+        ptProperties->set_unlock_rank(it->second.unk_0);
     }
 
 
