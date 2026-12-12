@@ -1340,7 +1340,6 @@ void ActorInventoryInitializeForGame()
 
 
 
-// NON_MATCHING: size 644 != 640; ours reloads the bucket count before the inlined clear() at 1366 (hoisting end() into a second for-init local matches, but the DWARF has only tIt)
 void ActorInventoryDisposeForGame()
 
 {
@@ -1362,7 +1361,8 @@ void ActorInventoryDisposeForGame()
 
 
                 BOOL fLeakFound = FALSE;
-                for (DirtyInventoryRecordMap::iterator tIt = ptActorInventoryGlobals->ptItemMoveLog->begin(); tIt != ptActorInventoryGlobals->ptItemMoveLog->end(); ++tIt)
+                for (DirtyInventoryRecordMap::iterator tIt = ptActorInventoryGlobals->ptItemMoveLog->begin(),
+                     tEnd = ptActorInventoryGlobals->ptItemMoveLog->end(); tIt != tEnd; ++tIt)
                 {
                     fLeakFound = TRUE;
                 }
@@ -6572,7 +6572,7 @@ void ACDInventorySavedStateRestore(
             if (idItem != ACDID_INVALID)
             {
                 if (ItemIsConsumablePotion(gbidItem))
-                { removeObsoleteItem: // Label spelling inferred from the shared potion/dye deletion branch.
+                {
                     ActorCommonData * ptACDItem = ACDTryToGet(idItem);
                     if (ptACDItem)
                     {
@@ -6613,12 +6613,12 @@ void ACDInventorySavedStateRestore(
 
                 else if (ItemIsDye(gbidItem))
                 {
-                    goto removeObsoleteItem;
-
-
-
-
-
+                    ActorCommonData * ptACDItem = ACDTryToGet(idItem);
+                    if (ptACDItem)
+                    {
+                        PlayerGetByACD(tACDPlayer.id);
+                        SACDInventoryDeleteItem(*ptACDItem, ptACDItem->GetStackCount(), TRUE, FALSE);
+                    }
 
                 }
             }
