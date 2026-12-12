@@ -556,7 +556,6 @@ inline void SetUpPortraitFrameButton(const UIID & idItemUI, const ActorCommonDat
 
 
 
-// NON_MATCHING: 1644 versus 1640 bytes. Clang retests bKnown where the target branches directly to the bEquipped test.
 void UpdateViewCosmeticItemUI(
     const UIID & idItemUI,
     const ActorCommonData & tACDItem,
@@ -617,9 +616,9 @@ void UpdateViewCosmeticItemUI(
     ActorCommonData * ptACDPlayer = ACDTryToGet(idACDPlayer);
     BOOL bIsParagonPortraitFrame = ptACDPlayer != NULL && CosmeticItems_IsParagonFrame(*ptACDPlayer, tACDItem.hGB.gbid, eType);
 
-    if (bKnown || bIsParagonPortraitFrame)
+    if (bKnown)
     {
-        if (bKnown && bInInventory)
+        if (bInInventory)
         {
             strEquippedText = StringListFetch("ConsoleInventory:AlreadyKnown");
             bShouldShow = TRUE;
@@ -630,27 +629,19 @@ void UpdateViewCosmeticItemUI(
             bShouldShow = TRUE;
         }
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
+    else if (bIsParagonPortraitFrame)
+    {
+        if (bEquipped)
+        {
+            strEquippedText = StringListFetch("ConsoleInventory:Equipped");
+            bShouldShow = TRUE;
+        }
+    }
     else if (bInInventory)
     {
         strEquippedText = StringListFetch("ConsoleInventory:Learnable");
         bShouldShow = TRUE;
     }
-
-
-
 
     UIID idEquippedIndicator = UIIDCreateFromParent(idRoot, ".EquippedIndicator");
     UI_GetTextFromID(idEquippedIndicator).SetText(strEquippedText.str(), FALSE);
