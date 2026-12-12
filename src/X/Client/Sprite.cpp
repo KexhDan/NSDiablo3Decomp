@@ -599,24 +599,7 @@ inline VertexSprite * sSpritesGfxVBBeginAlloc(BOOL fInRenderDraw, uint32 dwVerte
 
 
 
-    if (!fInRenderDraw)
-    {
-        if (ptSpriteGlobals->dwRenderUpdateVertIndex + dwVertexCount >= ptSpriteGlobals->dwSpriteMaxVertices - MAX_SPRITE_RENDER_DRAW_VERTICES)
-            { dwStartIndex = 0; return NULL; }
-        dwStartIndex = ptSpriteGlobals->dwRenderUpdateVertIndex;
-        if (ptSpriteGlobals->ptRenderUpdateVBuffer == NULL)
-            { dwStartIndex = 0; return NULL; }
-
-
-
-
-        VertexSprite * ptVertex = ptSpriteGlobals->ptRenderUpdateVBuffer + dwStartIndex;
-
-
-        ptSpriteGlobals->dwRenderUpdateVertIndex += dwVertexCount;
-        return ptVertex;
-    }
-    else
+    if (fInRenderDraw)
     {
 
 
@@ -641,6 +624,23 @@ inline VertexSprite * sSpritesGfxVBBeginAlloc(BOOL fInRenderDraw, uint32 dwVerte
 
 
         ptSpriteGlobals->dwRenderDrawVertIndex += dwVertexCount;
+        return ptVertex;
+    }
+    else
+    {
+        if (ptSpriteGlobals->dwRenderUpdateVertIndex + dwVertexCount >= ptSpriteGlobals->dwSpriteMaxVertices - MAX_SPRITE_RENDER_DRAW_VERTICES)
+            { dwStartIndex = 0; return NULL; }
+        dwStartIndex = ptSpriteGlobals->dwRenderUpdateVertIndex;
+        if (ptSpriteGlobals->ptRenderUpdateVBuffer == NULL)
+            { dwStartIndex = 0; return NULL; }
+
+
+
+
+        VertexSprite * ptVertex = ptSpriteGlobals->ptRenderUpdateVBuffer + dwStartIndex;
+
+
+        ptSpriteGlobals->dwRenderUpdateVertIndex += dwVertexCount;
         return ptVertex;
     }
 }
@@ -2033,7 +2033,7 @@ static void sInitStereo3DCorners(const float flStereoDepth, Vector2D * wpCorners
 
 // DWARF Sprite.cpp:3691, forward declaration for its real caller.
 static void sBufferSpriteDrawDeferred(XCommandBuffer * pBuffer, const ImageTextureFrame & tImageTexFrame, const ImageTextureFrame & tImageTexFrameMask, const SNO snoShader, const Rect2D & rectScreen, const RGBAColor & rgbaColor, const RGBAColor & rgbaAuxColor, const float flZ, const float flStereoDepth, const Rect2D *const pwrClipping, const RenderLayer eRenderLayerOverride, BOOL fInRenderDraw);
-// NON_MATCHING: 1752/1780 bytes; seven vertex/UV store pairs merge in the no-stereo branch; both same-line local orders tried.
+
 void SpriteDrawDeferred(
     const ImageTextureFrame & tImageTexFrame,
     const ImageTextureFrame & tImageTexFrameMask,
@@ -2195,8 +2195,8 @@ void SpriteDrawDeferred(
 #line 2163
 
 
-// NON_MATCHING: 2 instructions swapped after the inlined sSpritesGfxVBBeginAlloc GfxVBLock call (original: ldr, add, mov x26,x0, str;
-// ours: ldr, mov, add, str). The fInRenderDraw path of that helper is not proven by any matched caller yet.
+
+
 void SpriteDrawDeferred(
     const ImageTextureFrame & tImageTexFrame,
     const SNO snoShader,
