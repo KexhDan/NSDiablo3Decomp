@@ -1243,9 +1243,11 @@ inline uint32 UIControlData::GetUint32Value(const UIAttributeType eAttributeType
 #line 2208
 inline BOOL UIControlData::GetImageAttribute(const UIAttributeType eAttributeType, ImageTextureFrame & tImageTexFrame) const {
     LPCSTR szDecoratedLabel = GetAttributeValue(eAttributeType);
-    BOOL fSuccess = FALSE;
-    if (szDecoratedLabel[0])
-        fSuccess = ImageCollectionGetImageInfo(szDecoratedLabel, tImageTexFrame);
+    if (!szDecoratedLabel[0]) {
+        tImageTexFrame = cgtImageTextureFrameNull;
+        return FALSE;
+    }
+    BOOL fSuccess = ImageCollectionGetImageInfo(szDecoratedLabel, tImageTexFrame);
     if (!fSuccess)
         tImageTexFrame = cgtImageTextureFrameNull;
     return fSuccess;
@@ -1391,7 +1393,6 @@ uint32 UIControlDataExt::GetUint32Value(const UIAttributeType eAttributeType) co
 }
 
 #line 2556
-// NON_MATCHING: the rebuild shares the zero-return block at +0x90 between the empty-label and failed-lookup paths.
 BOOL UIControlDataExt::GetImageAttribute(const UIAttributeType eAttributeType, ImageTextureFrame & tImageTexFrame) const {
     if (m_control.AttributeExists(eAttributeType))
         return m_control.GetImageAttribute(eAttributeType, tImageTexFrame);
