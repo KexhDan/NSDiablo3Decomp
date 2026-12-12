@@ -218,14 +218,14 @@ inline float UIStackPanel::GetLargestWidth( BOOL & hasCenteredChild ) const
             UIWindow & tWindow = static_cast<UIWindow &>( tControl );
             Vector2D vecTL, vecDim;
             tWindow.GetRelativePosition( vecTL, vecDim );
-            const float flWidth = m_fStackHorizontally ? vecDim.y : vecDim.x;
-
-
-
-
-
-            flLargestWidth = Math::Max( flLargestWidth, flWidth );
-
+            if ( m_fStackHorizontally )
+            {
+                flLargestWidth = Math::Max( flLargestWidth, vecDim.y );
+            }
+            else
+            {
+                flLargestWidth = Math::Max( flLargestWidth, vecDim.x );
+            }
             if ( tWindow.IsCenteredInStack() )
             {
                 hasCenteredChild = TRUE;
