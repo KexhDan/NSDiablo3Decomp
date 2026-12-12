@@ -29,7 +29,6 @@ BOOL CanScrollContentInScrollBox(const UIID & idScrollBox);
 }  // namespace UIUtils
 extern "C" int32 sub_710024d7e0();  // UITransmuteCommon.cpp, fourth Kanai's cube slot unlocked
 
-// NON_MATCHING: instruction scheduling of the compact-layout stores at the end (same stores and values)
 // Probably: Kanai's powers panel slot constructor. Stores the slot's five control UIIDs, captures their layout
 // positions, and builds the compact layout (slot origin at flX, flY) used when the fourth slot is unlocked.
 extern "C" void sub_710019aec0(Unk19aec0 * pThis, int32 nSlot, const UIID & idWindow, const UIID & idVisual,
@@ -57,17 +56,17 @@ extern "C" void sub_710019aec0(Unk19aec0 * pThis, int32 nSlot, const UIID & idWi
     pThis->unk_b4.y = pThis->unk_64.y;
     pThis->unk_c4.x = pThis->unk_74.x;
     pThis->unk_c4.y = pThis->unk_74.y;
+    pThis->unk_84.x = flX;
+    pThis->unk_84.y = flY;
+    pThis->unk_8c.x = 242.0f;
+    pThis->unk_8c.y = 214.0f;
+    pThis->unk_94.x = 102.0f;
     pThis->unk_ac.x = 242.0f;
     pThis->unk_ac.y = 134.0f;
     pThis->unk_bc.x = 242.0f;
     pThis->unk_bc.y = 29.0f;
     pThis->unk_cc.x = 242.0f;
     pThis->unk_cc.y = 40.0f;
-    pThis->unk_94.x = 102.0f;
-    pThis->unk_8c.x = 242.0f;
-    pThis->unk_8c.y = 214.0f;
-    pThis->unk_84.x = flX;
-    pThis->unk_84.y = flY;
 }
 
 // Probably: Kanai's powers panel slot refresh. Shows the slot's power name, description and icon, and applies the
