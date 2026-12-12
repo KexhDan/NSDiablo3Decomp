@@ -1326,7 +1326,7 @@ static BOOL sTrailDrawCircle(
 
 
 
-// NON_MATCHING: 2112/2112 bytes. One integer multiply exchanges its source registers in the circle primitive count.
+// Circular trails use two triangles per segment between consecutive curve points.
 void TrailDraw(
     const RenderableHeader & tHeader,
     const RenderableDetails & tDetails)
@@ -1361,7 +1361,7 @@ void TrailDraw(
         break;
     case TRAIL_CIRCLE:
         nVertCount = tDetails.tTrail.nCurvePoints * tDetails.tTrail.nCircleSegments;
-        nPrimCount = (tDetails.tTrail.nCircleSegments + 1) * (tDetails.tTrail.nCurvePoints * 2 - 2) - 2;
+        nPrimCount = (tDetails.tTrail.nCircleSegments + 1) * (tDetails.tTrail.nCurvePoints - 1) * 2 - 2;
         break;
     default:
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL);
