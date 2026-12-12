@@ -278,7 +278,11 @@ class UnmailedItemProvider : public UIInventoryViewItemsProvider {  // size 0x11
 public:
     virtual ~UnmailedItemProvider() {}
     UnmailedItemProvider() : m_ptMailItemProvider(NULL) {}  // line 824
-    virtual const ACDIDArray & GetItemsWithFilter(const UIFilterType eFilterType) const;  // vtable slot 6
+    virtual const ACDIDArray & GetItemsWithFilter(const UIFilterType eFilterType) const {  // vtable slot 6
+        if (eFilterType == FILTER_NONE)
+            return m_tView.GetItems(eFilterType);
+        return m_arDisplayItems[eFilterType];
+    }
     virtual const ACDIDArray & GetItems() { return GetItemsWithFilter(GetFilter()); }  // vtable slot 15; line 840
     void RemoveAllItems();
     void Update();
@@ -622,13 +626,6 @@ inline UIConsoleListBox & UIMailListView::GetListBox()
 const ACDIDArray & MailItemProvider::GetItemsWithFilter(const UIFilterType) const
 {
     return m_arMailItems;
-}
-// NON_MATCHING: The FILTER_NONE path calls FilteredInventoryView::GetItems with a frame. The target tail-calls it.
-const ACDIDArray & UnmailedItemProvider::GetItemsWithFilter(const UIFilterType eFilterType) const
-{
-    if (eFilterType == FILTER_NONE)
-        return m_tView.GetItems(eFilterType);
-    return m_arDisplayItems[eFilterType];
 }
 
 
