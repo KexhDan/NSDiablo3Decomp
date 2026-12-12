@@ -7169,7 +7169,7 @@ static void sGetQuestReward(
         {
             const TieredLootRunLevel & tTieredLootRunLevel = pdefGB->tTieredLootRunLevelTable.ptTieredLootRunLevels[nGameBalanceIndex];
 
-            nXPGranted = tTieredLootRunLevel.tLootRunValues.flXPBonus * nXPGranted;
+            nXPGranted = nXPGranted * tTieredLootRunLevel.tLootRunValues.flXPBonus;
             nGoldGranted = tTieredLootRunLevel.tLootRunValues.flGoldFind * nGoldGranted;
 
             if (ItemHasLabel(gbhItem.gbid, ITL_BLOODSHARD) && nItemStackCount > 0)
