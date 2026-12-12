@@ -97,7 +97,11 @@ dmFixtureId sCreateFixture(dmBodyId bodyId, float flScale, const CollisionMesh *
 
 
 
-        filter.m_categoryBits = 1 | (((pMesh->uFlags >> 2) & 3) << 7);
+        filter.m_categoryBits = 1;
+        if (pMesh->uFlags & 4)
+            filter.m_categoryBits |= 0x80;
+        if (pMesh->uFlags & 8)
+            filter.m_categoryBits |= 0x100;
     }
     // Original filter word at 0x8bb29c contains include mask 0xffde and group index zero.
     filter.m_includeMask = 0xffde;
