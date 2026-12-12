@@ -46,6 +46,8 @@
 #include "../System/LevelArea.h"
 #include "../../Common/Definitions/GameBalanceDefinition.h"
 #include "../../Common/HirelingSwig.h"
+extern "C" BOOL sub_71004f71e0(const ActorCommonData & tACDItem);  // X/Common/Items.cpp (ItemDefinition flag bit 30: soul shards)
+extern "C" void sub_7100483190(const ActorCommonData & tACD, const PlayerList & listDestPlayers);  // X/Common/ActorCommonData.cpp
 
 int32 PlayerGetPetIndex(const Player & tPlayer, ACDID idACDPet);  // X/Common/Player.cpp:2571
 PetType PlayerGetPetType(ACDID idACDPlayer, int32 nIndex);  // X/Common/Player.cpp:2744
@@ -668,6 +670,10 @@ static void sSendACDEnterKnown(const PlayerList & listDestPlayers, ActorCommonDa
     tACD.SendCollision(listDestPlayers);
     tACD.SendAllAttributes(listDestPlayers);
     tACD.SendGroupInfo(listDestPlayers);
+    if (sub_71004f71e0(tACD))
+    {
+        sub_7100483190(tACD, listDestPlayers);
+    }
 
 
     {

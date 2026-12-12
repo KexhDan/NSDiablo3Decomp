@@ -3912,6 +3912,19 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
         }
         break;
 
+    case SMSG_UNLOCKABLE_RANDOM_AFFIX:
+        {
+            UnlockableRandomAffixMessage * ptUnlockableMsg = (UnlockableRandomAffixMessage *)pMessage;
+            ACDID idACD = ACDFromANN((ACDNetworkName)ptUnlockableMsg->unk_08);
+            if (idACD != ACDID_INVALID)
+            {
+                ActorCommonData::Unk2c0Value & tValue = ACDGet(idACD).unk_2c0[ptUnlockableMsg->unk_0c];
+                tValue.unk_0 = ptUnlockableMsg->unk_10.unk_00;
+                tValue.unk_4 = ptUnlockableMsg->unk_10.unk_04;
+            }
+        }
+        break;
+
     case SMSG_INVENTORY_CREATE:
         {
             ANNDataMessage * ptInventoryCreateMessage = (ANNDataMessage *)pMessage;
