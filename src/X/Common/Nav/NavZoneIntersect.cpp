@@ -640,7 +640,6 @@ AABBCollideFeature NavZoneCollideCircleOverGrids(const NavZoneInstance * ptZoneI
     return eCollFeatureClosest;
 }
 
-// NON_MATCHING: same size (1596); 10 insns differ: x9/x10 swapped for the arCellLookups index/base at lines 852-858 in both unswitched copies of the cell loop; tried k + uLookupOffset (no change)
 AABBCollideFeature NavZoneCollideSweptPointOverGrids(
     const NavZoneInstance * ptZoneInstance,
     const Vector2D & wpStart,
@@ -847,9 +846,9 @@ AABBCollideFeature NavZoneCollideSweptPointOverGrids(
 
                 uint32 uLookupOffset = tGridSquare.uLookupOffset;
 
-                for (int k = 0; k < tGridSquare.uCellCount; k++)
+                for (int k = 0; k < tGridSquare.uCellCount; k++, uLookupOffset++)
                 {
-                    const NavCellLookup & tLookup = ptZoneDef->arCellLookups[uLookupOffset + k];
+                    const NavCellLookup & tLookup = ptZoneDef->arCellLookups[uLookupOffset];
 
 
                     if (!(tLookup.uCellFlags & uOneRequiredFlag) ||
