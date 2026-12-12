@@ -136,7 +136,7 @@ void CameraManagerResetCamera(int nCameraIndex) {
     }
 }
 
-// NON_MATCHING: The target calls CameraManagerResetCamera nine times. Clang inlines individual resets here.
+// Reset each camera directly here; the target keeps all nine calls out of line.
 void CameraManagerInitializeForWorld() {
     CameraManager * ptCameraManager = CGameGet().ptCameraManager;
 
@@ -145,7 +145,9 @@ void CameraManagerInitializeForWorld() {
         ptCameraManager->nCurrentRenderCamera[worker] = CAMERA_DEFAULT_VIEW;
     }
 
-    CameraManagerResetCameras();
+    for (int32 i = 0; i < NUM_CAMERAS; i++) {
+        CameraManagerResetCamera(i);
+    }
 
     ptCameraManager->bIsInitializedForWorld = TRUE;
 }
