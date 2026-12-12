@@ -577,7 +577,7 @@ int32 ItemCompareTooltipAttributes(
     return nKeyIndex2 < nKeyIndex1;
 }
 
-// NON_MATCHING: 680 vs 660 bytes. Same calls and control flow; the original computes the single-invalid return value (right invalid ? -1 : 1) with a cneg before the invalid-attribute tests and shares it between both exits, while ours sinks it after the tests, adding a cset and a cmp/cneg per unrolled iteration. Tried: separate ifs vs combined condition, else-if chain. f19: the original cneg carries row 631:18 (the || condition start), the location FoldTwoEntryPHINode gives a select it creates from a branch, so the original's return value there was a phi merged at the condition; ours keeps the clang ternary select in a block shared by all four unrolled iterations. Also tried swapped || operands, left-based ternary, if/return pair: no change or worse.
+// For equal attribute prefixes, the longer list sorts first.
 int32 ItemCompareAffixes(
     const void * lhs,
     const void * rhs)
@@ -628,10 +628,10 @@ int32 ItemCompareAffixes(
         {
             return 0;
         }
-        else if (bLeftAttributeInvalid || bRightAttributeInvalid)
-        {
-            return bRightAttributeInvalid ? -1 : 1;
-        }
+        if (bRightAttributeInvalid)
+            return -1;
+        if (bLeftAttributeInvalid)
+            return 1;
 
 
 
