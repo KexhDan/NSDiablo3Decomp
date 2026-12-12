@@ -401,7 +401,6 @@ inline CRefString GetMassacreLabel(int32 nCount, BOOL bReport)
     }
     return sLabel;
 }
-// NON_MATCHING: The first-time flag is zero or one. Its branch at +0xdc uses cbz where the target uses tbz #0.
 void IncreasedCount(CalloutEvent * ptEvent)
 
 {
@@ -445,7 +444,9 @@ void IncreasedCount(CalloutEvent * ptEvent)
     if (ptEvent->eType == 1)  // massacre
     {
         int32 nNewMassacreLevel = Callouts::GetMassacreDef(ptEvent->uCount).nLevel;
-        if (bFirstTime)
+        if (!bFirstTime)
+            RefreshMassacreTimer();
+        else
         {
 
 
@@ -462,8 +463,6 @@ void IncreasedCount(CalloutEvent * ptEvent)
             MassacreStart(*ptEvent, nNewMassacreLevel);
             sgptUICalloutsGlobals->nCurrentMassacreLevel = 0;
         }
-        else
-            RefreshMassacreTimer();
         if (nNewMassacreLevel > sgptUICalloutsGlobals->nCurrentMassacreLevel)
         {
             MassacreNewTier(nNewMassacreLevel);
