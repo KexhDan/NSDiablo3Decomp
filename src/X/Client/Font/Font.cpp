@@ -652,9 +652,9 @@ static void sGetTextShaders(
     SNO & snoShader,
     SNO & snoShaderHighlight )
 {
-    GlobalSNO eShader = ( tProps.fSnapToPixelCenterX &&
-        tProps.fSnapToPixelCenterY ) ? GLOBALSNO_SHADER_TEXT_OUTLINE : GLOBALSNO_SHADER_TEXT_OUTLINE_NO_SNAP;
-
+    const BOOL fSnapX = tProps.fSnapToPixelCenterX;
+    const BOOL fSnapY = tProps.fSnapToPixelCenterY;
+    GlobalSNO eShader = ( fSnapX && fSnapY ) ? GLOBALSNO_SHADER_TEXT_OUTLINE : GLOBALSNO_SHADER_TEXT_OUTLINE_NO_SNAP;
 
 
 
