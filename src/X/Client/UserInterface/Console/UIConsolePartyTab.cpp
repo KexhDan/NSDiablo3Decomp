@@ -1342,7 +1342,7 @@ void InspectSkillsScreen::UpdateUIForSelectedSkill(const int32 nIconSlot, Player
     int32 nSlot = nIconSlot;
     SNO snoPower = (nSlot >= 0 && nSlot < m_listSkills.GetArraySize()) ? m_listSkills[nSlot] : -1;
 
-    CRefString sSkillName = snoPower == -1 ? StringListFetch("ConsoleSkills:Skills") : UISkills::Console::GetSkillName(snoPower);
+    CRefString sSkillName = snoPower != -1 ? UISkills::Console::GetSkillName(snoPower) : StringListFetch("ConsoleSkills:Skills");
 
     UIHotbarButton & tSkillIcon = UI_GetHotbarButtonFromID(UIWND_PARTY_SKILLS_CONSOLE_SKILL_ICON);
     HotbarButtonData tHotbarButtonData;
