@@ -19,14 +19,10 @@
 BOOL LuaScriptGetStringForDebugStackLevel(lua_State * L, int32 nLevel, CRefString * sContext, CRefString * sLine, CRefString * sFile)
 {
     BOOL bGotStack = FALSE;
-    lua_Debug tLuaDebug;
-
-
-
-
     if (L == NULL)
         return bGotStack;
 
+    lua_Debug tLuaDebug;
     if (!lua_getstack(L, nLevel, &tLuaDebug))
         return bGotStack;
     bGotStack = TRUE;
