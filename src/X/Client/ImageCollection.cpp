@@ -932,13 +932,14 @@ BOOL ImageCollectionGetImageInfo(
 
 
 
-    tImageTexFrame = bResult ? ptImageInfo->tImageTexFrame : cgtImageTextureFrameNull;
-
-
-
-
-
-
+    if (bResult)
+    {
+        tImageTexFrame = ptImageInfo->tImageTexFrame;
+    }
+    else
+    {
+        tImageTexFrame = cgtImageTextureFrameNull;
+    }
     return bResult;
 }
 
