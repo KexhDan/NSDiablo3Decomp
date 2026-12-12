@@ -2081,7 +2081,6 @@ static BOOL sDrawItemIconAtFullSize(
 
 
 
-// NON_MATCHING: 440 vs 448 bytes; aspect-fit branches (2123-2131) are speculated into fcsel instead of the original branches; tried both comparison/branch orders and the 2131 operand order from its column (46 = '*').
 static BOOL sGetItemRect(
     const ActorCommonData & tACDItem,
     const ImageTextureFrame & tImageTexFrame,
@@ -2123,13 +2122,11 @@ static BOOL sGetItemRect(
         float flTexAspectRatio = vecTexDim.x / vecTexDim.y;
         if (flTexAspectRatio > flSlotAspectRatio)
         {
-            vecTexSizeToUse.x = vecSlotDim.x;
-            vecTexSizeToUse.y = vecSlotDim.x / flTexAspectRatio;
+            vecTexSizeToUse = Vector2D(vecSlotDim.x, vecSlotDim.x / flTexAspectRatio);
         }
         else
         {
-            vecTexSizeToUse.y = vecSlotDim.y;
-            vecTexSizeToUse.x = vecSlotDim.y * flTexAspectRatio;
+            vecTexSizeToUse = Vector2D(vecSlotDim.y * flTexAspectRatio, vecSlotDim.y);
         }
     }
 
