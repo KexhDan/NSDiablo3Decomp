@@ -854,17 +854,15 @@ CPKArchiveReader * FindArchiveContaining(uint64 dwHash, FileInfo * ptFileInfo)
     dwLocaleOverrideHash = GetTextLocaleOverrideHash(dwHash);
 
     ptArchive = sFindArchiveContainingInternal(dwLocaleOverrideHash, ptFileInfo);
-    if (ptArchive)
-        return ptArchive;
 
-    if (unk_71010aba28 != FONT_SNO && UnicodeText::GetStringDisplayLocale() != UnicodeText::GetCurrentLocale())
+    if (!ptArchive && unk_71010aba28 != FONT_SNO &&
+        UnicodeText::GetStringDisplayLocale() != UnicodeText::GetCurrentLocale())
     {
-        uint64 dwLocaleOverrideHash = GetLocaleOverrideHash(dwHash);
+        dwLocaleOverrideHash = GetLocaleOverrideHash(dwHash);
         ptArchive = sFindArchiveContainingInternal(dwLocaleOverrideHash, ptFileInfo);
-        if (ptArchive)
-            return ptArchive;
     }
-    ptArchive = sFindArchiveContainingInternal(dwHash, ptFileInfo);
+    if (!ptArchive)
+        ptArchive = sFindArchiveContainingInternal(dwHash, ptFileInfo);
     return ptArchive;
 }
 
