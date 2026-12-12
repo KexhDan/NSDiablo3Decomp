@@ -461,11 +461,11 @@ void Close()
     }
 }
 
-// NON_MATCHING: The team-control comparisons use different registers and instruction ordering (280 bytes).
 BOOL RingIncludeControlPredicate(const UIID & idControl)
 {
-    BOOL team = (unk_7101860968 == idControl) | (unk_7101860970 == idControl) | (unk_7101860978 == idControl);
-    if (sgtUILeaderboardData.unk_b8)
+    const BOOL bRestricted = sgtUILeaderboardData.unk_b8;
+    const BOOL team = (unk_7101860968 == idControl) | (unk_7101860970 == idControl) | (unk_7101860978 == idControl);
+    if (bRestricted)
     {
         if (team)
         {
