@@ -434,15 +434,17 @@ Vector3D UByte4NormalToVector3D(const UByte4 packed) {
 
 // line 1213. 8.8 fixed point through the float mantissa: biased by k, the value's low 16 mantissa
 // bits are the fixed-point pattern.
-// NON_MATCHING: the second component clamp and scale are scheduled later at +0x28.
 UByte4 Vector2DTexCoordToUByte4(const Vector2D & uv) {
     UByte4 packed;
     const float Domain = MaxUVRange;
     const float k = 32768.0f;
-    float flU = uv.x + Domain;
-    float flV = uv.y + Domain;
-    flU = Math::Pin(flU, 0.0f, 2.0f * Domain - 0.01f) * 2.0f + k;
-    flV = Math::Pin(flV, 0.0f, 2.0f * Domain - 0.01f) * 2.0f + k;
+    const float limit = 2.0f * Domain - 0.01f;
+    const float u = uv.x + Domain;
+    const float v = uv.y + Domain;
+    const float scaledU = Math::Pin(u, 0.0f, limit) * 2.0f;
+    const float scaledV = Math::Pin(v, 0.0f, limit) * 2.0f;
+    float flU = scaledU + k;
+    float flV = scaledV + k;
     uint32 lo = *(uint32 *)&flU & 0xffff;
     uint32 hi = *(uint32 *)&flV << 16;
     *(uint32 *)&packed = lo | hi;
