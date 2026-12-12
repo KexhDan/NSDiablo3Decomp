@@ -1158,7 +1158,6 @@ int32 SubObjectGetNumTriangles(const SubObject & tSubObject)
     }
 }
 
-// NON_MATCHING: the unpacked path selects the triangle index where the target branches.
 void SubObjectGetTriangleSegment(const SubObject & tSubObject,
                                  const int32 nTriangleIndex,
                                  int32 & nSegmentIndex,
@@ -1171,9 +1170,11 @@ void SubObjectGetTriangleSegment(const SubObject & tSubObject,
     {
         nSegmentIndex = 0;
         if (tSubObject.dwFlags & UNSTRIPIFIED)
+        {
             nIndexListIndex = nTriangleIndex * 3;
-        else
-            nIndexListIndex = nTriangleIndex;
+            return;
+        }
+        nIndexListIndex = nTriangleIndex;
         return;
     }
 
