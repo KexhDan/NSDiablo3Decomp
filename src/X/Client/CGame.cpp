@@ -2880,8 +2880,14 @@ static void sRenderUI(RWindow & tRWindow, IRect2D & rectUIViewport, IRect2D & re
         GfxViewportSet(rectTopBar);
         GfxRenderClear(TRUE, TRUE, TRUE, rgbaBlack);
         IRect2D rectBottomBar;
-        rectBottomBar.Set(rectUIViewport.left, rectMainViewport.bottom - 1,
-                          rectUIViewport.right, rectUIViewport.bottom);
+        const int32 left = rectUIViewport.left;
+        const int32 top = rectMainViewport.bottom - 1;
+        const int32 right = rectUIViewport.right;
+        const int32 bottom = rectUIViewport.bottom;
+        rectBottomBar.left = left;
+        rectBottomBar.right = right;
+        rectBottomBar.bottom = bottom;
+        rectBottomBar.top = top;
         GfxViewportSet(rectBottomBar);
         GfxRenderClear(TRUE, TRUE, TRUE, rgbaBlack);
         GfxViewportSet(rectMainViewport);
@@ -2891,10 +2897,6 @@ static void sRenderUI(RWindow & tRWindow, IRect2D & rectUIViewport, IRect2D & re
     }
 }
 
-// NON_MATCHING: 36 bytes short. In each of the three inlined sTransformPlane copies the original
-// reloads _11 of the inverse through a pointer that selects cgm4x4Identity or mResult, where ours
-// keeps all 16 values in registers; the register allocation after that (x19/x27 for the two rects)
-// also differs. Everything else lines up.
 #line 2920
 static void sRenderDrawDefault(
     RWindow & tRWindow,
