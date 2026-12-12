@@ -1105,10 +1105,10 @@ static void sItemsBuildTypeTree(ItemAppGlobals & tItemAppGlobals)
     GBEnumerate(GB_ITEMTYPES, lstItemTypeDefs);
 
 
-    int32 nItemTypeDefCount = lstItemTypeDefs.Count();
+    const int32 nItemDefCount = lstItemDefs.Count();
+    const int32 nItemTypeDefCount = lstItemTypeDefs.Count();
 
-
-    tItemAppGlobals.nItems = lstItemDefs.Count();
+    tItemAppGlobals.nItems = nItemDefCount;
     tItemAppGlobals.nItemTypes = nItemTypeDefCount;
 
 
