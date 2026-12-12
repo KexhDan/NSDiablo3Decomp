@@ -611,11 +611,11 @@ int32 PowerCreateTargetAreaSingleTargetAroundCursor(int32 nCursorID, float flSea
     Target tTarget;
 
     PowerCursor * ptCursor = sPowerGetCursorAtIndex(ptPower, nCursorID, TRUE);
-    if (ptCursor != NULL) {
-        tTarget.InitializeFromPlace(ptCursor->tPlace);
-        return sPowerCreateTargetAreaSingleTarget(tTarget, ptCursor->tPlace, flSearchRadius);
+    if (ptCursor == NULL) {
+        return PowerCreateTargetAreaSingleTarget(flSearchRadius);
     }
-    return PowerCreateTargetAreaSingleTarget(flSearchRadius);
+    tTarget.InitializeFromPlace(ptCursor->tPlace);
+    return sPowerCreateTargetAreaSingleTarget(tTarget, ptCursor->tPlace, flSearchRadius);
 }
 
 // Original PowersSwig.cpp:1046.
