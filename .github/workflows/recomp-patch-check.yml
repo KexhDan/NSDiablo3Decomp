@@ -1,0 +1,39 @@
+name: Recomp patch check (no game data)
+
+# NSD3Recomp patches decomp source files at build time by exact text
+# (its cmake/DecompSources.cmake). A change here that rewords a patched line breaks
+# every recomp build. This applies all of them to this branch, for every build profile
+# and platform, in about a minute. If it fails, re-anchor the patch in NSD3Recomp first.
+'on':
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recomp-patches:
+    name: Recomp patches still apply
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout without persistent credentials or submodules
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Checkout NSD3Recomp dev
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: loremipsum1077/NSD3Recomp
+          ref: dev
+          path: recomp
+          persist-credentials: false
+          submodules: false
+      - name: Apply every recomp patch to this branch
+        run: |
+          if [ ! -x recomp/tools/patch_check/check_all.sh ]; then
+            echo "::notice::NSD3Recomp dev has no tools/patch_check yet; skipped."
+            exit 0
+          fi
+          recomp/tools/patch_check/check_all.sh "$GITHUB_WORKSPACE"
