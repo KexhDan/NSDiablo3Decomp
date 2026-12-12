@@ -786,6 +786,9 @@ inline void ScriptEventVariantParam::SetSNO(const SNOGroup snogroup, const SNO s
 
     switch (snogroup)
     {
+    case ACTOR_SNO:
+        eType = SCRIPT_EVENT_VARIANT_PARAM_ACTOR_SNO;
+        break;
     case CONVERSATION_SNO:
         eType = SCRIPT_EVENT_VARIANT_PARAM_CONVERSATION;
         break;
@@ -797,9 +800,6 @@ inline void ScriptEventVariantParam::SetSNO(const SNOGroup snogroup, const SNO s
         break;
     case SCENE_SNO:
         eType = SCRIPT_EVENT_VARIANT_PARAM_SCENE_SNO;
-        break;
-    case ACTOR_SNO:
-        eType = SCRIPT_EVENT_VARIANT_PARAM_ACTOR_SNO;
         break;
     case TIMEDEVENT_SNO:
         eType = SCRIPT_EVENT_VARIANT_PARAM_TIMED_EVENT_SNO;
