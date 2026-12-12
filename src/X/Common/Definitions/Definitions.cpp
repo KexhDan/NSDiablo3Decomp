@@ -5096,9 +5096,9 @@ DefDataElement * GroupDefinition::sGet(const SNO sno, const BOOL fWritable, cons
 
 
 
-
-
-        ptDefData = ptInstances->ElementGet(dataID);
+        auto * ptArray = ptInstances;
+        const uint32 dwIndex = (uint32)dataID & 0x3ffff;
+        ptDefData = &ptArray->ptData[dwIndex];
     }
     else if (sno < 0)
     {
