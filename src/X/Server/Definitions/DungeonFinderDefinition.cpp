@@ -358,7 +358,7 @@ const DungeonFinderLevelTable * DungeonFinderPickNextLevel(const DungeonFinderDe
         flRand -= ptTransition->flWeight;
     }
 
-    if (ptBestTransition)
+    if (ptBestTransition && ptBestTransition->nTableIndex != -1)
     {
         return &ptDefDungeonFinder->arDungeonFinderLevelTables[ptBestTransition->nTableIndex];
     }
