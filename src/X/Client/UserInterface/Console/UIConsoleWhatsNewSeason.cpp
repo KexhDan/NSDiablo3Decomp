@@ -333,7 +333,11 @@ void sPopulateHeroRactor(const UIID & idRactor,
 }
 
 
-// NON_MATCHING: The two transmog icon calls schedule the draw-type argument before the gender comparison.
+static void sGetTransmogIcon(GBID gbid, ImageTextureFrame & tIcon)
+{
+    ACDInventoryGetItemDrawInfoWithGBID(gbid, tIcon, 0, sgtWhatsNewSeasonData.m_eCurrentClass, !sgtWhatsNewSeasonData.m_bIsFemale);
+}
+
 void ShowSplash()
 {
     sgtWhatsNewSeasonData.m_eDisplayMode = DISPLAY_SEASON_SPLASH;
@@ -349,9 +353,8 @@ void ShowSplash()
     OnlineService::RewardDefinition tDefinition1;
     if (sgtWhatsNewSeasonData.m_ptAchievements->GetRewardDefinition(idTransmogList[0], tDefinition1))
     {
-        GBID gbidTransmog = tDefinition1.m_id;
         ImageTextureFrame tIcon;
-        ACDInventoryGetItemDrawInfoWithGBID(gbidTransmog, tIcon, 0, sgtWhatsNewSeasonData.m_eCurrentClass, !sgtWhatsNewSeasonData.m_bIsFemale);
+        sGetTransmogIcon(tDefinition1.m_id, tIcon);
         if (UI_TestID(UIWND_CONSOLE_WHATS_NEW_SEASON_SPLASH_TRANSMOG1))
         {
             UIWindow & tWindow = UI_GetWindowFromID(UIWND_CONSOLE_WHATS_NEW_SEASON_SPLASH_TRANSMOG1);
@@ -365,9 +368,8 @@ void ShowSplash()
     OnlineService::RewardDefinition tDefinition2;
     if (sgtWhatsNewSeasonData.m_ptAchievements->GetRewardDefinition(idTransmogList[1], tDefinition2))
     {
-        GBID gbidTransmog = tDefinition2.m_id;
         ImageTextureFrame tIcon;
-        ACDInventoryGetItemDrawInfoWithGBID(gbidTransmog, tIcon, 0, sgtWhatsNewSeasonData.m_eCurrentClass, !sgtWhatsNewSeasonData.m_bIsFemale);
+        sGetTransmogIcon(tDefinition2.m_id, tIcon);
         if (UI_TestID(UIWND_CONSOLE_WHATS_NEW_SEASON_SPLASH_TRANSMOG2))
         {
             UIWindow & tWindow = UI_GetWindowFromID(UIWND_CONSOLE_WHATS_NEW_SEASON_SPLASH_TRANSMOG2);
