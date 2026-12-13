@@ -3052,8 +3052,8 @@ void AIQueueAddCallout(
     }
 
     uint32 dwCoolDown = Math::Max(nCoolDown, nGlobalCoolDown);
-    if (!((dwCoolDown != (uint32)-1 && dwNow < dwCoolDown) || flDelay > 0.0f))
-    {
+    const BOOL bOnCooldown = (dwCoolDown != (uint32)-1) && (dwNow < dwCoolDown);
+    if (!(flDelay > 0.0f) && !bOnCooldown) {
 
 
 
@@ -3144,8 +3144,8 @@ void AIQueueAddCallout(
 
 
 
-    if (!(dwCoolDown != (uint32)-1 && dwExpireTime < dwCoolDown) && dwExpireTime && bQueueCallout)
-    {
+    const BOOL bExpiresOnCooldown = (dwCoolDown != (uint32)-1) && (dwExpireTime < dwCoolDown);
+    if (dwExpireTime && bQueueCallout && !bExpiresOnCooldown) {
 
 
 
