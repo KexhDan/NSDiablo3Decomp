@@ -2389,10 +2389,10 @@ void CutsceneStop(
 
 
 
-static void sQueueOggPage(Cutscene * ptCutscene)
+static void sQueueOggPage(ogg_stream_state & theoraStream, ogg_page & oggPage, ogg_stream_state & vorbisStream)
 {
-    if (ogg_stream_pagein(&ptCutscene->theoraStream, &ptCutscene->oggPage) != 0)
-        ogg_stream_pagein(&ptCutscene->vorbisStream, &ptCutscene->oggPage);
+    if (ogg_stream_pagein(&theoraStream, &oggPage) != 0)
+        ogg_stream_pagein(&vorbisStream, &oggPage);
 }
 
 
@@ -2548,7 +2548,6 @@ static OggPageState sOggGetPage(
 
 
 
-// NON_MATCHING: The inlined page loop hoists stream and sync-state addresses in a different order and assigns them different registers.
 OggPageState CutsceneOggGetPacketBlocking(
     Cutscene * ptCutscene,
     ogg_stream_state * pOggStream,
@@ -2579,14 +2578,20 @@ OggPageState CutsceneOggGetPacketBlocking(
 static OggPageState sOggGetPacket(Cutscene * ptCutscene, ogg_stream_state * pOggStream, ogg_packet * pOggPacket)
 {
     int32 ret = ogg_stream_packetout(pOggStream, pOggPacket);
-    while (ret == 0)
+    if (ret != 0)
+        return PAGE_OK;
+
+    auto & theoraStream = ptCutscene->theoraStream;
+    auto & oggPage = ptCutscene->oggPage;
+    auto & vorbisStream = ptCutscene->vorbisStream;
+    do
     {
         OggPageState ePageState = sOggGetPage(ptCutscene);
         if (ePageState != PAGE_OK)
             return ePageState;
-        sQueueOggPage(ptCutscene);
+        sQueueOggPage(theoraStream, oggPage, vorbisStream);
         ret = ogg_stream_packetout(pOggStream, pOggPacket);
-    }
+    } while (ret == 0);
     return PAGE_OK;
 }
 
@@ -2723,7 +2728,7 @@ static BOOL sInitCutscene(
 
         if (!ogg_page_bos(&ptCutscene->oggPage))
         {
-            sQueueOggPage(ptCutscene);
+            sQueueOggPage(ptCutscene->theoraStream, ptCutscene->oggPage, ptCutscene->vorbisStream);
             break;
         }
 
