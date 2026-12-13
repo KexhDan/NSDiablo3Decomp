@@ -1963,7 +1963,7 @@ void PlayerSkillsGlobals::OnIconSelectionChanged(const UIID & idIcon, const BOOL
                     }
                 }
                 const int32 nSkillIndex = (snoAssignedSkill != -1) ? GetIndexOfSkill(m_nCurrentlyViewedSkillSlot, snoAssignedSkill) : 0;
-                m_tSkillSelector.SetSelectedIndex(Math::Max(nSkillIndex, 0), FALSE);
+                m_tSkillSelector.SetSelectedIndex(Math::Max(0, nSkillIndex), FALSE);
                 ImageTextureFrame tTex("UI:Console_Ring_Cursor");
                 UI_GetWindowFromID(UIWND_SKILLS_CONSOLE_RING_CURSOR).SetTextureFrame(tTex);
                 UI_GetWindowFromID(UIIDCreateFromParent(UIDLG_SKILLS_CONSOLE, ".LayoutRoot.SkillLoadout.SkillLoadoutRingGlow")).SetActive(TRUE);
