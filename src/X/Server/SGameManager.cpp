@@ -1,7 +1,7 @@
 // Original file: X/Server/SGameManager.cpp
 // Partly written: functions sit on their original lines (see the reference .cpp).
-#include "SGameManager.h"
 #include "SGame.h"
+#include "SGameManager.h"
 #include "SGameConstants.h"
 #include "../Common/Shell/CmdLine.h"
 #include "../Client/CGame.h"
