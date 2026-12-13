@@ -1611,8 +1611,8 @@ CRefString Conversation_GetFirstLine(const SNO snoConv,
         ePlayerGender = PlayerIsMale(*ptPlayer) ? 0 : 1;
         ePlayerClass = ptPlayer->ePlayerClassPortrait;
     }
-    uint32 dwLastUID = 0;
     ConversationSpeaker eLastSpeaker = CONV_SPEAKER_INVALID;
+    uint32 dwLastUID = 0;
 
 
     CRefString sLineText;
@@ -1622,16 +1622,19 @@ CRefString Conversation_GetFirstLine(const SNO snoConv,
         const ConversationTreeNode * ptCurNode = tIter.GetCurrentNode();
 
 
-        if (ptCurNode->eConvNodeType == CONV_NODE_TYPE_CONV_LINE_GROUP)
+        if (ptCurNode->eConvNodeType != CONV_NODE_TYPE_CONV_LINE)
         {
-            dwLastUID = ptCurNode->dwLineUID;
-            eLastSpeaker = ptCurNode->eLineSpeaker;
+            if (ptCurNode->eConvNodeType == CONV_NODE_TYPE_CONV_LINE_GROUP)
+            {
+                dwLastUID = ptCurNode->dwLineUID;
+                eLastSpeaker = ptCurNode->eLineSpeaker;
+            }
             continue;
         }
-        if (ptCurNode->eConvNodeType != CONV_NODE_TYPE_CONV_LINE)
+        if (ptCurNode->ePlayerClass != -1 && ptCurNode->ePlayerClass != ePlayerClass)
             continue;
-        if ((ptCurNode->ePlayerClass == -1 || ptCurNode->ePlayerClass == ePlayerClass) &&
-            (ptCurNode->eGender == -1 || ptCurNode->eGender == ePlayerGender))
+        if (ptCurNode->eGender != -1 && ptCurNode->eGender != ePlayerGender)
+            continue;
         {
             SNO snoStringList = ConversationGetStringListSNO(snoConv);
             ScopedStringListDefinitionLockR pdefStringList(snoStringList);
