@@ -130,7 +130,6 @@ void JPGExportTexture(LPCSTR szPath,
 
 
 
-// NON_MATCHING: 948 vs 940 bytes; same dispatch and loop split as the original, but the loop-split flag has the opposite sense (ours tracks bAddedComment, original !bAddedComment; the column order "(...) && !bAddedComment" gives the right sense but merges the 0xdb/0xfe dispatch), plus a hoisted 0xdb constant and a shared fclose tail. Tried inner test != 0xdb / == 0xfe || == 0xe1 / reversed, three && orders, moving bAddedComment = TRUE.
 void JPGSetComment(
     LPCSTR szPath,
     LPCSTR szComment)
@@ -150,7 +149,7 @@ void JPGSetComment(
             while (!feof(pScreenshot))
             {
                 marker = (unsigned char)getc(pScreenshot); // column 29: the getc after a cast
-                if (prevMarker == 0xff && !bAddedComment && (marker == 0xdb || marker == 0xfe || marker == 0xe1)) // columns 20/28/47/84 suggest "(...) && !bAddedComment" last; that order compiles further from the original (see NON_MATCHING)
+                if (prevMarker == 0xff && (marker == 0xfe || marker == 0xdb || marker == 0xe1) && !bAddedComment)
                 {
 
 
@@ -173,8 +172,7 @@ void JPGSetComment(
                     const int userCommentLengthPart2 = 16;
 
                     unsigned short userCommentLength = commentLength * 2 + 8;
-                    unsigned short exifLength = commentLength * 2 + exitHeaderLength + exitOffsetLength + userCommentLengthPart1 + userCommentLengthPart2 + 8;
-
+                    unsigned short exifLength = userCommentLength + exitHeaderLength + exitOffsetLength + userCommentLengthPart1 + userCommentLengthPart2;
 
                     putc(0xe1, pNewScreenshot);
                     putc((exifLength >> 8) & 0xff, pNewScreenshot);
