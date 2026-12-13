@@ -895,8 +895,6 @@ void CHirelingSetAppearance(
 }
 
 
-// NON_MATCHING: 508 vs 524. The original keeps eAttribCapped/eAttribCappedSubtotal as csel on a fresh eAttrib == 0x41 test
-// inside the player block (936/937); ours folds them to constants. if/ternary/switch forms and reduced 928 conditions tried.
 float HirelingGetDiminishedAttribute(
     ACDID idACDPlayer,
     Attrib eAttrib)
@@ -911,7 +909,7 @@ float HirelingGetDiminishedAttribute(
 
 
 
-        // Inference: lines 911-926 unknown beyond the decl lines 915/916; selection written as an if.
+        // The two caps are selected together, so either valid attribute identifies a capped bonus.
         Attrib eAttribCapped = ATTRIBUTE_NONE;
         Attrib eAttribCappedSubtotal = ATTRIBUTE_NONE;
         if (eAttrib == ATTRIBUTE_MAGIC_FIND_TOTAL)
@@ -925,7 +923,7 @@ float HirelingGetDiminishedAttribute(
 
 
         float flFinalValue = flUncappedValue;
-        if (idACDPlayer != ACDID_INVALID && eAttribCappedSubtotal != ATTRIBUTE_NONE && eAttribCapped != ATTRIBUTE_NONE)
+        if (idACDPlayer != ACDID_INVALID && (eAttribCapped != ATTRIBUTE_NONE || eAttribCappedSubtotal != ATTRIBUTE_NONE))
         {
             ActorCommonData * ptACDPlayer = ACDTryToGet(idACDPlayer);
             if (ptACDPlayer)
