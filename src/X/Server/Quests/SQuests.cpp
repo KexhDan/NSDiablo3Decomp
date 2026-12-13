@@ -2459,6 +2459,7 @@ void sSQuestGrantImmediateBonusAward(
         listDestPlayers.AddTail_Tracked(&tPlayer);
 
 
+        BOOL bSend = TRUE;
         if (nBonusXPGranted > 0 && nBonusGoldGranted > 0)
         {
             tMessage.eType = FLOATING_NUMBER_TYPE_BONUS_QUEST_REWARD;
@@ -2476,8 +2477,13 @@ void sSQuestGrantImmediateBonusAward(
         {
             tMessage.nAmount = nBonusGoldGranted;
             tMessage.eType = FLOATING_NUMBER_TYPE_GOLD;
-        } else { return; }
-        MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
+        }
+        else
+        {
+            bSend = FALSE;
+        }
+        if (bSend)
+            MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
     }
 }
 
@@ -2574,6 +2580,7 @@ void sSQuestCheckForBonusReward(
         listDestPlayers.AddTail_Tracked(&tPlayer);
 
 
+        BOOL bSend = TRUE;
         if (nBonusXPGranted > 0 && nBonusGoldGranted > 0)
         {
             tMessage.eType = FLOATING_NUMBER_TYPE_BONUS_QUEST_REWARD;
@@ -2591,8 +2598,13 @@ void sSQuestCheckForBonusReward(
         {
             tMessage.nAmount = nBonusGoldGranted;
             tMessage.eType = FLOATING_NUMBER_TYPE_GOLD;
-        } else { return; }
-        MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
+        }
+        else
+        {
+            bSend = FALSE;
+        }
+        if (bSend)
+            MessageSendToClient(listDestPlayers, SMSG_FLOATING_AMOUNT, &tMessage, sizeof(tMessage));
     }
 }
 
