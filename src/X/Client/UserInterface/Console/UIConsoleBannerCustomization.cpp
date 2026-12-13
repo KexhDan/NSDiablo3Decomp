@@ -736,13 +736,15 @@ void RevertToSavedBanner()
 void RefreshRingDisplay()
 
 {
-    for (int32 i = 0; i != Console::NUM_BASIC_BANNERDATA_TYPES; i++)
+    for (int32 i = 0; i < Console::NUM_BASIC_BANNERDATA_TYPES; i++)
     {
         Console::BannerDataType eType = i;
         int32 nDataIndex = GetSavedBannerDataSelection(eType);
         UIID idIcon = GetPortraitUIIDForData(eType);
         UIWindow & tIcon = UI_GetWindowFromID(idIcon);
-        if (eType >= Console::BANNERDATA_BACKGROUND_COLOR && eType <= Console::BANNERDATA_SIGIL_COLOR)
+        if (eType == Console::BANNERDATA_BACKGROUND_COLOR ||
+            eType == Console::BANNERDATA_PATTERN_COLOR ||
+            eType == Console::BANNERDATA_SIGIL_COLOR)
         {
 
 
