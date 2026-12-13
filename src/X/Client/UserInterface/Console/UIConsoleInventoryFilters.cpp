@@ -1826,7 +1826,7 @@ BOOL RemovedItemPredicate::operator()(
 
 
 
-// NON_MATCHING: 820 bytes versus 824; registers shifted by one and, in the !bIncludeEquipped loop copy, the ItemIsEquipped branch is inverted (ours jumps to the fnFilter block, the original falls into it). Re-laid on DWARF lines (s08), no byte change.
+// Resolve the owner before walking the new items, whether player or follower.
 BOOL FilterHasNewItems(
     const UIFilterType eFilterType,
     const ACDID idPlayerACD,
@@ -1847,12 +1847,12 @@ BOOL FilterHasNewItems(
             return FALSE;
 
         ptACDOwner = ACDTryToGet(idFollowerACD);
-        if (!ptACDOwner)
-        {
-            return FALSE;
-        }
     }
 
+    if (!ptACDOwner)
+    {
+        return FALSE;
+    }
 
 
 
@@ -1879,12 +1879,12 @@ BOOL FilterHasNewItems(
         }
 
 
-        if (fnFilter(*ptACDOwner, idItem, eFilterType))
+        if (!fnFilter(*ptACDOwner, idItem, eFilterType))
         {
-            return TRUE;
+            continue;
         }
+        return TRUE;
     }
-
 
 
     return FALSE;
