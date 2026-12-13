@@ -377,10 +377,9 @@ void PlayerOptionsDataSource::UpdateItemUI(const UIConsoleListBox & tListBox, co
     CRefString strLabel = GetOptionLabel(m_menuItems[nIndex]);
     UIText & tText = UI_GetTextFromID(idOption);
     tText.SetText(strLabel, FALSE);
-    if (!IsItemEnabled(tListBox, nIndex))
-        tText.SetTextColor(crgbaGray);
-    else
-        tText.SetTextColor(tListBox.GetSelectedIndex() == nIndex ? crgbaWhite : crgbaGold);
+    tText.SetTextColor(IsItemEnabled(tListBox, nIndex)
+        ? (tListBox.GetSelectedIndex() == nIndex ? crgbaWhite : crgbaGold)
+        : crgbaGray);
     UI_GetWindowFromID(idHighlight).SetActive(tListBox.GetSelectedIndex() == nIndex);
 }
 
