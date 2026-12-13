@@ -1094,7 +1094,7 @@ void GFXNX64NVN::EvictResources()
 
 
 
-// NON_MATCHING: cmp/orr w0 scheduling around the csel pair (2 instructions)
+// The window, UI and display all use the selected dimensions.
 BOOL GFXNX64NVN::GetCurrentDisplayMode(DisplayMode & tDisplayMode)
 {
     tDisplayMode.nWinLeft = 0;
@@ -1103,22 +1103,22 @@ BOOL GFXNX64NVN::GetCurrentDisplayMode(DisplayMode & tDisplayMode)
 
     if (ShellShouldSelectFullDisplayMode())
     {
-        tDisplayMode.nWinWidth = globals.dwDeviceWidth;
-        tDisplayMode.nWinHeight = globals.dwDeviceHeight;
+        tDisplayMode.dwWidth =
+            tDisplayMode.dwUIOptWidth =
+            tDisplayMode.nWinWidth = globals.dwDeviceWidth;
+        tDisplayMode.dwHeight =
+            tDisplayMode.dwUIOptHeight =
+            tDisplayMode.nWinHeight = globals.dwDeviceHeight;
     }
     else
     {
-        tDisplayMode.nWinHeight = globals.dwReducedDeviceHeight;
-        tDisplayMode.nWinWidth = globals.dwReducedDeviceWidth;
+        tDisplayMode.dwWidth =
+            tDisplayMode.dwUIOptWidth =
+            tDisplayMode.nWinWidth = globals.dwReducedDeviceWidth;
+        tDisplayMode.dwHeight =
+            tDisplayMode.dwUIOptHeight =
+            tDisplayMode.nWinHeight = globals.dwReducedDeviceHeight;
     }
-    tDisplayMode.dwUIOptWidth = tDisplayMode.nWinWidth;
-    tDisplayMode.dwUIOptHeight = tDisplayMode.nWinHeight;
-    tDisplayMode.dwWidth = tDisplayMode.nWinWidth;
-    tDisplayMode.dwHeight = tDisplayMode.nWinHeight;
-
-
-
-
 
 
 
