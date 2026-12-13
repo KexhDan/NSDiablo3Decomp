@@ -695,7 +695,6 @@ void UIText::ApplyFormatting()
 
 
 
-    // NON_MATCHING: 1780 vs 1792 bytes. The two original fallback stores at 820 and 827 merge after the punctuation loop.
     uint32 dwFlags = GetTextParseFlags();
     m_tText = FormattedText(m_uszText, dwFlags, FALSE);
     if ((m_uTCFlags >> UITCF_ISPASSWORD_BIT) & 1)
@@ -770,7 +769,8 @@ void UIText::ApplyFormatting()
                 BOOL fCheckLineBreaksForPunctuation = eBreakStyle == BREAKSTYLE_WORD || UnicodeText::GetStringDisplayLocale() == XLOCALE_JAPANESE;
 
                 int32 nLineStartPos = uszCurrentLine - m_uszText;
-                int32 nLineEnd = nLineStartPos + nLineBytes; // The original keeps the initial line end for the fallback.
+                const int32 nInitialEnd = nLineStartPos + nLineBytes;
+                int32 nLineEnd = nInitialEnd;
                 int32 nLineBreakPos;
                 BOOL fFound = FALSE;
                 int32 nBreakHintIndexUsed = -1;
@@ -809,26 +809,26 @@ void UIText::ApplyFormatting()
                             break;
                         }
                     }
+
+
+                    // A break at the start would leave the current line unchanged.
+                    if (nLineBreakPos == nLineStartPos)
+                    {
+                        nLineBreakPos = nInitialEnd;
+                    }
                     fFound = TRUE;
                     break;
                 }
-                // An accepted candidate changes fFound from zero to one.
 
 
 
 
-                if (fFound)
-                {
-                    if (nLineBreakPos == nLineStartPos)
-                    {
-                        nLineBreakPos += nLineBytes;
-                    }
-                }
-                else
+                if (!fFound)
                 {
 
 
-                    nLineBreakPos = nLineStartPos + nLineBytes;
+                    // No break survived the punctuation check. Use the full line width.
+                    nLineBreakPos = nInitialEnd;
                 }
 
                 FormattedTextDelta * pNewLineDelta = m_tText.AddCharacterDelta(nLineBreakPos, '\n', m_uszText[nLineBreakPos] == ' ');
