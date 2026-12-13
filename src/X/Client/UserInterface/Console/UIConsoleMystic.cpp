@@ -937,10 +937,7 @@ int32 sGetRequiredCrafterLevelForFilterType(UIFilterType eFilterType)
 
     return nResult;
 }
-// NON_MATCHING: 380/380 bytes; four lookup and free-enchant branches skip the redundant item-ID check at line 835.
-// The panel guard, mode/selection order, material flag assignment, and combined versus nested cleanup were checked.
-#line 806 "X/Client/UserInterface/Console/UIConsoleMystic.cpp"
-// NON_MATCHING: the item ID and constant used for the flag test exchange w21 and w22.
+#line 807 "X/Client/UserInterface/Console/UIConsoleMystic.cpp"
 void PlayerMysticScreen::UpdateRequiredMaterialsUI(
     BOOL bSelectionChanged)
 {
@@ -948,25 +945,22 @@ void PlayerMysticScreen::UpdateRequiredMaterialsUI(
     {
         ACDID idACDItem = RingHasFocus() ? ACDID_INVALID : GetPrimaryView()->GetSelectedItem();
         BOOL bShowIngredients = FALSE;
-        if (bSelectionChanged)
+        if ((m_eMysticMode == MYSTIC_MODE_ENCHANT && idACDItem != ACDID_INVALID) && bSelectionChanged)
         {
-            if (m_eMysticMode == MYSTIC_MODE_ENCHANT && idACDItem != ACDID_INVALID)
+            ActorCommonData * ptACDItem = ACDTryToGet(idACDItem);
+            bShowIngredients = ptACDItem && !(GetPlayer()->tHeroStateData.uPlayerFlags & (1u << PLAYERFLAG_FREE_ENCHANT));
+            if (bShowIngredients)
             {
-                ActorCommonData * ptACDItem = ACDTryToGet(idACDItem);
-                bShowIngredients = ptACDItem && !(GetPlayer()->tHeroStateData.uPlayerFlags & (1u << PLAYERFLAG_FREE_ENCHANT));
-                if (bShowIngredients)
-                {
-                    int32 nEnchantCost = ItemCrafting_GetEnchantAffixCost(*ptACDItem);
+                int32 nEnchantCost = ItemCrafting_GetEnchantAffixCost(*ptACDItem);
 
-                    RecipeIngredient arIngredients[3];
-                    int32 nIngredientsCount = ItemCrafting_GetEnchantAffixReagents(*ptACDItem, arIngredients, 3);
-                    UIUtils::Console::UpdateRecipeRequirementsUI(
-                        UIDLG_INVENTORY_CONSOLE_CRAFTING_PANEL,
-                        *GetPlayer(),
-                        nEnchantCost,
-                        arIngredients,
-                        nIngredientsCount);
-                }
+                RecipeIngredient arIngredients[3];
+                int32 nIngredientsCount = ItemCrafting_GetEnchantAffixReagents(*ptACDItem, arIngredients, 3);
+                UIUtils::Console::UpdateRecipeRequirementsUI(
+                    UIDLG_INVENTORY_CONSOLE_CRAFTING_PANEL,
+                    *GetPlayer(),
+                    nEnchantCost,
+                    arIngredients,
+                    nIngredientsCount);
             }
         }
 
