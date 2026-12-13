@@ -12,6 +12,9 @@
 #include "Sigma.h"
 #include "UnicodeText.h"
 
+// blz::ignore precedes the initialization flag in the merged statics, as in UnicodeText.cpp.
+#include "../../Contrib/Contrib/blz/include/blz/tuple.h"
+
 // X/Common/Shell/MainNX64.cpp; the platform's _vscprintf prints into it.
 extern char g_avscprintfScratch[1];
 #define _vscprintf(szFormat, arglist) vsnprintf(g_avscprintfScratch, 1, szFormat, arglist)
