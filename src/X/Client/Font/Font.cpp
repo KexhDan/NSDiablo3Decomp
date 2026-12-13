@@ -1679,7 +1679,7 @@ void FontStringGetSelectedRegionUIC(
 
 
 
-// NON_MATCHING: 1868 B vs 1864 B. In the TEXTDELTA_CHARACTER case the inlined sUpdateCursorPosition tests ' ' before '\n' with a branch; the original tests '\n' first and selects the space scalar with csel. Rest matches. Also tried a ternary for the ' ' scalar (no change).
+
 BOOL sFontStringGetPosWithinLine(
     const TextRenderProperties & tProps,
     const FormattedText & tFormattedText,
@@ -2004,8 +2004,8 @@ static void sUpdateCursorPosition(
 
 
     FontF26Dot6 flScalar = FontF26Dot6Multiply( flPropAdvanceScalar, flPropScale );
-    if ( uChar == ' ' )
-        flScalar = FontF26Dot6Multiply( flScalar, flSpaceScalar );
+    const FontF26Dot6 flSpaceAdvance = FontF26Dot6Multiply( flScalar, flSpaceScalar );
+    flScalar = uChar == ' ' ? flSpaceAdvance : flScalar;
 
     nAdvance = Int_ToFontF26Dot6( ptChar->nAdvanceComp );
 
