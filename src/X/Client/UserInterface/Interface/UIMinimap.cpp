@@ -2345,7 +2345,6 @@ SNO sGetPVPIconForACD(const ActorCommonData & tACD)
     }
 }
 
-// NON_MATCHING:1932 vs1932 bytes,22 words differ in existing visibility/world-to-UI helper scheduling; tested distance/comparison operand order and arrow-veto branches.
 void UIMinimap::DrawKnownListMarkers(
     float & flZ,
     SWorldID idSWorldCurrent)
@@ -2505,7 +2504,8 @@ void UIMinimap::DrawKnownListMarkers(
 
 
         Vector2D vecMarkerUIC;
-        sWorldToMapUIC(tPlaceACD.wp.As2D(), vecMarkerUIC);
+        const Vector2D vecWorld = tPlaceACD.wp.As2D();
+        sWorldToMapUIC(vecWorld, vecMarkerUIC);
         sDrawMarker(snoShaderMarker, tImageTexFrame, vecMarkerUIC, flZ, dwFlags, idACD, 0, 0.0f);
 
 
@@ -2514,7 +2514,6 @@ void UIMinimap::DrawKnownListMarkers(
     }
 }
 
-// NON_MATCHING: same size; the inlined sWorldToMapUIC multiplies (line 2577) are scheduled differently. The w6 difference went away once sDrawArrow/sDrawMarker were written.
 #line 2518
 void UIMinimap::DrawLocalPlayerMarker(
     float & flZ )
@@ -2566,7 +2565,8 @@ void UIMinimap::DrawLocalPlayerMarker(
 
             const WorldLocation & wlPlayerLoc = ptRActorPlayer->tLocation.tWorldLocation;
             Vector2D vecPlayerUIC;
-            sWorldToMapUIC(wlPlayerLoc.transform.wp.As2D(), vecPlayerUIC);
+            const Vector2D vecWorld = wlPlayerLoc.transform.wp.As2D();
+            sWorldToMapUIC(vecWorld, vecPlayerUIC);
 
 
 
@@ -2604,7 +2604,6 @@ void UIMinimap::DrawPetMarkers(float & flZ)
         }
     }
 }
-// NON_MATCHING: 824/824 bytes, 14 words differ in sWorldToMapUIC scheduling; first faithful body, no variants.
 void UIMinimap::DrawPetMarkersForPlayer(
     Player * ptPlayer,
     float & flZ)
@@ -2656,7 +2655,8 @@ void UIMinimap::DrawPetMarkersForPlayer(
 
             const WorldLocation & wlPetLoc = ptRActor->tLocation.tWorldLocation;
             Vector2D vecPlayerUIC;
-            sWorldToMapUIC(wlPetLoc.transform.wp.As2D(), vecPlayerUIC);
+            const Vector2D vecWorld = wlPetLoc.transform.wp.As2D();
+            sWorldToMapUIC(vecWorld, vecPlayerUIC);
 
 
 
@@ -2852,7 +2852,6 @@ void UIMinimap::DrawPlayerMarkers(
     }
 }
 
-// NON_MATCHING: 1212/1212 bytes, 7 words differ in world-to-UI/visibility helper scheduling; reversed distance operands (9 to 7).
 void UIMinimap::DrawTrickleMarkers(
     float & flZ,
     SWorldID idSWorldCurrent)
@@ -2944,7 +2943,8 @@ void UIMinimap::DrawTrickleMarkers(
         if (tTrickleEntry.dwTrickleFlags & (1 << TRICKLE_FLAG_BECOMES_ARROW)) dwFlags |= (1 << DMF_CAN_TURN_INTO_ARROW_BIT);
 
         Vector2D vecUIC;
-        sWorldToMapUIC(tTrickleEntry.tPlace.wp.As2D(), vecUIC);
+        const Vector2D vecWorld = tTrickleEntry.tPlace.wp.As2D();
+        sWorldToMapUIC(vecWorld, vecUIC);
 
 
 
