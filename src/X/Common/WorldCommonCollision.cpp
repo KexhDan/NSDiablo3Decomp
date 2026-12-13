@@ -474,7 +474,7 @@ BOOL WorldCollSearchForLocation(
 
 
 
-                } while (++nNumDynamicTries < nMaxNumDynamicTries);
+                } while (nNumDynamicTries++ < nMaxNumDynamicTries - 1);
 
             }
             if (bFoundLocation)
