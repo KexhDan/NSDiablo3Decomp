@@ -5502,7 +5502,8 @@ Address,Name
 0x000000710186f160,sgtUIFollowerSwapGlobals
 0x000000710186f168,_ZL14sgtUIFunctions
 0x0000007101878e38,sgptUIGameGlobals
-0x0000007101878edc,_ZL11sgrgbaWhite
+0x0000007101878edc,_ZL23sgrgbaUnusableHighlight
+0x0000007101878ee0,_ZL11sgrgbaWhite
 0x0000007101878fe0,_ZL13sgtCurrentKey.0
 0x0000007101878fe8,_ZL17sgtMinimapGlobals
 0x0000007101878ff0,_ZL26sgtUIOptionsConfirmGlobals.0
