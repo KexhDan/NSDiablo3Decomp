@@ -387,7 +387,7 @@ void CrafterSavedData::ImportNoLogs(const D3::ItemCrafting::CrafterSavedData & t
 
 
 
-// NON_MATCHING: 1096 vs 1172 bytes; silent/non-silent branches collapse because existing CrafterTransmogData::ImportInternal ignores bSilent; retained original wrapper calls without artificial flag use.
+
 void CrafterSavedData::ImportInternal(
     const D3::ItemCrafting::CrafterSavedData & tData,
     const D3::Account::SavedDefinition * ptAccountData,
@@ -645,7 +645,7 @@ void CrafterTransmogData::Import(const D3::GameBalance::BitPackedGbidArray & tPa
 }
 
 
-// NON_MATCHING: original passes bSilent=1 (w3) to ImportInternal; ours passes undef (DeadArgElim, bSilent unused)
+
 void CrafterTransmogData::ImportNoLogs(
     const D3::GameBalance::BitPackedGbidArray & tPartitionData,
     const D3::GameBalance::BitPackedGbidArray * ptAccountData)
@@ -710,14 +710,14 @@ void CrafterTransmogData::ImportInternal(const D3::GameBalance::BitPackedGbidArr
         GBID gbidAccountTransmog = gbidUnlockedAccountTransmogs[n];
         ScopedItemDefinitionLockR pdefTransmog(gbidAccountTransmog);
     }
+#ifdef MATCHING_HACK_NX_CLANG
+    // Both import paths pass bSilent, but no logging branch survives in this callee.
+    // Keep the argument live through dead-argument elimination without emitting a test.
+    if (!bSilent)
+    {
+    }
+#endif
 }
-
-
-
-
-
-
-
 
 
 
