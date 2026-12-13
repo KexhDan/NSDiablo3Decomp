@@ -327,9 +327,6 @@ inline void sGetGLSLCConstantName(int32 nVSEntry, char * pszConstantName)
         case VSC_DIRECTIONALLIGHTS:
             strcpy(pszConstantName, "lightDirectionals.wv");
             break;
-        case VSC_POINTLIGHTS:
-            strcpy(pszConstantName, "lightPoints.wp");
-            break;
         case VSC_SPOTLIGHTS:
             strcpy(pszConstantName, "lightSpots[0].wp");
             break;
@@ -341,6 +338,9 @@ inline void sGetGLSLCConstantName(int32 nVSEntry, char * pszConstantName)
             break;
         case VSC_NUM_LIGHTS_INT:
             strcpy(pszConstantName, "numLights");
+            break;
+        case VSC_POINTLIGHTS:
+            strcpy(pszConstantName, "lightPoints.wp");
             break;
         default:
             strcpy(pszConstantName, cgszVSConstBindingTable[nVSEntry]);
