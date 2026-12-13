@@ -149,9 +149,9 @@ inline BOOL TrailInterpState::UpdateAndGetTime(
                 return FALSE;
             }
 
-            tInterpTime.nTimeType = TICK_TIME_OUTRO_CROSSFADE;
             tInterpTime.flRatio = flOutroCrossFade;
             tInterpTime.flOutro = flOutroCrossFade;
+            tInterpTime.nTimeType = TICK_TIME_OUTRO_CROSSFADE;
         }
         else
         {
@@ -708,7 +708,7 @@ static void sTrailsClientUpdateOne(
 
 
 
-// NON_MATCHING: 1164/1168 bytes. The inlined update uses a smaller stack frame and different spills.
+// Every active trail in this pass samples the same client time.
 void TrailsClientUpdate(
     float flDeltaTime)
 {
