@@ -5114,7 +5114,7 @@ void ActorsDumpList()
 
 
 
-static bool sActorIsNonMover(const ActorDefinition * pdefActor, const SNOName & tSNOName)
+static BOOL sActorIsNonMover(const ActorDefinition * pdefActor, const SNOName & tSNOName)
 {
 
 
@@ -5128,7 +5128,7 @@ static bool sActorIsNonMover(const ActorDefinition * pdefActor, const SNOName & 
     }
 
     GizmoType nGizmoType = (GizmoType)TagMapGetInt(pdefActor->hTagMap, TAG_ACTOR_GIZMO_TYPE);
-    return GizmoIsNonMoving(nGizmoType);
+    return GizmoIsNonMoving(nGizmoType) != FALSE;
 }
 
 
@@ -5156,9 +5156,10 @@ static void sActorAddGetPassabilitySettings(
 
         if (tActorAdd.dwActorAddFlags & (1 << ACTORADD_PROJECTILE))
             tPassability.ePassabilityType = PASSABILITY_PROJECTILE;
+        else if (bNonMover)
+            tPassability.ePassabilityType = PASSABILITY_NONMOVER;
         else
-
-            tPassability.ePassabilityType = bNonMover ? PASSABILITY_NONMOVER : PASSABILITY_MONSTER;
+            tPassability.ePassabilityType = PASSABILITY_MONSTER;
     }
 }
 
