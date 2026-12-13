@@ -459,7 +459,6 @@ void DominoListener::Report(const dmListenerManifold * pManifold)
 
 
 
-// NON_MATCHING: 868 vs 872 bytes. The original tests the sample flag as a bare i1 (tbz #0 at 514) and folds the index sign-extension into ldrsw at 516; ours tests a widened flag (cbz) and sign-extends after the compare. The DWARF has no local for the flag at all, so the original likely had no fCollectSample variable; tried BOOL instead of bool (worse, 864 B) and postfix ++ at 519 (column 33, no change).
 void DominoListener::ProcessPoints()
 {
     CollisionDebugData& tCollisionData = sgtAppGlobals.tCollisionDebugData;
@@ -513,9 +512,10 @@ void DominoListener::ProcessPoints()
 
             if (fCollectSample)
             {
-                if (tCollisionData.nNumSamples < 1024)
+                const int64 nSampleIndex = tCollisionData.nNumSamples;
+                if (nSampleIndex < 1024)
                 {
-                    tCollisionData.arSamples[tCollisionData.nNumSamples] = ptPoint->impulse;
+                    tCollisionData.arSamples[nSampleIndex] = ptPoint->impulse;
                     ++tCollisionData.nNumSamples;
                 }
             }
