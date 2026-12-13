@@ -969,7 +969,7 @@ void UpdateViewNoPlayerItemUI(const UIID & idItemUI, const ActorCommonData & tAC
 
 
 
-// NON_MATCHING: the unrolled second socket-effect test selects an array index instead of branching to the third entry.
+// Show all effects for a loose gem, or the first applicable effect for a socketed gem.
 CRefString sGetGemEffectsString(const ActorCommonData & tACDGem, const ACDID idACDItem)
 {
     CRefString sResult;
@@ -977,40 +977,40 @@ CRefString sGetGemEffectsString(const ActorCommonData & tACDGem, const ACDID idA
     SocketEffectInfo arEffects[3];
     GetSocketedEffects(tACDGem, arEffects);
 
-    ActorCommonData * ptItemACD = ACDTryToGet(idACDItem);
-    BOOL bEffectHasApplied = FALSE;
-    for (int32 i = 0; i < 3; ++i)
+    auto AppendEffect = [&sResult](const SocketEffectInfo & tEffect)
     {
-        if (ptItemACD == NULL)
+        sResult += tEffect.sItemTypeName;
+        sResult += "\n";
+        sResult += tEffect.sDescription;
+    };
+
+    ActorCommonData * ptItemACD = ACDTryToGet(idACDItem);
+    if (ptItemACD == NULL)
+    {
+        for (int32 i = 0; i < 3; ++i)
         {
             if (sResult.Length() > 0)
             {
                 sResult += "\n\n";
             }
+            AppendEffect(arEffects[i]);
         }
-        else
-        {
-            bEffectHasApplied = i == 2 || ItemIsOfType(ptItemACD->GetGBHandle(), arEffects[i].hgbItemType.gbid);
-            if (!bEffectHasApplied)
-            {
-                continue;
-            }
-        }
-
-        sResult += arEffects[i].sItemTypeName;
-        sResult += "\n";
-        sResult += arEffects[i].sDescription;
-
-        if (bEffectHasApplied)
-        {
-            break;
-        }
+    }
+    else if (ItemIsOfType(ptItemACD->GetGBHandle(), arEffects[0].hgbItemType.gbid))
+    {
+        AppendEffect(arEffects[0]);
+    }
+    else if (ItemIsOfType(ptItemACD->GetGBHandle(), arEffects[1].hgbItemType.gbid))
+    {
+        AppendEffect(arEffects[1]);
+    }
+    else
+    {
+        AppendEffect(arEffects[2]);
     }
 
     return sResult;
 }
-
-
 
 
 
