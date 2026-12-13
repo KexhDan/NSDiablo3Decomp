@@ -949,9 +949,9 @@ void Avenger::Console::VictimsCopyArrayToMessage(
 
 
     int32 nIndexNoVictims = arVictims.size();
-    for (int32 nIndex = 0; nIndex < GetMaxPlayerKills(); nIndex++)
+    for (size_t nIndex = 0; nIndex < static_cast<size_t>(GetMaxPlayerKills()); nIndex++)
     {
-        if (nIndex >= nIndexNoVictims)
+        if (nIndexNoVictims <= static_cast<int32>(nIndex))
         {
             tMessage.szVictims[nIndex * 2] = CHAR_MESSAGE_NO_MORE_VICTIMS;
             tMessage.szVictims[nIndex * 2 + 1] = CHAR_MESSAGE_NO_MORE_VICTIMS;
