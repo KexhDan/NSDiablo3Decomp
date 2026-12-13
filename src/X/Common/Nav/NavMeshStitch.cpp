@@ -476,8 +476,6 @@ void NavmeshStitchingSetSizeForDRLGWorld(WorldCommonData & tWCD, int nTilesX, in
 }
 
 
-// NON_MATCHING: 4 bytes short. The original keeps nNumTiles in two registers (mul w21 then mov w20, w21) before the
-// inlined sAllocStitchingArray; ours uses one. The flag polarity (set from IsServer, tested with !) is what the code shows.
 void NavmeshStitchingInitializeForWorld(WorldCommonData & tWCD, int32 nStitchSizeInFeetX, int32 nStitchSizeInFeetY, int32 nWorldSizeInFeetX, int32 nWorldSizeInFeetY)
 {
 
@@ -581,15 +579,14 @@ void NavmeshStitchingInitializeForWorld(WorldCommonData & tWCD, int32 nStitchSiz
 
     int32 nNumTiles = ptWStitch->nGridTilesX * ptWStitch->nGridTilesY;
 
-
-
-
-
-
-
     if (!bAllocStitchingArray)
     {
-        sAllocStitchingArray(ptWStitch, nNumTiles, tWCD.snoWorld);
+        ptWStitch->pidSceneArray = (SSceneID *)SigmaMemoryNew(nNumTiles * sizeof(SSceneID), 4, NULL, FALSE);
+
+        for (int32 i = 0; i < nNumTiles; i++)
+        {
+            ptWStitch->pidSceneArray[i] = SSCENEID_INVALID;
+        }
     }
 }
 
