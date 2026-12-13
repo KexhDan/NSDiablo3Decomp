@@ -3089,23 +3089,23 @@ void MusicState::Update(
         if (tState.m_flTimeUntilRepeat != 0.0f)
             continue;
 
-        if (tParams.snoSound != SNO_NONE)
+        // Empty slots stop repeating without advancing the local RNG.
+        if (tParams.snoSound == SNO_NONE)
         {
-            SoundID idSound = SoundManager::PlaySound(tParams.snoSound, cgtPSODefaults);
-            if (idSound != SOUNDID_INVALID)
-            {
-
-
-                tState.m_idSound = idSound;
-            }
-            uint32 dwTicksUntilRepeat = RandRange_Internal(tCGameGlobals.rngLocal, tParams.dwPeriodMin, tParams.dwPeriodDelta);
-            tState.m_flTimeUntilRepeat = dwTicksUntilRepeat == (uint32)-1 ? -1.0f : dwTicksUntilRepeat * OO_TICKS_PER_SECOND;
-        }
-        else
-        {
-            // Inference: store merged into 3102's (line 0, col 40), value is 3075's -1.0f.
             tState.m_flTimeUntilRepeat = -1.0f;
+            continue;
         }
+
+        SoundID idSound = SoundManager::PlaySound(tParams.snoSound, cgtPSODefaults);
+        if (idSound != SOUNDID_INVALID)
+        {
+
+
+            tState.m_idSound = idSound;
+        }
+
+        uint32 dwTicksUntilRepeat = RandRange_Internal(tCGameGlobals.rngLocal, tParams.dwPeriodMin, tParams.dwPeriodDelta);
+        tState.m_flTimeUntilRepeat = dwTicksUntilRepeat == (uint32)-1 ? -1.0f : dwTicksUntilRepeat * OO_TICKS_PER_SECOND;
     }
 
 
