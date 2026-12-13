@@ -4890,9 +4890,6 @@ DefDataElement * GroupDefinition::HandleError(SNO sno, BOOL fWritable, BOOL fLoc
     ptDefHeader->dwFlags |= (1 << DH_IS_BAD_DATA_BIT);
     return ptDefDataElement;
 }
-// NON_MATCHING: sGetForLoad<false> has the same instructions with this and the result pointer in
-// swapped registers (x22/x23); sGetForLoad<true> is 8 bytes short, its second GetDefinition (after
-// MergePendingSNOs) indexes the SNO map with a folded address instead of a separate shift.
 template <bool bThreadSafe>
 #line 4856
 DefDataElement * GroupDefinition::sGetForLoad(
@@ -5043,6 +5040,10 @@ DefDataElement * GroupDefinition::sGetForLoad(
     if (ptDefData == NULL)
     {
         Blizzard::Lock::Atomic::And(~(SNOENTRY_FLAG_LOADED | SNOENTRY_FLAG_LOADING), &ptSNOElement->dwFlags);
+        if (!fForPreload && !fLockCanFail)
+        {
+            ptDefData = HandleError<bThreadSafe>(sno, fWritable, fLockCanFail);
+        }
     }
     else
     {
@@ -5054,17 +5055,6 @@ DefDataElement * GroupDefinition::sGetForLoad(
             SNOManager::SetHasBlockedThisFrame();
         }
     }
-
-
-    // Inferred: a second NULL test (jump-threaded away); 5020 sits at 8 spaces, on the failure path only.
-    if (ptDefData == NULL)
-    {
-        if (!fForPreload && !fLockCanFail)
-        {
-            ptDefData = HandleError<bThreadSafe>(sno, fWritable, fLockCanFail);
-        }
-    }
-
 
     return ptDefData;
 }
