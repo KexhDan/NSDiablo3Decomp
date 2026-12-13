@@ -2690,10 +2690,10 @@ static BOOL sCanActivateInactiveMarker(
     }
 
 
-    // DWARF 958:11/10: the scene-flag test is the first operand; bSceneMarkers has no row (unswitched).
-    if ((ptInactiveMarker->nFlags & (1 << INACTIVE_MARKER_FLAG_IS_SCENE_MARKER)) || bSceneMarkers)
-        return (ptInactiveMarker->nFlags & (1 << INACTIVE_MARKER_FLAG_IS_SCENE_MARKER)) != 0;
-
+    if (ptInactiveMarker->nFlags & (1 << INACTIVE_MARKER_FLAG_IS_SCENE_MARKER))
+        return TRUE;
+    if (bSceneMarkers)
+        return FALSE;
 
 
 
