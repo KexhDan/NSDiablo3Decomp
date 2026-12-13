@@ -4931,7 +4931,7 @@ BOOL PlayerCanOpenInventory(const ActorCommonData & tACDPlayer)
 
 
 
-// NON_MATCHING: 448 vs 396; the original shares one "return FALSE" block for every failing check and keeps the TRUE returns duplicated; ours duplicates the FALSE exits. Relaid out on DWARF lines (4878-4923), still differs
+// Set dungeon participants need a valid player whose run is no longer active.
 BOOL PlayerCanManipulateInventory(
     const ActorCommonData & tACDPlayer)
 {
@@ -4968,12 +4968,12 @@ BOOL PlayerCanManipulateInventory(
     if (ACDIsParticipatingInSetDungeon(tACDPlayer))
     {
         Player * ptPlayer = PlayerGetByACD(tACDPlayer.id);
-        if (!ptPlayer || ptPlayer->bSetDungeonActive)
+        if (ptPlayer && !ptPlayer->bSetDungeonActive)
         {
-            return FALSE;
+            return TRUE;
         }
+        return FALSE;
     }
-
 
 
     return TRUE;
