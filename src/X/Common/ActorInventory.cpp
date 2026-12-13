@@ -11989,10 +11989,10 @@ CostType ACDInventoryGetCostType(const ACDID idACDItem, const ACDID idACDContain
 
 
 
-    if (idACDItem == ACDID_INVALID || idACDContainer == ACDID_INVALID)
+    if (idACDItem == ACDID_INVALID)
         return -1;  // CostType values have no names in the DWARF
-
-
+    if (idACDContainer == ACDID_INVALID)
+        return -1;
 
     ActorCommonData * ptACDContainer = ACDTryToGet(idACDContainer);
     if (!ptACDContainer)
