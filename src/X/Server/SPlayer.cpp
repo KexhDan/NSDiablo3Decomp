@@ -11891,8 +11891,6 @@ static void sUpdateCommunityFeaturePowers(
 
 
 
-// NON_MATCHING: block layout only; clang 7 here tail-duplicates the Easter-egg-world call into
-// the "no community event" path (8 bytes longer), same calls and conditions as 0x7100800430.
 void SPlayerApplyPerkBuffs(
     ActorCommonData & tACDPlayer)
 {
@@ -11911,8 +11909,9 @@ void SPlayerApplyPerkBuffs(
     BOOL bAnniversaryEnabled = s_varAnniversaryPerkEnabled.Get();
     BOOL bCommunityEventRaw = s_varCommunityEventPerkEnabled.Get();
     BOOL bEasterEggWorldEnabled = s_varEasterEggWorldPerkEnabled.Get();
-    BOOL bCommunityEventEnabled = bCommunityEventRaw &&
-        (!s_varCommunityEventPerkSeasonOnly.Get() || GameIsSeasonal() || GameIsWeeklyChallenge());
+    BOOL bCommunityEventEnabled = bCommunityEventRaw;
+    if (bCommunityEventEnabled && s_varCommunityEventPerkSeasonOnly.Get())
+        bCommunityEventEnabled = GameIsSeasonal() || GameIsWeeklyChallenge();
 
     PerPlayerGlobals & tPerPlayer = ptServerPlayerGlobals->tPerPlayer[ptPlayer->nPlayerIndex];
     BOOL bIgrEnabled = (tPerPlayer.uSessionFlags & 1) &&
