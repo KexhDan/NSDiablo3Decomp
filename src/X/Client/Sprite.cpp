@@ -1593,7 +1593,9 @@ static SpriteBucket * sFindSpriteBucket(RenderLayer eRenderLayer, uint32 dwKey, 
 
     SpriteGlobals * ptSpriteGlobals = CGameGet().ptSpriteGlobals;
 
-    SpriteRenderData & tRenderData = ptSpriteGlobals->tRenderData[CGameAsyncGetRenderDataIndex(fInRenderDraw ? ASYNC_RENDER_DATA_DRAW : ASYNC_RENDER_DATA_UPDATE)];
+    SpriteRenderData & tRenderData = ptSpriteGlobals->tRenderData[fInRenderDraw
+        ? CGameAsyncGetRenderDataIndex(ASYNC_RENDER_DATA_DRAW)
+        : CGameAsyncGetRenderDataIndex(ASYNC_RENDER_DATA_UPDATE)];
 
     RenderLayerBucket & tRenderLayerBucket = tRenderData.tRenderLayerBuckets[eRenderLayer];
     RWindowMgr * ptRWindowMgr = GetRWindowMgr();
@@ -1688,7 +1690,9 @@ static Sprite * sSpriteCreate(const ShaderDefinition * pdefShader, const SNO sno
 
     SpriteGlobals * ptSpriteGlobals = CGameGet().ptSpriteGlobals;
 
-    SpriteRenderData & tRenderData = ptSpriteGlobals->tRenderData[CGameAsyncGetRenderDataIndex(fInRenderDraw ? ASYNC_RENDER_DATA_DRAW : ASYNC_RENDER_DATA_UPDATE)];
+    SpriteRenderData & tRenderData = ptSpriteGlobals->tRenderData[fInRenderDraw
+        ? CGameAsyncGetRenderDataIndex(ASYNC_RENDER_DATA_DRAW)
+        : CGameAsyncGetRenderDataIndex(ASYNC_RENDER_DATA_UPDATE)];
 
 
     Sprite * ptSprite = tRenderData.tSpriteAllocator.Alloc_Tracked();
