@@ -6240,7 +6240,7 @@ BOOL ItemAffixAddsSockets(GBID gbidAffix)
 
 
 
-// NON_MATCHING: 2.7.7 tests the eIQL bit with a 32-bit lsl (1u << eIQL here; 1ULL gave lsl x); 4 instructions remain, a register swap of the ptAffix/eIQL loads at line 6351. Operand-swapped and >> forms tried.
+
 BOOL ItemCanAddAffix(
     const ItemAffixSpecifier & tSpecifier,
     const AffixTableEntry * ptAffixTableEntry,
@@ -6347,10 +6347,13 @@ BOOL ItemCanAddAffix(
         return FALSE;
     }
 
-    if (!(tSpecifier.dwFlags & (1 << 0)) &&
-        !(tSpecifier.ptAffix->dwAllowedQualityLevels & (1u << tSpecifier.eIQL)))
+    if (!(tSpecifier.dwFlags & (1 << 0)))
     {
-        return FALSE;
+        const auto eQualityLevel = tSpecifier.eIQL;
+        if (!(tSpecifier.ptAffix->dwAllowedQualityLevels & (1u << eQualityLevel)))
+        {
+            return FALSE;
+        }
     }
 
     if ((tSpecifier.dwFlags & (1 << 2)) &&
@@ -6367,9 +6370,6 @@ BOOL ItemCanAddAffix(
 
     return TRUE;
 }
-
-
-
 
 
 
