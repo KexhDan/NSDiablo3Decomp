@@ -1629,7 +1629,7 @@ BOOL QuestStepIsReachableByStep(SNO snoQuest, int32 nStepUIDSource, int32 nStepU
 }
 
 
-// NON_MATCHING: 352 B both; the unassigned-step block is placed after the loop (original: before it), and the 1669 test duplicated after the 1662 call checks bSource before nStepUIDDest. Tried swapping 1669 operands (no change).
+
 BOOL QuestStepIsReachableByStep(
     const QuestDefinition * ptQuestDef,
     int32 nStepUIDSource,
@@ -1659,47 +1659,38 @@ BOOL QuestStepIsReachableByStep(
 
 
 
-    if (!bDestIsCompletionStep && QuestStepUIDToIndex(ptQuestDef, nStepUIDDest) == (uint32)-1)
+    if (!bDestIsCompletionStep)
+    {
+        const uint32 nStepIndex = QuestStepUIDToIndex(ptQuestDef, nStepUIDDest);
+        if (nStepIndex == (uint32)-1 || nStepUIDDest == QUEST_UNASSIGNED_STEP_UID || bSourceIsCompletionStep)
+            return FALSE;
+    }
+    else if (nStepUIDDest == QUEST_UNASSIGNED_STEP_UID || bSourceIsCompletionStep)
         return FALSE;
-
-
-
-
-
-    if (nStepUIDDest == QUEST_UNASSIGNED_STEP_UID || bSourceIsCompletionStep)
-        return FALSE;
-
-
-
-
-
-
-
-
-
 
     if (nStepUIDDest == QUEST_ANY_COMPLETION_STEP_UID)
         return TRUE;
 
 
 
-    int32 nNumObjectiveSets;
+    // An unknown step has no outgoing objectives.
+    int32 nNumObjectiveSets = 0;
     XPtr64<QuestStepObjectiveSet> arStepObjectiveSets;
 
-    if (nStepUIDSource == QUEST_UNASSIGNED_STEP_UID)
-    {
-        nNumObjectiveSets = ptQuestDef->tQuestUnassignedStep.serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
-        arStepObjectiveSets = ptQuestDef->tQuestUnassignedStep.arStepObjectiveSets;
-    }
-    else
+    if (nStepUIDSource != QUEST_UNASSIGNED_STEP_UID)
     {
         int32 nStepIndex = QuestStepUIDToIndex(ptQuestDef, nStepUIDSource);
-        if (nStepIndex >= 0)  // no else: the original falls through with nNumObjectiveSets unset (signed loop compare b.lt, tbnz to the loop guard's FALSE return)
+        if (nStepIndex >= 0)
         {
             QuestStep * ptQuestStep = &ptQuestDef->arQuestSteps[nStepIndex];
             nNumObjectiveSets = ptQuestStep->serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
             arStepObjectiveSets = ptQuestStep->arStepObjectiveSets;
         }
+    }
+    else
+    {
+        nNumObjectiveSets = ptQuestDef->tQuestUnassignedStep.serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
+        arStepObjectiveSets = ptQuestDef->tQuestUnassignedStep.arStepObjectiveSets;
     }
 
     for (int32 j = 0; j < nNumObjectiveSets; j++)
@@ -1752,18 +1743,14 @@ BOOL QuestStepCanReachReward(
 
 
 
-    int32 nNumObjectiveSets;
+    // An unknown step has no outgoing objectives.
+    int32 nNumObjectiveSets = 0;
     XPtr64<QuestStepObjectiveSet> arStepObjectiveSets;
 
-    if (nStepUID == QUEST_UNASSIGNED_STEP_UID)
-    {
-        nNumObjectiveSets = ptQuestDef->tQuestUnassignedStep.serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
-        arStepObjectiveSets = ptQuestDef->tQuestUnassignedStep.arStepObjectiveSets;
-    }
-    else
+    if (nStepUID != QUEST_UNASSIGNED_STEP_UID)
     {
         int32 nStepIndex = QuestStepUIDToIndex(ptQuestDef, nStepUID);
-        if (nStepIndex >= 0)  // no else: the original falls through with nNumObjectiveSets unset (signed loop compare b.lt, tbnz to the shared FALSE return)
+        if (nStepIndex >= 0)
         {
             QuestStep * ptQuestStep = &ptQuestDef->arQuestSteps[nStepIndex];
             nNumObjectiveSets = ptQuestStep->serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
@@ -1778,8 +1765,11 @@ BOOL QuestStepCanReachReward(
                 return TRUE;
         }
     }
-
-
+    else
+    {
+        nNumObjectiveSets = ptQuestDef->tQuestUnassignedStep.serStepObjectiveSets.dwSize / sizeof(QuestStepObjectiveSet);
+        arStepObjectiveSets = ptQuestDef->tQuestUnassignedStep.arStepObjectiveSets;
+    }
 
     for (int32 j = 0; j < nNumObjectiveSets; j++)
     {
