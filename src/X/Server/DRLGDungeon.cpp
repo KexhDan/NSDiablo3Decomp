@@ -9688,7 +9688,10 @@ void DRLGDungeonGenerator::SetEdgeTypes()
 
                 if (eEdgeType != arEdgeTypes[nDir])
                 {
-                    arEdgeTypes[nDir] = arEdgeTypes[nDir] == DRLG_EDGE_UNDEFINED ? eEdgeType : DRLG_EDGE_INVALID;
+                    if (arEdgeTypes[nDir] == DRLG_EDGE_UNDEFINED)
+                        arEdgeTypes[nDir] = eEdgeType;
+                    else
+                        arEdgeTypes[nDir] = DRLG_EDGE_INVALID;
                 }
             }
         }
