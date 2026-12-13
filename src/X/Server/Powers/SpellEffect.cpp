@@ -16679,8 +16679,6 @@ void sSpellEffect_Console_Teleport(const PowerID idPower, void *)
 
 extern "C" BOOL sub_71007d50c0(SNO snoWorld);  // unnamed 2.7.7 function (0x71007d50c0)
 extern "C" BOOL sub_71007d5160();  // unnamed 2.7.7 function (0x71007d5160)
-// NON_MATCHING: 404 vs 412 bytes; the original compares snoWorld and the two realm SNOs from
-// registers although their addresses go to SWorldFindBySNO, ours reloads them.
 BOOL sDeathPortalDestinationCanCreateWorld(SNO snoPortal, BOOL * bWorldExists)
 {
     if (bWorldExists)
@@ -16693,23 +16691,27 @@ BOOL sDeathPortalDestinationCanCreateWorld(SNO snoPortal, BOOL * bWorldExists)
         SNO snoWorld = TagMapGetSNO(pdefActorPortal->hTagMap, TAG_ACTOR_GIZMO_PORTAL_SPECIFIED_WORLD);
         if (snoWorld != SNO_NONE)
         {
-            if (!sub_71007d50c0(snoWorld))
+            if (sub_71007d50c0(snoWorld))
             {
-                SNO snoGreedRealm = GlobalSNOGet(GLOBALSNO_WORLD_GREED_REALM);
-                SNO snoAncientRealm = GlobalSNOGet(GLOBALSNO_UNK_686);
-                SWorldID idSWorldGreedRealm = SWorldFindBySNO(snoGreedRealm);
-                SWorldID idSWorldAncientRealm = SWorldFindBySNO(snoAncientRealm);
-                if ((snoWorld == snoGreedRealm && idSWorldAncientRealm != SWORLDID_INVALID) ||
-                    (snoWorld == snoAncientRealm && idSWorldGreedRealm != SWORLDID_INVALID))
+                if (sub_71007d5160())
                 {
                     if (bWorldExists) { *bWorldExists = TRUE; }
                     return FALSE;
                 }
             }
-            else if (sub_71007d5160())
+            else
             {
-                if (bWorldExists) { *bWorldExists = TRUE; }
-                return FALSE;
+                const SNO snoGreedRealm = GlobalSNOGet(GLOBALSNO_WORLD_GREED_REALM);
+                const BOOL bGreed = snoWorld == snoGreedRealm;
+                const SNO snoAncientRealm = GlobalSNOGet(GLOBALSNO_UNK_686);
+                const BOOL bAncient = snoWorld == snoAncientRealm;
+                const BOOL bGreedOpen = SWorldFindBySNO(snoGreedRealm) != SWORLDID_INVALID;
+                const BOOL bAncientOpen = SWorldFindBySNO(snoAncientRealm) != SWORLDID_INVALID;
+                if ((bGreed && bAncientOpen) || (bAncient && bGreedOpen))
+                {
+                    if (bWorldExists) { *bWorldExists = TRUE; }
+                    return FALSE;
+                }
             }
             SWorldID idSWorld = SWorldFindBySNO(snoWorld);
             if (idSWorld != SWORLDID_INVALID)
