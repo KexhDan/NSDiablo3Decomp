@@ -1222,63 +1222,49 @@ static void sDumpFModCachedSoundStreamMap()
 
 
 
-// NON_MATCHING: 420 vs 420 bytes, 1 insn: orr operands swapped at 1230 (critical|force vs force|critical). Locals sit at function scope in the DWARF, so the early-return form is kept (col 34 = && after !sFModMemoryIsCritical()); tried == FALSE, !(a||b), swapped operands, positive block
+// A retry is always non-forced, so the next pass can reuse the original flag.
 static void sGarbageCollectFModMemory(
     BOOL bForceGarbageCollect)
 {
-    sUpdateMemoryStats(FALSE);
-    if (!sFModMemoryIsCritical() && !bForceGarbageCollect)
+    do
     {
-        return;
-    }
-
-
-
-
-
-    uint32 nSamplesToFree = 8;
-
-    uint32 nStreamsFreed = 0;
-    uint32 nSamplesFreed = 0;
-
-    while (nSamplesToFree > 0 || bForceGarbageCollect)
-    {
-        if (!sPurgeLowestPrioritySoundStream())
+        sUpdateMemoryStats(FALSE);
+        if (!sFModMemoryIsCritical() && !bForceGarbageCollect)
         {
-            break;
+            return;
         }
-        nStreamsFreed++;
-        nSamplesToFree--;
-    }
 
 
-    while (nSamplesToFree > 0 || bForceGarbageCollect)
-    {
-        if (!sPurgeLowestPrioritySoundSample(FALSE))
+
+
+
+        uint32 nSamplesToFree = 8;
+
+        uint32 nStreamsFreed = 0;
+        uint32 nSamplesFreed = 0;
+
+        while (nSamplesToFree > 0 || bForceGarbageCollect)
         {
-            break;
+            if (!sPurgeLowestPrioritySoundStream())
+            {
+                break;
+            }
+            nStreamsFreed++;
+            nSamplesToFree--;
         }
-        nSamplesFreed++;
-        nSamplesToFree--;
-    }
-
-    sUpdateMemoryStats(FALSE);
 
 
+        while (nSamplesToFree > 0 || bForceGarbageCollect)
+        {
+            if (!sPurgeLowestPrioritySoundSample(FALSE))
+            {
+                break;
+            }
+            nSamplesFreed++;
+            nSamplesToFree--;
+        }
 
-
-
-
-
-
-
-
-
-    // nStreamsFreed/nSamplesFreed have no DWARF location (only read by compiled-out logging); original compares nSamplesToFree with 8 (cmp w22, #0x8 at 1278:59)
-    if (nSamplesToFree == 8 && sFModMemoryIsCritical())
-    {
-        return;
-    }
+        sUpdateMemoryStats(FALSE);
 
 
 
@@ -1287,10 +1273,24 @@ static void sGarbageCollectFModMemory(
 
 
 
-    if (sFModSoundGlobals.nFModCurrentAlloced >= sFModSoundGlobals.nFModMemoryAmount - sGetFmodEmergencyMemory() && !bForceGarbageCollect)
-    {
-        sGarbageCollectFModMemory(FALSE);
-    }
+
+
+
+        // nStreamsFreed/nSamplesFreed have no DWARF location (only read by compiled-out logging); original compares nSamplesToFree with 8 (cmp w22, #0x8 at 1278:59)
+        if (nSamplesToFree == 8 && sFModMemoryIsCritical())
+        {
+            return;
+        }
+
+
+
+
+
+
+
+
+    } while (sFModSoundGlobals.nFModCurrentAlloced >= sFModSoundGlobals.nFModMemoryAmount - sGetFmodEmergencyMemory() &&
+             !bForceGarbageCollect);
 }
 
 
