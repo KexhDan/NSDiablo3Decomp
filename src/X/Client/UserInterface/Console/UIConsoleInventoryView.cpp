@@ -420,6 +420,11 @@ void RecipeItemsProvider::OnPlayerChanged()
 
 
 
+CrafterRecipes::~CrafterRecipes()
+{
+    CleanupACDs();
+}
+
 void CrafterRecipes::CleanupACDs()
 {
 
