@@ -5790,7 +5790,7 @@ struct FindMatchingPotionData {
         tInvLoc.eSlot = 0;
     }
 };
-// NON_MATCHING: Clang merges the GBID comparisons and reorders the failed lookups.
+// A specific potion must match both the generated equipment ID and the item type.
 static BOOL sFindMatchingPotionCallback(
     const InventoryLocation & tInvLoc,
     void * pCallBackData)
@@ -5811,8 +5811,8 @@ static BOOL sFindMatchingPotionCallback(
     {
         if (!ActorTryToGet((ActorID)ptACDItem->idOwner))
             return TRUE;
-        bMatch = uItemId == ItemGenerateConsoleEquipmentManagerID(*ptACDItem) &&
-            ptACDItem->hGB.gbid == ptPotionData->gbidPotionToFind;
+        const uint64 uCandidateId = ItemGenerateConsoleEquipmentManagerID(*ptACDItem);
+        bMatch = ptACDItem->hGB.gbid == ptPotionData->gbidPotionToFind && uItemId == uCandidateId;
     }
     else
     {
