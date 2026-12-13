@@ -138,6 +138,74 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(self.check_switch(original_code=taken(0x1000, 0x3100),
                                            rebuilt_code=taken(0x2000, 0x4200))['status'], 'ok')
 
+    def test_full_width_unsigned_guard_bounds_the_index(self):
+        for guard in (8, 9):  # HI guards fallthrough; LS guards the taken edge.
+            def code(at, table):
+                result = dispatch(at, table, copy=0xAA0003E9)  # mov x9,x0
+                result[1] = 0xF100041F  # cmp x0,#1
+                if guard == 9:
+                    result[2:7] = [0x54000049, common.branch(at + 12, at + 56, False),
+                                   common.adrp(at + 16, table, 8),
+                                   common.add_immediate(8, 8, table & 0xFFF), 0xAA0003E9]
+                return result
+            with self.subTest(guard=guard):
+                self.assertEqual(self.check_switch(original_code=code(0x1000, 0x3100),
+                                                   rebuilt_code=code(0x2000, 0x4200))['status'], 'ok')
+
+    def test_full_width_guard_does_not_accept_wrong_tables_or_edges(self):
+        def code(at, table):
+            result = dispatch(at, table, copy=0xAA0003E9)
+            result[1] = 0xF100041F
+            return result
+
+        for change, word in (('wrong register', 0xF100043F),
+                             ('only low half bounded', 0x7100041F),
+                             ('shifted immediate', 0xF140041F),
+                             ('stack pointer', 0xF10007FF)):
+            with self.subTest(change=change):
+                original, rebuilt = code(0x1000, 0x3100), code(0x2000, 0x4200)
+                original[1] = rebuilt[1] = word
+                self.assertEqual(self.check_switch(original_code=original, rebuilt_code=rebuilt)
+                                 ['status'], 'mismatch')
+
+        original, rebuilt = code(0x1000, 0x3100), code(0x2000, 0x4200)
+        for kwargs in ({'rebuilt_targets': (48, 40)}, {'rebuilt_size': 4},
+                       {'original_targets': (8, 40), 'rebuilt_targets': (8, 40)},
+                       {'original_targets': (28, 40), 'rebuilt_targets': (28, 40)}):
+            with self.subTest(kwargs=kwargs):
+                self.assertEqual(self.check_switch(original_code=original, rebuilt_code=rebuilt,
+                                                   **kwargs)['status'], 'mismatch')
+
+    def test_one_scheduled_store_preserves_guard(self):
+        for full_width, store in ((False, 0xB90007E1), (True, 0xF90007E1)):
+            def code(at, table):
+                result = dispatch(at, table, before_guard=store,
+                                  copy=0xAA0003E9 if full_width else 0x2A0003E9)
+                if full_width:
+                    result[0] = 0xF100041F
+                return result
+            with self.subTest(store=store):
+                kwargs = dict(original_code=code(0x1000, 0x3100), rebuilt_code=code(0x2000, 0x4200))
+                self.assertEqual(self.check_switch(**kwargs)['status'], 'ok')
+                self.assertEqual(self.check_switch(**kwargs, rebuilt_targets=(48, 40))
+                                 ['status'], 'mismatch')
+                # Both images' table targets now jump directly to the STR,
+                # skipping the CMP on the next trip through the guard.
+                self.assertEqual(self.check_switch(**kwargs, original_targets=(4, 40),
+                                                   rebuilt_targets=(4, 40))['status'], 'mismatch')
+
+    def test_scheduled_guard_rejects_writeback_or_flags_clobber(self):
+        for gap in (0xF8008400,  # str x0,[x0],#8 (writes the index)
+                    0xF100043F,  # cmp x1,#1 (writes NZCV)
+                    0xF94007E0):  # ldr x0,[sp,#8] (writes the index)
+            def code(at, table):
+                result = dispatch(at, table, before_guard=gap, copy=0xAA0003E9)
+                result[0] = 0xF100041F
+                return result
+            with self.subTest(gap=gap):
+                self.assertEqual(self.check_switch(original_code=code(0x1000, 0x3100),
+                                                   rebuilt_code=code(0x2000, 0x4200))['status'], 'mismatch')
+
     def test_changed_target_is_rejected(self):
         self.assertEqual(self.check_switch(rebuilt_targets=(48, 40))['status'], 'mismatch')
 

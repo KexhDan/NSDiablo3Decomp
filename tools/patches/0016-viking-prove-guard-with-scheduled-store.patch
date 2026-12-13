@@ -1,0 +1,62 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -509,20 +509,34 @@
+     if index == 31 || index == base {
+         return None;
+     }
+-    // Search one adjacent CMP/B.HI or CMP/B.LS guard. No union-of-guards,
+-    // flag-neutral gaps, loop-carried copies or arbitrary reaching definitions.
++    // Search CMP/B.HI or CMP/B.LS. The only allowed gap is one unsigned-
++    // offset STR Wt/Xt: it preserves NZCV, the index and all base registers.
+     for guard in (1..load).rev().take(128) {
+         let condition = code[guard];
+-        let cmp = code[guard - 1];
++        if incoming[guard] != [guard - 1] {
++            continue;
++        }
++        let mut cmp_at = guard - 1;
++        if matches!(code[cmp_at] & 0xffc0_0000, 0xb900_0000 | 0xf900_0000) {
++            // Require the CMP on every entry to the store, including after
++            // the tentative jump-table edges have been added.
++            if cmp_at == 0
++                || incoming[cmp_at] != [cmp_at - 1]
++                || nodes[cmp_at - 1].successors != [cmp_at]
++                || nodes[cmp_at].successors != [guard]
++                || !nodes[cmp_at].killed.is_empty()
++            {
++                continue;
++            }
++            cmp_at -= 1;
++        }
++        let cmp = code[cmp_at];
+         // CMP Xn,#imm proves the full index on the unsigned bounded edge.
+         // CMP Wn,#imm only proves the low half; keep the existing zeroing proof.
+         let full_width = cmp & 0xffc0_001f == 0xf100_001f;
+         if !full_width && cmp & 0xffc0_001f != 0x7100_001f
+             || condition & 0xff00_001f != 0x5400_0008 && condition & 0xff00_001f != 0x5400_0009
+         {
+-            continue;
+-        }
+-        if incoming[guard] != [guard - 1] {
+             continue;
+         }
+         let cmp_reg = ((cmp >> 5) & 31) as usize;
+@@ -559,7 +573,7 @@
+         if (start..branch).any(|at| nodes[at].successors != [at + 1]) {
+             continue;
+         }
+-        let mut begin = guard - 1;
++        let mut begin = cmp_at;
+         for _ in 0..128 {
+             if begin == 0
+                 || incoming[begin] != [begin - 1]
+@@ -570,7 +584,7 @@
+             begin -= 1;
+         }
+         let mut values = [Value::Unknown; 31];
+-        for at in begin..guard - 1 {
++        for at in begin..cmp_at {
+             step(
+                 &mut values,
+                 code[at],

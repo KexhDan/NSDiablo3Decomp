@@ -1,0 +1,24 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -514,7 +514,10 @@
+     for guard in (1..load).rev().take(128) {
+         let condition = code[guard];
+         let cmp = code[guard - 1];
+-        if cmp & 0xffc0_001f != 0x7100_001f
++        // CMP Xn,#imm proves the full index on the unsigned bounded edge.
++        // CMP Wn,#imm only proves the low half; keep the existing zeroing proof.
++        let full_width = cmp & 0xffc0_001f == 0xf100_001f;
++        if !full_width && cmp & 0xffc0_001f != 0x7100_001f
+             || condition & 0xff00_001f != 0x5400_0008 && condition & 0xff00_001f != 0x5400_0009
+         {
+             continue;
+@@ -575,7 +578,7 @@
+                 &nodes[at],
+             );
+         }
+-        let zeroed = matches!(values[cmp_reg], Value::Zero32 | Value::Bounded(true));
++        let zeroed = full_width || matches!(values[cmp_reg], Value::Zero32 | Value::Bounded(true));
+         values[cmp_reg] = Value::Bounded(zeroed);
+         for at in start..load {
+             step(
