@@ -156,13 +156,8 @@ int32 ParentData::GetLocalParentPlayerIndex() const {  // line 225
     return -1;
 }
 
-// NON_MATCHING: the default `return -1` path is shrink-wrapped here (mov w0,#-1; ret with no
-// frame); the original sets up the frame before the switch and returns -1 through the epilogue.
-// Moving -1 into nDepth instead turns the case calls into tail calls, which the original lacks.
-// The original looks like one shared return block (phi incl. -1) with CodeGenPrepare's dupRet not firing.
 #line 324
 int32 ParentData::RegisterParentObject() const
-// On DWARF lines 324-391; rows and columns equal the original's (null tests at 347/359/372 precede the calls: early break).
 {
 	int32 nDepth = 0;
     switch (m_eParentType)
@@ -174,7 +169,7 @@ int32 ParentData::RegisterParentObject() const
 			RActor* ptRActor = RActorTryToGet((RActorID) m_idParent);
 			if (!ptRActor)
 			{
-				break;
+				return 0;
 			}
 
             nDepth = RActorRegisterParentObject(ptRActor);
@@ -186,7 +181,7 @@ int32 ParentData::RegisterParentObject() const
 			ParticleSystem* ptParticleSystem = ParticleSystemTryToGet((ParticleSystemID) m_idParent);
 			if (!ptParticleSystem)
 			{
-				break;
+				return 0;
 			}
 
 			nDepth = ptParticleSystem->RegisterParentObject();
@@ -198,7 +193,7 @@ int32 ParentData::RegisterParentObject() const
 			Particle* ptParticle = ParticleTryToGet((ParticleID) m_idParent);
 			if (!ptParticle)
 			{
-				break;
+				return 0;
 			}
 
 	        ParticleSystem* ptParticleSystem = ParticleSystemGet(ptParticle->tParams.idParticleSystem);
@@ -211,7 +206,7 @@ int32 ParentData::RegisterParentObject() const
 			Rope* ptRope = RopeTryToGet((RopeID) m_idParent);
 			if (!ptRope)
 			{
-				break;
+				return 0;
 			}
 
 			nDepth = RopeRegisterParentObject(ptRope->id);
