@@ -3555,8 +3555,8 @@ void ActorCommonData::RestorePermanentPowers()
 
 extern "C" void sub_71004b71b0(const ActorCommonData & tACD, blz::vector<SNO> & arPowers);  // 2.7.7 only, unnamed (0x71004b71b0, dark alchemy range): for each bit set in ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES (29 bits) appends the SNO from a 29-entry table at 0x7101901218
 
-// NON_MATCHING: 2.7.7 logic reproduced (4 legendary power slots, dark alchemy passives); ours 4088 vs original 4068 bytes: in the dual-wield copy of the
-// unswitched trait loop ours tail-duplicates the PowerAffectedByDualWield result test (cbnz w24 + loop latch, 5 insns) into the AutoPowerDefinitionR unlock-skip path.
+// 2.7.7 includes four legendary power slots and the dark alchemy passives.
+
 void ActorCommonData::ApplyAllPassives(
     BOOL bApplyOnlyDualWieldPassives)
 {
@@ -3733,13 +3733,13 @@ void ActorCommonData::ApplyAllPassives(
         TraitEntry & tEntry = pdefSkillKit->arTraitEntries[i];
         if (tEntry.snoPower != SNO_NONE)
         {
-            if (bApplyOnlyDualWieldPassives &&
-
-                !PowerAffectedByDualWield(tEntry.snoPower))
+            if (bApplyOnlyDualWieldPassives)
             {
-                continue;
+                if (!PowerAffectedByDualWield(tEntry.snoPower))
+                {
+                    continue;
+                }
             }
-
 
             if (PowerApplyPassiveAfterItemPassives(tEntry.snoPower))
             {
