@@ -1763,16 +1763,16 @@ static BOOL sSQuestObjectiveProcessMessage(
             else if (tMsg.eMsgType == QUEST_NOTIFICATION_WORLD_MONSTERS_REMAINING_MODIFIED &&
                 tObjective.snoname1.snoHandle == tMsg.sno1)
             {
-                int32 nMonsterCount = tMsg.nValue1;
-                if (nMonsterCount == 0x7fffffff)
+                const int32 nMonsterCount = tMsg.nValue1;
+                if (nMonsterCount == 0)
                 {
-                    nMonsterCount = 0;
+                    nObjectiveCounter = 0x7fffffff;
                 }
-                else if (nMonsterCount == 0)
+                else if (nMonsterCount == 0x7fffffff)
                 {
-                    nMonsterCount = 0x7fffffff;
+                    nObjectiveCounter = 0;
                 }
-                nObjectiveCounter = nMonsterCount;
+                else nObjectiveCounter = nMonsterCount;
                 return TRUE;
             }
             return FALSE;
