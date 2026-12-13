@@ -3191,11 +3191,9 @@ BOOL IsWaitingForCooldown(const int32 nSlot)  // line 4808
     BOOL bIsWaiting = FALSE;
     const ActorCommonData * ptACDPlayer = ACDTryToGet(sgptSkillsGlobals->ptPlayer->idPlayerACD);
     if (ptACDPlayer != NULL) {
-        if (SlotIsSkill(nSlot)) {
-            bIsWaiting = !PowerIsCoolDownDone(*ptACDPlayer, GetSkillForSlot(*sgptSkillsGlobals->ptPlayer, nSlot));
-        } else {
-            bIsWaiting = !PowerIsCoolDownDone(*ptACDPlayer, GetTraitForSlot(*sgptSkillsGlobals->ptPlayer, nSlot - 6));
-        }
+        bIsWaiting = SlotIsSkill(nSlot)
+            ? !PowerIsCoolDownDone(*ptACDPlayer, GetSkillForSlot(*sgptSkillsGlobals->ptPlayer, nSlot))
+            : !PowerIsCoolDownDone(*ptACDPlayer, GetTraitForSlot(*sgptSkillsGlobals->ptPlayer, nSlot - 6));
     }
     return bIsWaiting;
 }
