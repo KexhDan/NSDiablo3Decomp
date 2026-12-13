@@ -1311,7 +1311,6 @@ BOOL NPCGetGossipConversation(
     return FALSE;
 }
 
-// NON_MATCHING: 1 instruction; the current-hireling class test is folded into the crafter cset (b instead of b.ne to return FALSE)
 BOOL NPCShouldBeHiddenForClient(const ActorCommonData & tACD, const Player * ptPlayer)
 {
 
@@ -1365,26 +1364,24 @@ BOOL NPCShouldBeHiddenForClient(const ActorCommonData & tACD, const Player * ptP
         Player * ptOwner = tACD.GetPetOwnerPlayer();
         if (ptOwner)
             return FALSE;
-        if (bHideUntilUnlocked)
+
+        const auto hasCurrentHireling = [&]() -> bool
         {
-
-            if (snoQuestRangeUnlock == SNO_NONE || !QuestRangeEvaluate(snoQuestRangeUnlock, NULL))
-            {
-
-                if (!HirelingTestTypeAvailable(ptPlayer->idPlayerACD, eHirelingClass))
-                    return TRUE;
-            }
-        }
-        {
-
-
-
             ACDID idACDCurrentHireling = PlayerGetHireling(ptPlayer->idPlayerACD);
             ActorCommonData * ptACDCurrentHireling = ACDTryToGet(idACDCurrentHireling);
             if (ptACDCurrentHireling)
             {
                 HirelingClass eClass = HirelingGetClass(*ptACDCurrentHireling); if (eClass == eHirelingClass) return TRUE;
             }
+            return FALSE;
+        };
+
+        if ((bHideUntilUnlocked &&
+             (snoQuestRangeUnlock == SNO_NONE || !QuestRangeEvaluate(snoQuestRangeUnlock, NULL)) &&
+             !HirelingTestTypeAvailable(ptPlayer->idPlayerACD, eHirelingClass)) ||
+            hasCurrentHireling())
+        {
+            return TRUE;
         }
     }
     else if (bHideUntilUnlocked)
