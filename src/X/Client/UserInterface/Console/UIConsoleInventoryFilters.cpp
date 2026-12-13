@@ -271,7 +271,6 @@ void LazyInitSlotMap() {
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_NECK, SLOT_HIRELING_NECK);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_RING_RIGHT, SLOT_HIRELING_RIGHT_FINGER);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_RING_LEFT, SLOT_HIRELING_LEFT_FINGER);
-    sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_SPECIAL, SLOT_HIRELING_SPECIAL);
     // 2.7.7 follower armour. Without these the eight armour slots on the follower
     // screen had no slot: every item was listed under them and none could be equipped.
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_HEAD, SLOT_HIRELING_HEAD);
@@ -282,6 +281,7 @@ void LazyInitSlotMap() {
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_SHOULDERS, SLOT_HIRELING_SHOULDERS);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_LEGS, SLOT_HIRELING_LEGS);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_WRIST, SLOT_HIRELING_BRACERS);
+    sgtFilterToSlotMap.SetAt_Tracked(FILTER_FOLLOWER_SPECIAL, SLOT_HIRELING_SPECIAL);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_BLACKSMITH_RECIPES_RING_LEFT, SLOT_PLAYER_LEFT_FINGER);
     sgtFilterToSlotMap.SetAt_Tracked(FILTER_BLACKSMITH_RECIPES_RING_RIGHT, SLOT_PLAYER_RIGHT_FINGER);
 }
