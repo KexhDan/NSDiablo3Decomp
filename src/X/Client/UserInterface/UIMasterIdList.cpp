@@ -209,7 +209,7 @@ BOOL UISideScreenVisible(UIElementPosition eVisualPosition)
 
 
 
-// NON_MATCHING: 564 vs 584 bytes; everything after the bConflicts test (244-246) matches. The original unswitches the one-iteration loop on eVisualPosition being LEFT/RIGHT and keeps eVisualPosition == FLOATING && side(eComparePosition) as an and of two csets; ours unswitches on eVisualPosition == FLOATING. Tried four operand orders of the three || terms and a |= split. Rows: 245:38 is eComparePosition == UIEP_FLOATING, 246:38 eComparePosition == eVisualPosition, 246:72 the side(eComparePosition) range check.
+// A floating screen conflicts with either side; any two screens in the same position also conflict.
 static void sSideScreenShow(
     const UIID & uDlgId,
     UIElementPosition eVisualPosition,
@@ -241,9 +241,9 @@ static void sSideScreenShow(
 
 
             UIElementPosition eComparePosition = tOtherScreen.eVisualPosition;
-            BOOL bConflicts = ((eVisualPosition == UIEP_LEFT || eVisualPosition == UIEP_RIGHT) &&
-                               eComparePosition == UIEP_FLOATING) ||
-                              eComparePosition == eVisualPosition || (eVisualPosition == UIEP_FLOATING && (eComparePosition == UIEP_LEFT || eComparePosition == UIEP_RIGHT));
+            BOOL bConflicts = ((eVisualPosition == UIEP_LEFT || eVisualPosition == UIEP_RIGHT) && eComparePosition == UIEP_FLOATING) ||
+                              (eVisualPosition == UIEP_FLOATING && (eComparePosition == UIEP_LEFT || eComparePosition == UIEP_RIGHT)) ||
+                              eComparePosition == eVisualPosition;
 
 
 
