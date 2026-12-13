@@ -350,23 +350,19 @@ int32 UIEquipmentManager::GetSelectedLoadout()
 
 
 
-// NON_MATCHING: The compiler folds the zero page index and the upper clamp after signed remainder by ten (88 versus 112 bytes).
-void UIEquipmentManager::SetSelectedLoadout(int32 nSelectedLoadout)
-
-
-
+static void sSelectLoadoutSlot(int32 nSlot)
 {
-    int32 nPrevious = Math::Pin(cgptEquipmentManagerGlobals->unk_c[0], 0, 9);
-    cgptEquipmentManagerGlobals->nSelectedLoadout = nPrevious;
-    cgptEquipmentManagerGlobals->unk_8 = 0;
-    cgptEquipmentManagerGlobals->unk_c[0] = nPrevious;
-    int32 nSelected = Math::Pin(nSelectedLoadout % 10, 0, 9);
+    int32 nSelected = Math::Pin(nSlot, 0, 9);
     cgptEquipmentManagerGlobals->unk_c[cgptEquipmentManagerGlobals->unk_8] = nSelected;
     cgptEquipmentManagerGlobals->nSelectedLoadout = nSelected;
+}
 
-
-
-
+void UIEquipmentManager::SetSelectedLoadout(int32 nSelectedLoadout)
+{
+    int32 nPrevious = cgptEquipmentManagerGlobals->unk_c[0];
+    cgptEquipmentManagerGlobals->unk_8 = 0;
+    sSelectLoadoutSlot(nPrevious);
+    sSelectLoadoutSlot(nSelectedLoadout % 10);
 }
 
 
