@@ -161,15 +161,16 @@ inline void UIStackPanel::sRelayoutChild(
 
 
     ptWindow->Move(vecNewLoc - vecTL);
-    // NOTE: flChildSize is not in the DWARF (which has only vecTL/vecDim 131, vecNewLoc 134; row 165:9 is an if-condition);
-    const float flChildSize = m_fStackHorizontally ? vecDim.x : vecDim.y; if (m_fStackHorizontally == FALSE) vecOffset.y += m_flSpacing + flChildSize; else vecOffset.x += m_flSpacing + flChildSize;
-    // the plain if/else without it gives 7/223 and 8/215 instead of 3/223 and 4/215 (y01, Nov 22), so the old form stays.
-
-
-
-
-
-
+    if (m_fStackHorizontally)
+    {
+        const float flChildSize = vecDim.x;
+        vecOffset.x += m_flSpacing + flChildSize;
+    }
+    else
+    {
+        const float flChildSize = vecDim.y;
+        vecOffset.y += m_flSpacing + flChildSize;
+    }
 }
 
 
@@ -352,7 +353,6 @@ void UIStackPanel::DeleteAllChildren(
 
 
 
-// NON_MATCHING: register allocation only; the csel/ldr/str of the child-size pointer use x8, the original x9.
 void UIStackPanel::RecalculateForwardLayout(
     int32 nStartingChildIndex )
 {
@@ -393,7 +393,6 @@ void UIStackPanel::RecalculateForwardLayout(
 
 
 
-// NON_MATCHING: register allocation only; the csel/ldr/str of the child-size pointer use x8, the original x9.
 void UIStackPanel::RecalculateReverseLayout(
     int32 nStartingChildIndex )
 {
