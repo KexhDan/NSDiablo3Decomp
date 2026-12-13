@@ -4122,9 +4122,12 @@ void AnimationSkinSingleBone(
 
 
 
-        wpFinal.x = m._41 + (m._11 * wp.x + m._21 * wp.y + m._31 * wp.z);
-        wpFinal.y = m._42 + (m._12 * wp.x + m._22 * wp.y + m._32 * wp.z);
-        wpFinal.z = m._43 + (m._13 * wp.x + m._23 * wp.y + m._33 * wp.z);
+        const float flDotX = m._11 * wp.x + m._21 * wp.y + m._31 * wp.z;
+        wpFinal.x = m._41 + flDotX;
+        const float flDotY = m._12 * wp.x + m._22 * wp.y + m._32 * wp.z;
+        wpFinal.y = m._42 + flDotY;
+        const float flDotZ = m._13 * wp.x + m._23 * wp.y + m._33 * wp.z;
+        wpFinal.z = m._43 + flDotZ;
 
 
     }
