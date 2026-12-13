@@ -157,8 +157,9 @@ BOOL SNOTOC::ReadTOC(SNOTOC::TOCType eType, const CRefString & sMPQFilename, con
         uint32 dwNameSizePerGroup[NUM_TOC_GROUPS];
         for (int32 i = 0; i < NUM_TOC_GROUPS; i++)
         {
-            uint32 dwGroupSize = ((i == NUM_TOC_GROUPS - 1) ? dwTotalDataSize : dwBaseOffsetPerGroup[i + 1])
-                                 - dwBaseOffsetPerGroup[i];
+            uint32 dwGroupSize = (i == NUM_TOC_GROUPS - 1)
+                ? dwTotalDataSize - dwBaseOffsetPerGroup[i]
+                : dwBaseOffsetPerGroup[i + 1] - dwBaseOffsetPerGroup[i];
             uint32 dwSNODiskEntrySize = dwCountPerGroup[i] * sizeof(SNODiskEntry);
             dwNameSizePerGroup[i] = dwGroupSize - dwSNODiskEntrySize;
         }
