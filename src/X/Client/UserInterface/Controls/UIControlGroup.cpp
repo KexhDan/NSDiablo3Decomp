@@ -230,17 +230,16 @@ BOOL UIControlGroup::UpdateCachedActiveState()
 
 
 
-// NON_MATCHING: unsigned message comparison uses cmp 3/b.lo instead of target cmp 2/b.ls.
 BOOL UIControlGroup::ForwardMessage(const UIMsg & msg, const uintptr dwParam)
 {
-    if (static_cast<uint32>(msg) > UI_RESET - 1)
+    const int32 nMsg = msg;
+    if (!(nMsg < 0 || nMsg >= UI_RESET))
     {
-        for (int32 i = m_listChildren.size(); i > 0; --i)
+        for (UIControl * ptControl = m_ptLastActiveChild; ptControl != NULL; ptControl = ptControl->m_ptPrevActiveSibling)
         {
-            UIControl & tControl = *m_listChildren[i - 1].ptControl;
-            if (tControl.CanHandleMessage(msg, dwParam))
+            if (ptControl->CanHandleMessage(msg, dwParam))
             {
-                BOOL bRetval = tControl.HandleMessage(msg, dwParam);
+                BOOL bRetval = ptControl->HandleMessage(msg, dwParam);
                 if (bRetval)
                 {
                     return TRUE;
@@ -250,11 +249,12 @@ BOOL UIControlGroup::ForwardMessage(const UIMsg & msg, const uintptr dwParam)
     }
     else
     {
-        for (UIControl * ptControl = m_ptLastActiveChild; ptControl != NULL; ptControl = ptControl->m_ptPrevActiveSibling)
+        for (int32 i = m_listChildren.size(); i > 0; --i)
         {
-            if (ptControl->CanHandleMessage(msg, dwParam))
+            UIControl & tControl = *m_listChildren[i - 1].ptControl;
+            if (tControl.CanHandleMessage(msg, dwParam))
             {
-                BOOL bRetval = ptControl->HandleMessage(msg, dwParam);
+                BOOL bRetval = tControl.HandleMessage(msg, dwParam);
                 if (bRetval)
                 {
                     return TRUE;
