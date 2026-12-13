@@ -472,25 +472,27 @@ extern "C" int32 sub_71004b8900(const ActorCommonData * ptACD, int32 nLevel)
 }
 
 // Probably: dark alchemy node 0 doubling of an integer (Player.cpp: streak timer tolerance in ticks).
-// NON_MATCHING: The buff lookup and bit-zero doubling test use a different return path.
 extern "C" int32 sub_71004b8980(const ActorCommonData * ptACDPlayer, int32 nValue)
 {
     if (ptACDPlayer == NULL)
         return nValue;
     if (PowerAPI_BuffFindOnACD(unk_7101901218[0], -1, *ptACDPlayer, ACDID_INVALID, FALSE) != BUFFID_INVALID)
         return nValue << 1;
-    return nValue << (ptACDPlayer->AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) & 1);
+    if (ptACDPlayer->AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) & 1)
+        return nValue << 1;
+    return nValue;
 }
 
 // Probably: dark alchemy node 0 doubling of a float (SPlayer.cpp: massacre XP multiplier).
-// NON_MATCHING: The floating-point doubling and fallback returns use a different branch layout.
 extern "C" float sub_71004b89f0(const ActorCommonData * ptACDPlayer, float flValue)
 {
     if (ptACDPlayer == NULL)
         return flValue;
     if (PowerAPI_BuffFindOnACD(unk_7101901218[0], -1, *ptACDPlayer, ACDID_INVALID, FALSE) != BUFFID_INVALID)
         return flValue + flValue;
-    return (ptACDPlayer->AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) & 1) ? flValue + flValue : flValue;
+    if (ptACDPlayer->AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) & 1)
+        return flValue + flValue;
+    return flValue;
 }
 
 // Probably: dark alchemy node 1 active on the actor (Experience.cpp: rest XP refill).
