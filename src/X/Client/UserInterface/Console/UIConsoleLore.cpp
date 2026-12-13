@@ -185,8 +185,9 @@ public:
     void UnMarkAsNew(const SNO snoLore);
     void Clear();
     BOOL IsNew(const SNO snoLore) const;
-    BOOL CategoryHasNewLore(const LoreCategory eCategory) const;
 private:
+    friend class PlayerLoreGlobals;
+    BOOL CategoryHasNewLore(const LoreCategory eCategory) const;
     blz::vector<int, blz::allocator<int> > m_list;  // 0x00
     int32 m_nCategoryLoreCount[4];  // 0x18
 };
@@ -230,7 +231,10 @@ inline BOOL NewLoreIndicatorMgr::IsNew(const SNO snoLore) const
 
 inline BOOL NewLoreIndicatorMgr::CategoryHasNewLore(const LoreCategory eCategory) const
 {
-    if (eCategory < LORECAT_QUEST || eCategory >= NUM_LORE_CATEGORIES)
+    // UpdateRingIcons passes slot - 1, excluding the final objective slot.
+    static_assert(SLOT_BEGIN == 0 && LORECAT_LATEST == -1 && SLOT_END == SLOT_OBJECTIVE + 1 &&
+                  SLOT_OBJECTIVE - 1 == sizeof(m_nCategoryLoreCount) / sizeof(m_nCategoryLoreCount[0]), "Lore ring category range");
+    if (eCategory == LORECAT_LATEST)
         return m_list.size() != 0;
 
     return m_nCategoryLoreCount[eCategory] > 0;
