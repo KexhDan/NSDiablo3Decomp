@@ -1631,12 +1631,14 @@ void sCheckForSeasonalHero(int32 nControllerIndex)
 extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);
 extern "C" void sub_71000b4c10(int32 nMode);
 
-// NON_MATCHING: Clang uses cmp/cset to normalize the mode and reverses the two idCosmeticsList zero stores.
 void OpenForController(
     int32 nControllerIndex)
 {
     const D3::Hero::Digest & tHero = ::Console::GamerProfile::GetHero(nControllerIndex).digest();
-    sub_71000b4c10(sub_710072e0b0(tHero.season_created(), tHero.player_flags2()) ? 1 : 0);
+    if (sub_710072e0b0(tHero.season_created(), tHero.player_flags2()))
+        sub_71000b4c10(1);
+    else
+        sub_71000b4c10(0);
     UI_GetControlFromID(UIWND_CONSOLE_MAIN_MENU).SetActive(TRUE);
 
     if (::Console::Online::IsSeasonsInitialized() && OnlineService::GetSeasonState() == OnlineService::SEASON_STATE_ACTIVE)
@@ -1657,6 +1659,7 @@ void OpenForController(
         ::Console::Achievements * ptAchievements = sgtAppGlobals.ptAchievements;
 
         idItemsList.clear();
+        idCosmeticsList.clear();
 
 
         uint32 dwItemTypes = 1 << OnlineService::REWARD_TYPE_ITEM;
