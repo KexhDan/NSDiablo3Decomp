@@ -1572,15 +1572,24 @@ template <> void Math::Lerp<LightInterpState>(const LightInterpState & tState1, 
     tStateResult.aHotspot = Lerp(tState1.aHotspot, tState2.aHotspot, flT);
     tStateResult.aFalloff = Lerp(tState1.aFalloff, tState2.aFalloff, flT);
 
-    tStateResult.rgbavalAmbient = Lerp(tState1.rgbavalAmbient, tState2.rgbavalAmbient, flT);
-    tStateResult.rgbavalDiffuse = Lerp(tState1.rgbavalDiffuse, tState2.rgbavalDiffuse, flT);
-    tStateResult.rgbavalSpecular = Lerp(tState1.rgbavalSpecular, tState2.rgbavalSpecular, flT);
+    const auto lerpColor = [flT](const RGBAColorValue & from, const RGBAColorValue & to)
+    {
+        RGBAColorValue result;
+        result.r = Lerp(from.r, to.r, flT);
+        result.g = Lerp(from.g, to.g, flT);
+        result.b = Lerp(from.b, to.b, flT);
+        result.a = Lerp(from.a, to.a, flT);
+        return result;
+    };
+
+    tStateResult.rgbavalAmbient = lerpColor(tState1.rgbavalAmbient, tState2.rgbavalAmbient);
+    tStateResult.rgbavalDiffuse = lerpColor(tState1.rgbavalDiffuse, tState2.rgbavalDiffuse);
+    tStateResult.rgbavalSpecular = lerpColor(tState1.rgbavalSpecular, tState2.rgbavalSpecular);
 }
 
 
 
 
-// NON_MATCHING: During color interpolation the target keeps two products in s17 and s19. Clang reuses s0 and s4.
 static void sEvaluateLightPaths(Light * ptLight, const LightDefinition * pdefLight)
 
 {
