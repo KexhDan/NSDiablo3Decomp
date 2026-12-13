@@ -138,17 +138,18 @@ void sShow()
 
         bShowRewards = FALSE; }
 }
-// NON_MATCHING: 132 vs 136 bytes. The original still tests eMode for the rewards flag on the out-of-range path (switch default edge not threaded); ours threads it. Re-laid on DWARF lines (vanilla assignment inlined at 150, X1 at 156, eMode on 144); tried case order ETERNAL-before-XP1 and an explicit default: break, no change.
 
 void Show(
     const UIVictory::Mode eMode)
 {
     sgeMode = eMode;
+    const BOOL bRewards = eMode == MODE_XP1 || eMode == MODE_ETERNAL;
     switch (eMode)
     {
     case MODE_VANILLA:
         idCurVictoryWindow = UIWND_VICTORYSCREEN;
-        break;
+        sShow();
+        return;
     case MODE_XP1:
     case MODE_ETERNAL:
     case MODE_BLIZZCON:
@@ -158,7 +159,7 @@ void Show(
     }
 
 
-    if (eMode == MODE_XP1 || eMode == MODE_ETERNAL)
+    if (bRewards)
     {
         bShowRewards = TRUE;
     }
