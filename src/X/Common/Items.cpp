@@ -11020,16 +11020,17 @@ BOOL ItemPlayerHasExtractedLegendaryPowerOrLinkedPower(const Player & tPlayer, G
 
 
 // 2.7.7 only, unnamed: the slot test split out of ItemPlayerCanAssignLegendaryPower (PlayerCanChangeLoadoutEquipment and PlayerSendHeroStateLoadoutToClient call it for slots 0-3; slot 3 is the fourth Kanai's Cube slot).
-// NON_MATCHING: 2.7.7 logic; the switch compares slot 3, 2, 1 where the original compares 1, 2, 3, so the case-3 block is placed differently (126 vs 128 insns).
+// Empty slots always pass without an actor lookup.
 extern "C" BOOL sub_7100506d10(const Player & tPlayer, GBID gbidItem, LegendaryPowerSlotType eSlotType)
 {
-    if (gbidItem == GBID_NONE)
-        return TRUE;
-    ActorCommonData * ptACDPlayer = ACDTryToGet(tPlayer.idPlayerACD);
-    if (ptACDPlayer && ptACDPlayer->AttributesGetInt(ATTRIBUTE_KANAI_POWERS))
+    ActorCommonData * ptACDPlayer = gbidItem == GBID_NONE ? NULL : ACDTryToGet(tPlayer.idPlayerACD);
+    if (gbidItem == GBID_NONE ||
+        (ptACDPlayer && ptACDPlayer->AttributesGetInt(ATTRIBUTE_KANAI_POWERS)))
         return TRUE;
     switch (eSlotType)
     {
+    case 3:  // 2.7.7 slot past LPST_JEWELRY (no name recovered)
+        return ptACDPlayer && ptACDPlayer->AttributesGetInt(ATTRIBUTE_FOURTH_KANAIS_CUBE_SLOT) != 0;
     case LPST_ARMOR:
         if (ItemHasLabel(gbidItem, ITL_WEAPON) || ItemHasLabel(gbidItem, ITL_OFFHAND))
             return FALSE;
@@ -11038,8 +11039,6 @@ extern "C" BOOL sub_7100506d10(const Player & tPlayer, GBID gbidItem, LegendaryP
         if (ItemHasLabel(gbidItem, ITL_WEAPON) || ItemHasLabel(gbidItem, ITL_OFFHAND) || ItemHasLabel(gbidItem, ITL_ARMOR))
             return FALSE;
         return ItemHasLabel(gbidItem, ITL_JEWELRY) != 0;
-    case 3:  // 2.7.7 slot past LPST_JEWELRY (no name recovered)
-        return ptACDPlayer && ptACDPlayer->AttributesGetInt(ATTRIBUTE_FOURTH_KANAIS_CUBE_SLOT) != 0;
     default:
         return ItemHasLabel(gbidItem, ITL_WEAPON) || ItemHasLabel(gbidItem, ITL_OFFHAND);
     }
