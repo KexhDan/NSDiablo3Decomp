@@ -738,22 +738,23 @@ void sScriptedAnimationPower_OnImpact(
     int32 nTargetsHit = ProjectileActorGetHitListCount(ptImpact->idACDProjectile);
     int32 nMaxTargetsHit = PowerGetMaxProjectileImpactCount();
 
-    if (nTargetsHit < nMaxTargetsHit || ptImpact->idACDIntersected == ACDID_INVALID)
+    ACDID idIntersected = ptImpact->idACDIntersected;
+    if (nTargetsHit < nMaxTargetsHit || idIntersected == ACDID_INVALID)
     {
+        {
+            ScriptParam scriptParams[2];
+            scriptParams[0].eType = SCRIPT_PARAM_INT;
+            scriptParams[0].nValue = ptImpact->idACDProjectile;
+            scriptParams[1].eType = SCRIPT_PARAM_INT;
+            scriptParams[1].nValue = ptImpact->idACDIntersected;
 
-        ScriptParam scriptParams[2];
-        scriptParams[0].eType = SCRIPT_PARAM_INT;
-        scriptParams[0].nValue = ptImpact->idACDProjectile;
-        scriptParams[1].eType = SCRIPT_PARAM_INT;
-        scriptParams[1].nValue = ptImpact->idACDIntersected;
-
-        sPowerScriptStartScript(ptPower, PROJECTILE_IMPACT_FUNCTION_NAME, scriptParams, 2);
+            sPowerScriptStartScript(ptPower, PROJECTILE_IMPACT_FUNCTION_NAME, scriptParams, 2);
+        }
+        // The impact script can change the target. Refresh it after the parameters are released.
+        idIntersected = ptImpact->idACDIntersected;
     }
 
-    BOOL fDoPierce = SpellEffect_CalculatePierce(ptPower->id, ptImpact->idACDProjectile, ptImpact->idACDIntersected);
-
-
-
+    BOOL fDoPierce = SpellEffect_CalculatePierce(ptPower->id, ptImpact->idACDProjectile, idIntersected);
     BOOL fDestroyProjectile = !fDoPierce && ProjectileDestroyOnImpact(ptImpact->idACDProjectile);
 
 
