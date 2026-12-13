@@ -599,7 +599,7 @@ namespace UIFastEquip { namespace Console { void ReportNewSkill(const Player *, 
 namespace UIGame { void ShowLevelUpButton(ACDID idACDPlayer); }
 static void sHPBarCreate(int32 nIndex);
 namespace UIChatBalloons { void InitializeForGame(); } namespace UIBuffs { void InitializeForGame(); } void UILoreCommon_InitializeForGame();
-namespace UICountDown { void InitializeForGame(); } namespace UICallouts { void InitializeForGame(); } namespace UIFollowerSwap { void InitializeForGame(); }
+namespace UICallouts { void InitializeForGame(); } namespace UIFollowerSwap { void InitializeForGame(); }
 namespace UIGoldCounter { void InitializeForGame(); } namespace UITransmute { void InitializeForGame(); } namespace UIEquipLegendaryPowers { void InitializeForGame(); }
 namespace UIJewelUpgrade { void InitializeForGame(); } namespace UIBlizzconEnd { void InitializeForGame(); } namespace UIInventory { namespace Console { void InitializeForGame(); }}
 namespace UIStash { namespace Console { void InitializeForGame(); }} namespace UIShop { namespace Console { void InitializeForGame(); }} namespace UIBloodShardVendor { namespace Console { void InitializeForGame(); }}
@@ -664,7 +664,7 @@ void InitializeForGame()
     UIChatBalloons::InitializeForGame();
     UIBuffs::InitializeForGame();
     UILoreCommon_InitializeForGame();
-    UICountDown::InitializeForGame();
+    UICountDown::Close();
     UICallouts::InitializeForGame();
 
 
