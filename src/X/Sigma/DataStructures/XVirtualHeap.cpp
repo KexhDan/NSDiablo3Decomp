@@ -1175,8 +1175,8 @@ void XVirtualHeap::UnregisterVirtualNodeHeader(XVirtualNodeHeader* ptHeader) {
                 }
             }
 
-            ptNext = ptToRelease->ptNext;
             dwTableTLBIndex = ptToRelease->dwTableInfo / 16;
+            ptNext = ptToRelease->ptNext;
             ptPrev = ptToRelease->ptPrev;
             ptParent = ptTLB;
             Detach(ptToRelease, dwTableTLBIndex);
