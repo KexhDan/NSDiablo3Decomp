@@ -3665,9 +3665,10 @@ static void sSetupLootSpecifierForGold(
     tSpecifier.hGBItem.eType = GB_ITEMS;
     tSpecifier.hGBItem.gbid = sGetGoldGBIDFromAmount(nGoldAmount);
     tSpecifier.snoActorForFlippy = GameBalanceGetActorSNO(tSpecifier.hGBItem);
-    tSpecifier.eIQL = IQL_NORMAL; tSpecifier.nAffixLevel = 0;  // one line: original rows 3646-3651 hold six statements and the eIQL/nAffixLevel stores are merged at 3649
+    tSpecifier.eIQL = IQL_NORMAL;
     tSpecifier.nGoldAmount = nGoldAmount;
     tSpecifier.fAutoIdentify = FALSE;
+    tSpecifier.nAffixLevel = 0;
 }
 
 
@@ -6647,7 +6648,6 @@ void LootGenerateGift(
 
 
 
-// NON_MATCHING: 8 of 414 insns: in the sSetupLootSpecifierForGold copy inlined at line 6298 (sConvertTrashItemsToGold) the GBHandle address / nCost registers are swapped (x24/x25) and the nGoldAmount store is scheduled after the snoActorForFlippy store; the other inlined copies match. Tried flRoll compare order; helper on DWARF lines 3642-3651 (no change). Register choice only.
 void LootModifyBeforeSpawning(
     LootSpecifierArray & arLootSpecifiersToSpawn,
     const ActorCommonData & tACDLootee,
