@@ -485,7 +485,7 @@ CRefString InputButtonFindActionIconName( InputButton eButton, BOOL fLabelVersio
 {
     Npad & npad = InputAreInHandheldMode() ? sgtNX64Globals.tNpadHandheld : sgtNX64Globals.atNpad[ptPlayer->nControllerIndex];
     int foundButtonIndex = -1;
-    const NpadButtonMap * ptMap = NULL;
+    const NpadButtonMap * ptMap;
     switch ( npad.eType )
     {
     case TYPE_HANDHELD:
@@ -500,8 +500,12 @@ CRefString InputButtonFindActionIconName( InputButton eButton, BOOL fLabelVersio
         ptMap = NPAD_JOY_RIGHT_MAP[MAP_GAME];
         break;
     default:
-        return CRefString();
+        ptMap = NULL;
+        break;
     }
+
+    if ( ptMap == NULL )
+        return CRefString();
 
     for ( size_t i = 0; i < MAX_BUTTON; i++ )
     {
