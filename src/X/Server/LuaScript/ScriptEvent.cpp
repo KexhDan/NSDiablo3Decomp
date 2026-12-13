@@ -1339,7 +1339,7 @@ static void sDeActivateListeners(ScriptEventListenerDefinition *ptListenerDef)
         {
             tListenerInst.dwFlags |= 1 << SCRIPT_EVENT_LISTENER_FLAGGED_FOR_DELETE;
             ptScriptEventGlobals->dwFlags |= 1 << SCRIPT_EVENT_GAME_GLOBALS_LISTENER_FLAGGED_FOR_DELETE;
-            return;
+            break;
         }
     }
 }
