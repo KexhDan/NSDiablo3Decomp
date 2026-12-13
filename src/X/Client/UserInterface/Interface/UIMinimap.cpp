@@ -3664,7 +3664,6 @@ void UIMinimap::Draw(const uint8 bLayerAlpha, float & flZSlice)
 
 
 
-// NON_MATCHING: 9/431 insns, same size; only the s8-s11 assignment of the four position accumulators differs (tried chained and explicit zero inits)
 BOOL UIMinimap::UpdateTransform()
 
 {
@@ -3708,14 +3707,12 @@ BOOL UIMinimap::UpdateTransform()
         if (ptRActorPlayer)
         {
             const WorldLocation & wlPlayerLoc = ptRActorPlayer->tLocation.tWorldLocation;
-            pointMapCenterWorld.x += wlPlayerLoc.transform.wp.x;
-            pointMapCenterWorld.y += wlPlayerLoc.transform.wp.y;
+            pointMapCenterWorld += wlPlayerLoc.transform.wp.As2D();
             ++nLocalPlayers;
 
             if (ptACD && ptACD->IsAlive())
             {
-                pointMapCenterAliveWorld.x += wlPlayerLoc.transform.wp.x;
-                pointMapCenterAliveWorld.y += wlPlayerLoc.transform.wp.y;
+                pointMapCenterAliveWorld += wlPlayerLoc.transform.wp.As2D();
                 ++nLocalAlivePlayers;
             }
         }
