@@ -3010,13 +3010,12 @@ void SoundPlatform::OnBankPurge(SNO snoSoundBank)
     if (!sFModSoundGlobals.ptFModSystem)
         return;
 
-    for (int32 i = 0; i < sFModSoundGlobals.nNumChannels; i++)
+    int32 nChannels = sFModSoundGlobals.nNumChannels;
+    for (int32 i = 0; i < nChannels; i++)
     {
         PlayingSoundData * ptPlayingSound = &sFModSoundGlobals.arPlayingSounds[i];
         if (ptPlayingSound->idSound != SOUNDID_INVALID)
         {
-
-
 
             SoundInstance * ptSoundInst = SoundTryToGet(ptPlayingSound->idSound);
             if (ptSoundInst)
@@ -3026,6 +3025,7 @@ void SoundPlatform::OnBankPurge(SNO snoSoundBank)
                 {
                     SoundInstance * ptSound = ptSoundInst;
                     Stop(ptSound);
+                    nChannels = sFModSoundGlobals.nNumChannels;
                 }
             }
         }
