@@ -5284,7 +5284,6 @@ static void sParticleSystemRenderUpdateJobExecute(void * pParam)
 
 
 
-// NON_MATCHING: 864 vs 864 bytes, 47/216 insns differ: scheduling of the PositiveFloatMod/fdiv chain at 5292-5298 and w26/w28 swapped for vecStart.x/z. Constructing vecCount through the IVector3D ctor removed the vecCount.x spill (was 868).
 static void sGetTiledInstances(
     const ParticleDefinition * pdefParticle,
     const Vector3D & wpBoundsMin,
@@ -5301,9 +5300,9 @@ static void sGetTiledInstances(
 
         wvBoxSize.z > EPSILON)
     {
-        vecStart.x -= Math::PositiveFloatMod(vecStart.x, wvBoxSize.x);
-        vecStart.y -= Math::PositiveFloatMod(vecStart.y, wvBoxSize.y);
-        vecStart.z -= Math::PositiveFloatMod(vecStart.z, wvBoxSize.z);
+        vecStart.x = wpBoundsMin.x - Math::PositiveFloatMod(wpBoundsMin.x, wvBoxSize.x);
+        vecStart.y = wpBoundsMin.y - Math::PositiveFloatMod(wpBoundsMin.y, wvBoxSize.y);
+        vecStart.z = wpBoundsMin.z - Math::PositiveFloatMod(wpBoundsMin.z, wvBoxSize.z);
 
         vecCount.x = (int32)((wpBoundsMax.x - vecStart.x) / wvBoxSize.x) + 1;
         vecCount.y = (int32)((wpBoundsMax.y - vecStart.y) / wvBoxSize.y) + 1;
