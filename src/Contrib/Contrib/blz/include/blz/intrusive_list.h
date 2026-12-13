@@ -368,7 +368,7 @@ public:
             node->prev = 0;
             node = next;
         }
-        _init();
+        m_root.next = m_root.prev = &m_root;
     }
 
     static void splice(const_iterator position, intrusive_list& x) {
