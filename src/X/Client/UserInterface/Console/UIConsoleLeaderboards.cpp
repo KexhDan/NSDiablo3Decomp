@@ -687,7 +687,6 @@ void PopupLeaderboardError(::Console::Online::LeaderboardResult eResult)
     }
 }
 
-// NON_MATCHING: 2.7.7 calls EnableInspectMode (0x710018bf10) out of line; here its FALSE path is inlined (180 vs 28 bytes)
 void ReturnFromInspect()
 {
     EnableInspectMode(FALSE);
@@ -1440,7 +1439,8 @@ void UpdateControllerActions(BOOL bDelayRefresh)
 }
 
 #line 3577 "X/Client/UserInterface/Console/UIConsoleLeaderboards.cpp"
-void EnableInspectMode(
+// 2.7.7 keeps the inspect-mode transition out of line even for a constant FALSE.
+__attribute__((noinline)) void EnableInspectMode(
     BOOL bEnable)
 {
     if (bEnable)
