@@ -2131,9 +2131,10 @@ void UpdateBuffsAffectingPlayer(const Player * ptPlayer, UIBuffs::XPooledSortedB
 
 void DisplayPetBuff(const Player * ptPlayer, const ActorCommonData * ptACDPet, PetType ePetType, int32 nCount) {
     DisplayInfo & tInfo = GetDisplayInfoForPlayer(ptPlayer);
-    int32 n;
-    for (n = 0; n < BUFF_SLOT_COUNT; n++) {
-        if (tInfo.tLocal.arCurrentBuffs[n].eType < BUFF_TYPE_PET) {
+    int32 n = BUFF_SLOT_COUNT;
+    for (int32 i = 0; i < BUFF_SLOT_COUNT; ++i) {
+        if (tInfo.tLocal.arCurrentBuffs[i].eType < BUFF_TYPE_PET) {
+            n = i;
             break;
         }
     }
