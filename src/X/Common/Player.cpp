@@ -4192,7 +4192,6 @@ BOOL PlayerCanChangeLoadoutSkillsAndTraits(
 
 
 extern "C" BOOL sub_7100506d10(const Player & tPlayer, GBID gbidItem, LegendaryPowerSlotType eSlotType);  // Items.cpp, 2.7.7 only (unnamed)
-// NON_MATCHING: 2 of 101 instructions: the original sign-extends nLoadoutIndex (sxtw) before the first madd, ours folds it into smaddl.
 BOOL PlayerCanChangeLoadoutEquipment(const Player & tPlayer, int32 nLoadoutIndex)
 {
     ActorCommonData * ptACDPlayer = ACDTryToGet(tPlayer.idPlayerACD);
@@ -4200,13 +4199,14 @@ BOOL PlayerCanChangeLoadoutEquipment(const Player & tPlayer, int32 nLoadoutIndex
     {
         return FALSE;
     }
-    if (nLoadoutIndex < 0 || nLoadoutIndex >= 10)
+    const int64 nIndex = nLoadoutIndex;
+    if (nIndex < 0 || nIndex >= 10)
     {
         return TRUE;
     }
     for (int32 i = 0; i < 4; i++)
     {
-        if (!sub_7100506d10(tPlayer, tPlayer.tLoadouts[nLoadoutIndex].gbidLegendaryPowers[i], (LegendaryPowerSlotType)i))
+        if (!sub_7100506d10(tPlayer, tPlayer.tLoadouts[nIndex].gbidLegendaryPowers[i], (LegendaryPowerSlotType)i))
         {
             return FALSE;
         }
