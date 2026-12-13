@@ -799,6 +799,7 @@ void AddWaypointMarker(
 
     tInfo.m_ImageInfo.nFrame = 0;
 
+    tInfo.m_bCanBecomeArrow = FALSE;
     tInfo.m_snoQuestRange = SNO_NONE;
 
     if (tSScene.fWaypointMaxRange > 0.0f)
@@ -827,7 +828,6 @@ void AddWaypointMarker(
     {
         tInfo.m_fDiscoveryRangeSq = 0.0f;
     }
-    tInfo.m_bCanBecomeArrow = FALSE;
     tInfo.m_bRespectsFoW = FALSE;
     tInfo.m_bHasBeenDiscovered = TRUE;
 
