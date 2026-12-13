@@ -1,3 +1,5 @@
+#include "../../../Common/SNO/SNOName.h"
+#include "../../../Common/WorldPlace.h"
 #include "../../Gfx/GfxVB.h"
 #include "../UI.h"
 #include "../UIIDs.h"
