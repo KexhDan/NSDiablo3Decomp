@@ -2108,9 +2108,10 @@ static BOOL sShouldCancelConversation(
     ActiveConversation & tConv)
 {
     uint32 dwUsageFlags = ConversationTypeGetUsageFlags(tConv.eConvType);
+    const BOOL bCancelBeyondCloseRange = ((dwUsageFlags >> CTU_CANCELS_BEYOND_CLOSE_RANGE_BIT) & 1);
     BOOL fCancelConv = FALSE;
 
-    if ((dwUsageFlags & (1 << CTU_CANCELS_BEYOND_CLOSE_RANGE_BIT)) ||
+    if (bCancelBeyondCloseRange ||
         ((dwUsageFlags & (1 << CTU_ZOOMS_FOR_TARGET_PLAYER_BIT)) && tConv.bZoom))
     {
         Player * ptPlayer = PlayerGetByPlayerIndex(tConv.nSpeakingPlayerIndex);
@@ -2118,7 +2119,7 @@ static BOOL sShouldCancelConversation(
         if (ptACDPlayer == NULL)
         {
             tConv.bZoom = FALSE;
-            fCancelConv = ((dwUsageFlags & (1 << CTU_CANCELS_BEYOND_CLOSE_RANGE_BIT)) != 0);
+            fCancelConv = bCancelBeyondCloseRange;
         }
         else
         {
@@ -2129,7 +2130,7 @@ static BOOL sShouldCancelConversation(
                 if (!(ptACDNpc != NULL && ConversationPlayerNearNPC(*ptACDPlayer, *ptACDNpc)))
                 {
                     tConv.bZoom = FALSE;
-                    fCancelConv = ((dwUsageFlags & (1 << CTU_CANCELS_BEYOND_CLOSE_RANGE_BIT)) != 0);
+                    fCancelConv = bCancelBeyondCloseRange;
                 }
             }
         }
@@ -2146,7 +2147,6 @@ static BOOL sShouldCancelConversation(
 
 
 
-// NON_MATCHING: 44/573 insns; the inlined sShouldCancelConversation tests CTU bit 3 as tbnz/and where the original uses lsr+tbnz/ubfx
 void ConversationMgr::Update()
 
 {
