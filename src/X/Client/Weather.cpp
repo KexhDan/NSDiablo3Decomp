@@ -186,13 +186,7 @@ static void sLightSafeDelete(LightID & idLight) {
         idLight = -1;
     }
 }
-template <>
-inline void Math::Lerp<RGBAColorValue>(const RGBAColorValue & t0, const RGBAColorValue & t1, const float t, RGBAColorValue & tResult) {
-    Math::Lerp(t0.r, t1.r, t, tResult.r);
-    Math::Lerp(t0.g, t1.g, t, tResult.g);
-    Math::Lerp(t0.b, t1.b, t, tResult.b);
-    Math::Lerp(t0.a, t1.a, t, tResult.a);
-}
+
 static void sDeleteFeederLights(WeatherRWindowData & tData) {
     for (int32 i = 0; i < NUM_FEEDER_LIGHTS; i++) {
         sLightSafeDelete(tData.idFeederLights[i]);
@@ -624,19 +618,13 @@ static void sHandleLightning(
 
 template <>
 inline void Math::Lerp<ManualLightState>(const ManualLightState & tState1, const ManualLightState & tState2, const float flT, ManualLightState & tStateResult) {
-    Math::Lerp(tState1.wv.x, tState2.wv.x, flT, tStateResult.wv.x); Math::Lerp(tState1.wv.y, tState2.wv.y, flT, tStateResult.wv.y);
-    Math::Lerp(tState1.wv.z, tState2.wv.z, flT, tStateResult.wv.z); Math::Lerp(tState1.wdInnerRadius, tState2.wdInnerRadius, flT, tStateResult.wdInnerRadius);
-    Math::Lerp(tState1.wdRadius, tState2.wdRadius, flT, tStateResult.wdRadius); Math::Lerp(tState1.rgbavalAmbient.r, tState2.rgbavalAmbient.r, flT, tStateResult.rgbavalAmbient.r);
-    Math::Lerp(tState1.rgbavalAmbient.g, tState2.rgbavalAmbient.g, flT, tStateResult.rgbavalAmbient.g); Math::Lerp(tState1.rgbavalAmbient.b, tState2.rgbavalAmbient.b, flT, tStateResult.rgbavalAmbient.b);
-    Math::Lerp(tState1.rgbavalAmbient.a, tState2.rgbavalAmbient.a, flT, tStateResult.rgbavalAmbient.a); Math::Lerp(tState1.rgbavalDiffuse.r, tState2.rgbavalDiffuse.r, flT, tStateResult.rgbavalDiffuse.r);
-    Math::Lerp(tState1.rgbavalDiffuse.g, tState2.rgbavalDiffuse.g, flT, tStateResult.rgbavalDiffuse.g); Math::Lerp(tState1.rgbavalDiffuse.b, tState2.rgbavalDiffuse.b, flT, tStateResult.rgbavalDiffuse.b);
-    Math::Lerp(tState1.rgbavalDiffuse.a, tState2.rgbavalDiffuse.a, flT, tStateResult.rgbavalDiffuse.a); Math::Lerp(tState1.rgbavalSpecular.r, tState2.rgbavalSpecular.r, flT, tStateResult.rgbavalSpecular.r);
-    Math::Lerp(tState1.rgbavalSpecular.g, tState2.rgbavalSpecular.g, flT, tStateResult.rgbavalSpecular.g); Math::Lerp(tState1.rgbavalSpecular.b, tState2.rgbavalSpecular.b, flT, tStateResult.rgbavalSpecular.b);
-    Math::Lerp(tState1.rgbavalSpecular.a, tState2.rgbavalSpecular.a, flT, tStateResult.rgbavalSpecular.a);
+    Math::Lerp(tState1.wv, tState2.wv, flT, tStateResult.wv);
+    Math::Lerp(tState1.wdInnerRadius, tState2.wdInnerRadius, flT, tStateResult.wdInnerRadius);
+    Math::Lerp(tState1.wdRadius, tState2.wdRadius, flT, tStateResult.wdRadius);
+    Math::Lerp(tState1.rgbavalAmbient, tState2.rgbavalAmbient, flT, tStateResult.rgbavalAmbient);
+    Math::Lerp(tState1.rgbavalDiffuse, tState2.rgbavalDiffuse, flT, tStateResult.rgbavalDiffuse);
+    Math::Lerp(tState1.rgbavalSpecular, tState2.rgbavalSpecular, flT, tStateResult.rgbavalSpecular);
 }
-
-// NON_MATCHING: fog-color fsub/fmul/fadd interleave and the t0/t1 base registers in the light loop are swapped
-
 
 template <>
 void Math::Lerp<WeatherState>(
