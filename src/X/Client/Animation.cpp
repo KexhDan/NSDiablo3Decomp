@@ -1065,9 +1065,10 @@ void sInitializeScale(
 
 
     ptBoneState->nScaleKeyCount = sReadInteger(pCurrentData, dwSizeOfFrameCount); pCurrentData += dwSizeOfFrameCount;
-    ptBoneState->dwSizeOfScale = *pCurrentData++;
+    ptBoneState->dwSizeOfScale = *pCurrentData;
+    ++pCurrentData;
 
-    ptBoneState->dwFirstScaleKeyFrameOffset = Math::Align((uint32)(pCurrentData - ptScaleCurve->ptKeysComp), dwSizeOfFrameCount);
+    ptBoneState->dwFirstScaleKeyFrameOffset = Math::Align(pCurrentData - ptScaleCurve->ptKeysComp, dwSizeOfFrameCount);
     ptBoneState->dwFirstScaleKeyDataOffset = Math::Align(ptBoneState->dwFirstScaleKeyFrameOffset + ptBoneState->nScaleKeyCount * dwSizeOfFrameCount, ptBoneState->dwSizeOfScale);
 }
 
@@ -1245,7 +1246,6 @@ static BOOL sGetNextFrameIndex(
 
 
 
-// NON_MATCHING: The three keyframe searches are out of line. Stack-slot reuse and the scale-key offset calculation differ.
 static void sInterpolateCurve(
     PRSTransform * ptInterpolatedBone,
     BoneState * ptBoneState,
@@ -1349,7 +1349,7 @@ static void sInterpolateCurve(
             int32 nCurFrame;
             int32 nNextFrame;
             BOOL fValidIndex = sGetNextFrameIndex(ptBoneState->dwSizeOfFrameCount, ptBoneState->nRotationKey, ptBoneState->nRotKeyCount, tAnimPerm.nKeyframeCount, (uint8*)ptRotationCurve->ptKeysComp + ptBoneState->dwFirstRotKeyFrameOffset, nFrame, nKey1, nKey2, nCurFrame, nNextFrame);
-            static const Quaternion16 ctIdentity = { 0, 0, 0, 32767 };  // w = 32767: the folded constant 0x7fff000000000000
+            const Quaternion16 ctIdentity = { 0, 0, 0, 32767 };  // w = 32767: the folded constant 0x7fff000000000000
 
             RotationKey tKey1;
             tKey1.nFrame = nCurFrame;
