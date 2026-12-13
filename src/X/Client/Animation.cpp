@@ -1853,7 +1853,6 @@ int32 sGetBlendCaseInt(
 
 
 
-// NON_MATCHING: 4200 bytes vs original 4232; everything matches except the two dwCase search loops (1974, 2154): the original folds the break into the loop test (csel/ccmp, index recomputed with umaddl), ours keeps two exits with a strength-reduced pointer, as sAnimTreeUpdate / sAnimTreeNodeRecursiveAnyTrueCallback also do in the original. Tried: continue/break, swapped compare, pre-increment.
 void sAnimTreeBlendBones(
     uint32 dwBlendFlags,
     uint32 dwRootIndex,
@@ -1975,16 +1974,13 @@ void sAnimTreeBlendBones(
     case ANT_PIECEWISE_LINEAR_BLEND:
         {
 
-            uint32 dwCase;
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 2; ++dwCase)
+            uint32 dwCase = 0;
+            while (dwCase < ptNode->dwNumChildren - 2)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
-
-
-
-
-
-                if (flBlendFactor <= flCaseValue) break;
+                if (flBlendFactor <= flCaseValue)
+                    break;
+                ++dwCase;
             }
             float flBlend = 0.0f;
             if (ptNode->dwNumChildren >= 2)
@@ -2155,16 +2151,13 @@ void sAnimTreeBlendBones(
             float * pflBoneWeights0 = &tBoneStack.pflWeight[dwChild0Top];
 
 
-            uint32 dwCase;
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 3; ++dwCase)
+            uint32 dwCase = 0;
+            while (dwCase < ptNode->dwNumChildren - 3)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
-
-
-
-
-
-                if (flBlendFactor <= flCaseValue) break;
+                if (flBlendFactor <= flCaseValue)
+                    break;
+                ++dwCase;
             }
             float flBlend = 0.0f;
             if (ptNode->dwNumChildren - 1 >= 2)
@@ -2307,13 +2300,14 @@ void sAnimTreeUpdate(uint32 dwRootIndex, const AnimTreeDefinition & tTreeDefinit
     {
     case ANT_PIECEWISE_LINEAR_BLEND:
         {
-            uint32 dwCase;
+            uint32 dwCase = 0;
             float flBlend = 0.0f;
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 2; dwCase++)
+            while (dwCase < ptNode->dwNumChildren - 2)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
                 if (flBlendFactor <= flCaseValue)
                     break;
+                ++dwCase;
             }
 
 
@@ -2409,14 +2403,14 @@ void sAnimTreeUpdate(uint32 dwRootIndex, const AnimTreeDefinition & tTreeDefinit
 
 
             sAnimTreeUpdate(ptNode->pdwChildren[0], tTreeDefinition, tControl, tTree, 1.0f, nSyncGroup, flSyncWeight);
-            uint32 dwCase;
+            uint32 dwCase = 0;
             float flBlend = 0.0f;
-
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 3; dwCase++)
+            while (dwCase < ptNode->dwNumChildren - 3)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
                 if (flBlendFactor <= flCaseValue)
                     break;
+                ++dwCase;
             }
 
 
