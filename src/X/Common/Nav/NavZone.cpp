@@ -432,15 +432,14 @@ void NavZoneInstance::InitBorderDataInst(int nIndex) const {
 
 
 
-// NON_MATCHING: The target accumulates the result in w0 and moves this to x8 before the loop.
 uint32 NavZoneInstance::GetChildInstances(const Vector2D & wpMin, const Vector2D & wpMax, NavZoneInstance ** _arChildInst) const {
-    if (!uChildInstanceCount)
-        return 0;
     uint32 uChildCount = 0;
     for (uint32 i = 0; i < uChildInstanceCount; i++) {
         NavZoneInstance * ptChildInst = arChildInst[i];
-        if (AABB2DAndAABB2D(ptChildInst->wpWorldMin, ptChildInst->wpWorldMax, wpMin, wpMax))
-            _arChildInst[uChildCount++] = ptChildInst;
+        if (AABB2DAndAABB2D(ptChildInst->wpWorldMin, ptChildInst->wpWorldMax, wpMin, wpMax)) {
+            _arChildInst[uChildCount] = ptChildInst;
+            ++uChildCount;
+        }
     }
     return uChildCount;
 }
