@@ -2009,7 +2009,7 @@ Player * PlayerGetFirstInGame()
     Player * ptPlayer = PlayerGetFirstAll();
     while (ptPlayer)
     {
-        if (PlayerIsInWorld(*ptPlayer))
+        if (ptPlayer->idPlayerACD != ACDID_INVALID && PlayerIsInWorld(*ptPlayer))
         {
             return ptPlayer;
         }
@@ -2028,7 +2028,7 @@ Player * PlayerGetNextInGame(const Player * ptPlayer)
     Player * ptPlayerNext = PlayerGetNextAll(ptPlayer);
     while (ptPlayerNext)
     {
-        if (PlayerIsInWorld(*ptPlayerNext))
+        if (ptPlayerNext->idPlayerACD != ACDID_INVALID && PlayerIsInWorld(*ptPlayerNext))
         {
             return ptPlayerNext;
         }
