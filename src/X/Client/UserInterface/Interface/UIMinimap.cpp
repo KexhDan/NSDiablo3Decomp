@@ -2672,7 +2672,6 @@ void UIMinimap::DrawPetMarkersForPlayer(
     }
 }
 
-// NON_MATCHING: 1152/1152 bytes, 24 words differ in world-to-UI/combat-flag scheduling; tried reversing combat flag/state assignments.
 void UIMinimap::DrawPlayerMarkers(
     float & flZ,
     SWorldID idSWorldCurrent)
@@ -2764,9 +2763,9 @@ void UIMinimap::DrawPlayerMarkers(
 
 
             ImageTextureFrame tImageTexFrame;
-            uint32 dwFlags = (1 << DMF_CAN_TURN_INTO_ARROW_BIT) | (1 << DMF_USE_PLAYER_ARROWS);
             // Inference: normal marker state is the fallthrough of the three combat checks.
             MapMarkerState eMarkerState = MMS_NORMAL;
+            uint32 dwFlags = (1 << DMF_CAN_TURN_INTO_ARROW_BIT) | (1 << DMF_USE_PLAYER_ARROWS);
             if (CPlayerIsEngagedWithTreasureGoblin(ptPlayer))
             {
                 dwFlags |= (1 << DMF_TREASURE_GOBLIN);
@@ -2824,8 +2823,9 @@ void UIMinimap::DrawPlayerMarkers(
             }
 
 
+            const Vector2D vecWorld(tPlace.wp.x, tPlace.wp.y);
             Vector2D vecPlayerUIC;
-            sWorldToMapUIC(tPlace.wp.As2D(), vecPlayerUIC);
+            sWorldToMapUIC(vecWorld, vecPlayerUIC);
             // Inference: no location or emitted use survives for this DWARF local; retain its declaration.
             BOOL fForceShowName; // DWARF nNameAlpha location is constant -1 (uint8=255).
             uint8 nNameAlpha = 255;
