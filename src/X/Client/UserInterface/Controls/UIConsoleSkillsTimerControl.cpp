@@ -237,7 +237,7 @@ void ConsoleSkillsTimerUISprite::Draw()  // line 272
     int32 nDiv = Math::Pin((int32)(flDeg * DIVSIONS_PER_DEGREE), 0, DIVISIONS);
 
     int32 i;
-    for (i = 1; i <= nDiv && i <= DIVISIONS; ++i)
+    for (i = 1; i <= DIVISIONS && i <= nDiv; ++i)
     {
         float flExtra = (i & 1) ? flWidth : 0.0f;
         Vector2D wpCur;
