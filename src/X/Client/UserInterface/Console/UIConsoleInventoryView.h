@@ -399,7 +399,7 @@ class CrafterRecipes : public UIInventory::Console::RecipeItemsProvider {  // si
     typedef uint32 RecipeOptions;
 public:
     CrafterRecipes();
-    virtual ~CrafterRecipes() { CleanupACDs(); }  // vtable slot 0
+    virtual ~CrafterRecipes();  // vtable slot 0
     void SetRecipeOptions(const UIInventory::Console::CrafterRecipes::RecipeOptions dwRecipeOptions);
     virtual const GBIDArray & GetRecipes() const { return GetFilter() < FILTER_RECIPES_START ? m_arrRecipes[0] : m_arrRecipes[GetFilter() - FILTER_RECIPES_START]; }  // vtable slot 15
     virtual const ACDIDArray & GetItemsWithFilter(const UIFilterType eFilterType) const { return eFilterType < FILTER_RECIPES_START ? m_arrEmpty : m_arrItems[eFilterType - FILTER_RECIPES_START]; }  // vtable slot 6
