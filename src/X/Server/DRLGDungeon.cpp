@@ -7244,8 +7244,10 @@ void DRLGDungeonGenerator::sPerimeterTileMergeLabels(DRLGTile * ptNewTile, DRLGT
                 break;
             }
         }
-        if (!bLabelFound && nLabelsCount < 4)
-            ptNewTile->arLabels[nLabelsCount++] = nLabel;
+        if (bLabelFound || nLabelsCount >= 4)
+            continue;
+        ptNewTile->arLabels[nLabelsCount] = nLabel;
+        ++nLabelsCount;
     }
     if (bInheritGroupInfo && (ptCommand == NULL || TagMapGetInt(ptCommand->hCommandTagMap, TAG_WORLD_DRLG_COMMAND_OVERRIDE_GROUP_NUM) < 0))
         ptNewTile->nGroup = ptSourceTile->nGroup;
