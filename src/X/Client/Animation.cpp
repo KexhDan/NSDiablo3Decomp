@@ -1136,7 +1136,10 @@ float sGetScaleKeyData(
 
 
 // Lines from the original: both nKeyCount tests are on 1150 with case 0 laid out first (switch), stores 1152-1163, switch on 1177.
-// NON_MATCHING: The target maintains a separate sign-extended index for the final frame loads in each width case.
+// Keep the three curve lookups out of line in the matching build.
+#if defined(MATCHING_HACK_NX_CLANG)
+__attribute__((noinline))
+#endif
 static BOOL sGetNextFrameIndex(
     uint32 dwSizeOfFrameCount,
     int32 nCurKey,
@@ -1184,10 +1187,8 @@ static BOOL sGetNextFrameIndex(
         }
 
         int32 nKey2 = nKey1;
-        for (int64 nNextKey = int64(nKey1) + 1; nNextKey < nTransKeyCount; ++nNextKey)
+        while (nKey2 + 1 < nTransKeyCount && ptFrameData[nKey2 + 1] < nFrame)
         {
-            if (ptFrameData[nNextKey] >= nFrame)
-                break;
             ++nKey2;
         }
 
@@ -1205,10 +1206,8 @@ static BOOL sGetNextFrameIndex(
         }
 
         int32 nKey2 = nKey1;
-        for (int64 nNextKey = int64(nKey1) + 1; nNextKey < nTransKeyCount; ++nNextKey)
+        while (nKey2 + 1 < nTransKeyCount && ptFrameData16[nKey2 + 1] < nFrame)
         {
-            if (ptFrameData16[nNextKey] >= nFrame)
-                break;
             ++nKey2;
         }
 
@@ -1226,10 +1225,8 @@ static BOOL sGetNextFrameIndex(
         }
 
         int32 nKey2 = nKey1;
-        for (int64 nNextKey = int64(nKey1) + 1; nNextKey < nTransKeyCount; ++nNextKey)
+        while (nKey2 + 1 < nTransKeyCount && ptFrameData32[nKey2 + 1] < nFrame)
         {
-            if (ptFrameData32[nNextKey] >= nFrame)
-                break;
             ++nKey2;
         }
 
