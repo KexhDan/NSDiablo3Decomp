@@ -534,14 +534,16 @@ struct SavedConversations {  // size 0x90c
 
         // The append path uses the signed saved count. A successful search has a nonnegative index.
         const int64 nByte = bNewEntry ? (index >> 3) : int64(uint32(index) >> 3);
-        const int32 nBit = index & 7;
 
         if (bPlayed)
         {
-            m_arPlayedConv[nByte] |= (uint8)(1 << nBit);
+            uint8 & uPlayed = m_arPlayedConv[nByte];
+            const int32 nBit = index & 7;
+            uPlayed |= (uint8)(1 << nBit);
         }
         else if (bNewEntry)
         {
+            const int32 nBit = index & 7;
             m_arPlayedConv[nByte] &= (uint8)~(1 << nBit);
         }
     }
