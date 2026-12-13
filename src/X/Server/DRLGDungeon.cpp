@@ -9360,8 +9360,6 @@ void DRLGDungeonGenerator::RemoveTile(
 
 
 
-// NON_MATCHING: 844 vs 852 B; the original keeps tTile.nTileType from the pre-loop test for the first direction and reloads it on the back edge (load PRE), ours reloads at the loop top
-// NON_MATCHING: The inlined ConnectTiles OR at +0x1b8 exchanges its two source registers.
 void DRLGDungeonGenerator::PatchTileExits()
 
 {
@@ -9378,6 +9376,7 @@ void DRLGDungeonGenerator::PatchTileExits()
             {
                 DRLGExitDirection nDir = i;
 
+                const DRLGTileType nExit = sExitDirectionToTileType(nDir);
                 if (sIsLinkPossible(tTile.nTileType, nDir, DRLG_TILE_UNDEFINED))
                 {
                     if (!tTile.ExitExists(nDir))
@@ -9410,7 +9409,9 @@ void DRLGDungeonGenerator::PatchTileExits()
                         {
                             if (tTile.CanAddExit(nDir, TRUE))
                             {
-                                ConnectTiles(&tTile, tTile.GetNeighbor(nDir), nDir, DRLG_EDGE_UNDEFINED);
+                                DRLGTile *ptNeighbor = tTile.GetNeighbor(nDir);
+                                tTile.nCurrentExits |= nExit;
+                                ptNeighbor->nCurrentExits |= sExitDirectionToTileType(sOppositeDirection(nDir));
                             }
                         }
                     }
