@@ -1722,7 +1722,9 @@ BOOL sFXPassEnabled(const PostEffect eEffect)
             }
             {
                 PostFXGlobals * ptFXGlobals = CGameGet().ptPostFXGlobals;
-                if ((ptFXGlobals->dwFlags & (1 << POSTFX_ENABLE_COLOR_CORRECTION_BIT)) && !AppDrawFlagIsSet(APP_DRAW_HIGH_RES_SCREENSHOT_BIT))
+                if (!(ptFXGlobals->dwFlags & (1 << POSTFX_ENABLE_COLOR_CORRECTION_BIT)))
+                    return FALSE;
+                if (!AppDrawFlagIsSet(APP_DRAW_HIGH_RES_SCREENSHOT_BIT))
                 {
                     ColorCorrectionParams * ptParams;
                     ColorCorrectionParams * ptParamsPrev;
