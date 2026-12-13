@@ -4083,7 +4083,6 @@ inline void GameUnloadShaders() {
 
 
 
-// NON_MATCHING: clang selects the pending pause delta where the target branches to separate stores and returns.
 void GamePause(BOOL bPause) {
 
 
@@ -4110,18 +4109,16 @@ void GamePause(BOOL bPause) {
 
     if (bPause) {
         CGameGlobalsGet().nPauseRefCount = 1;
-        CGameGlobals & tCGameGlobals = CGameGlobalsGet();
-        if (tCGameGlobals.ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_UNPAUSE)
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
+        if (CGameGlobalsGet().ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_UNPAUSE)
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
         else
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_PAUSE;
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_PAUSE;
     } else {
         CGameGlobalsGet().nPauseRefCount = 0;
-        CGameGlobals & tCGameGlobals = CGameGlobalsGet();
-        if (tCGameGlobals.ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_PAUSE)
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
+        if (CGameGlobalsGet().ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_PAUSE)
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
         else
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_UNPAUSE;
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_UNPAUSE;
     }
 }
 
@@ -4148,7 +4145,6 @@ void GamePause(BOOL bPause) {
 
 
 
-// NON_MATCHING: clang selects the pending pause delta where the target branches to separate stores and returns.
 void GameRefPause(BOOL bPause) {
 
 
@@ -4163,11 +4159,10 @@ void GameRefPause(BOOL bPause) {
 
         if (CGameGlobalsGet().nPauseRefCount > 1)
             return;
-        CGameGlobals & tCGameGlobals = CGameGlobalsGet();
-        if (tCGameGlobals.ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_UNPAUSE)
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
+        if (CGameGlobalsGet().ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_UNPAUSE)
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
         else
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_PAUSE;
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_PAUSE;
     } else {
 
 
@@ -4187,11 +4182,10 @@ void GameRefPause(BOOL bPause) {
 
         if (CGameGlobalsGet().nPauseRefCount > 0)
             return;
-        CGameGlobals & tCGameGlobals = CGameGlobalsGet();
-        if (tCGameGlobals.ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_PAUSE)
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
+        if (CGameGlobalsGet().ePauseGameDelta == PAUSEGAMEDELTA_REQUEST_PAUSE)
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_NO_CHANGE;
         else
-            tCGameGlobals.ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_UNPAUSE;
+            CGameGlobalsGet().ePauseGameDelta = PAUSEGAMEDELTA_REQUEST_UNPAUSE;
     }
 
 }
