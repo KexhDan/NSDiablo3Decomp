@@ -535,7 +535,7 @@ void DungeonFinderCreate(
 
 	int32 nTotalFloorPoints = 0;
 
-	do
+	while (nTotalFloorPoints < MAX_DUNGEON_FINDER_LEVELS)
 	{
 		if (ptOverrides)
 		{
@@ -622,14 +622,14 @@ void DungeonFinderCreate(
 				ptDungeonFinderLevel = ptNextDungeonFinderLevel;
 			}
 			// inferred from line 628 (nFloorPoints tested first, then the tileset flag) and the cleanup
-			// selector the original keeps across the ptDefWorld unlock: a break out of the loop
+			// selector the original keeps across the ptDefWorld unlock: an early return
 			else if (nFloorPoints == 0 || !((ptDefWorld->uFlags >> WDF_DUNGEON_FINDER_TILESET) & 1))
 			{
-				break;
+				return;
 			}
 		}
 
 
 
-	} while (nTotalFloorPoints < MAX_DUNGEON_FINDER_LEVELS);
+	}
 }
