@@ -1,12 +1,9 @@
 // Original file: X/Client/Input/InputNX64.cpp
-// All 40 functions are written; 39 match. The nn::util::BitFlagSet / nn::TimeSpanType /
+// The nn::util::BitFlagSet / nn::TimeSpanType /
 // ControllerSupportArg::SetDefault inline bodies and the nn::hid declarations below are
 // reconstructed from the line table and import table (sUpdateNpad, InputPlatformUpdate and
 // sCSAThreadProc match with them).
-// AdjustUIButtonIconForSwitch is NON_MATCHING: same size and control flow, register use and block
-// order differ in the reverse-remap tail. The 15-iteration bound of sReverseRemapSingleJoyconButton
-// (the original checks NPAD_SINGLEJOY_REMAP[0..14] only) is written as MAX_BUTTON - 1; the
-// original spelling is unknown.
+// The reverse-remap search covers entries 0 through 14 only.
 // Bootstrap recovers the controller map assignments from InputGfxInit.
 
 
@@ -1986,17 +1983,18 @@ int32_t InputGetControllerIndexForNpad( nn::hid::NpadIdType tNpadId )
 
 
 
-static int32 sReverseRemapSingleJoyconButton( const int32 nButton )
+static bool sReverseRemapSingleJoyconButton( const int32 nButton, size_t & result )
 {
     for ( int i = 0; i < MAX_BUTTON - 1; i++ )
     {
         if ( NPAD_SINGLEJOY_REMAP[i] == nButton )
-            return i;
+        {
+            result = i;
+            return true;
+        }
     }
-    return nButton;
+    return false;
 }
-
-// NON_MATCHING: same size; 182/384 insns differ in the remap tail (original keeps the index in w9 and x8, branch not csel). See top comment.
 
 LPCSTR AdjustUIButtonIconForSwitch( LPCSTR szDefaultIconName )
 {
@@ -2099,7 +2097,9 @@ LPCSTR AdjustUIButtonIconForSwitch( LPCSTR szDefaultIconName )
             if ( !strcasecmp( fullMap[i].sIconName, adjustedIcon ) )
             {
 
-                int32 uButton = sReverseRemapSingleJoyconButton( i );
+                size_t uButton;
+                if ( !sReverseRemapSingleJoyconButton( i, uButton ) )
+                    uButton = i;
                 return ptMap[uButton].sIconName;
             }
         }
