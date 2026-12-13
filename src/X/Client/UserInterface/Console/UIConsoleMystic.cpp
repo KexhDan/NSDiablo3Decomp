@@ -2350,3 +2350,6 @@ void HideRingNewItemIndicators()
 }
 
 }  // namespace
+
+// The UIID filter map and the toast slot map share this destructor.
+template XGrowableMap_Sub<UIID, const UIID &, int, int>::~XGrowableMap_Sub();
