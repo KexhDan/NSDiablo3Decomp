@@ -13149,7 +13149,7 @@ static BOOL sCheckBothHandItemLabels(
 }
 
 
-// NON_MATCHING: 1776 vs 1776 bytes, 72 instructions differ. Fixed: the 13033 condition is `id != id &&` on 13033 with the gbid-invalid test (|| at col 56) on 13035 (orig rows 13033:40/68 and 13035:56). Left: the 13038/13039 gbid compares; the original tests hGB.gbid == gbidLinkedPowerInner first and places the other two out of line, ours tests Outter == Inner first. Tried: A || (B || C), swapped == operands (no change). Orig 13038 is indented 20 (cols 52/81), so something with no code may wrap that if.
+
 void SACDInventoryRemoveIllegalItems(
     ActorCommonData & tACD)
 {
@@ -13252,9 +13252,9 @@ void SACDInventoryRemoveIllegalItems(
             {
 
                 if (ptACDItemInSlotOutter->hGB.gbid == gbidLinkedPowerInner ||
-                    gbidLinkedPowerOutter == gbidLinkedPowerInner || gbidLinkedPowerOutter == ptACDItemInSlotInner->hGB.gbid)
+                    gbidLinkedPowerOutter == ptACDItemInSlotInner->hGB.gbid ||
+                    gbidLinkedPowerOutter == gbidLinkedPowerInner)
             {
-
                 ptACDItemInSlotOutter->AttributesSetInt(ATTRIBUTE_ITEM_EQUIPPED_BUT_DISABLED, 1);
                 ptACDItemInSlotOutter->AttributesSetInt(ATTRIBUTE_ITEM_EQUIPPED_BUT_DISABLED_DUPLICATE_LEGENDARY, 1);
 
