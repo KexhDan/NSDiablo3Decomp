@@ -49,21 +49,25 @@ void NavZoneInstance::Initialize() {
 }
 
 
-// NON_MATCHING: The target loads the next locked node into a separate register before checking it against this.
 void NavZoneInstance::Dispose() {
     if (nLockCount == 1 && sfKeepLocks) {
         const NavZoneInstance * ptLocked = sptFirstLocked;
         const NavZoneInstance * ptPrevious = NULL;
-        while (ptLocked) {
-            if (ptLocked == this) {
-                if (ptPrevious)
-                    ptPrevious->ptNextLocked = ptNextLocked;
-                else
-                    sptFirstLocked = ptNextLocked;
-                break;
+        if (ptLocked) {
+            for (;;) {
+                if (ptLocked == this) {
+                    if (ptPrevious)
+                        ptPrevious->ptNextLocked = ptNextLocked;
+                    else
+                        sptFirstLocked = ptNextLocked;
+                    break;
+                }
+                const NavZoneInstance * ptNext = ptLocked->ptNextLocked;
+                if (!ptNext)
+                    break;
+                ptPrevious = ptLocked;
+                ptLocked = ptNext;
             }
-            ptPrevious = ptLocked;
-            ptLocked = ptLocked->ptNextLocked;
         }
         UnlockZoneDef();
         ptNextLocked = NULL;
