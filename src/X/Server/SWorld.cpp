@@ -1130,7 +1130,7 @@ void sInitializeWorld(SNO snoWorld, SWorld * ptSWorld)
 
 
 
-// NON_MATCHING: 1/327 insns: the original tests sfWorldPreloadingSuspended with ldrb+cbnz, ours ldrb+tbnz #0 (the BOOL static is shrunk to i1 in both; looks like pass order). Tried `== FALSE` (worse), `!(a || b)` (same). Paren on 1192 from columns 66/69.
+// Defer preloading while the loading screen is active or world preloading is suspended.
 SWorldID SWorldCreate(
     const SNO snoWorld,
     BOOL bCreateImmediately,
@@ -1190,11 +1190,15 @@ SWorldID SWorldCreate(
     ptSWorld->tWCD.snoWorld = snoWorld;
     ptSWorld->tWCD.idSWorld = idSWorld;
     BOOL fWaitForLoadingScreen = (fCreateWhenLoadingScreenIsDone && CGameLoadingScreenIsEnabled());
-    if (!fWaitForLoadingScreen && !sfWorldPreloadingSuspended)
+    if (fWaitForLoadingScreen || sfWorldPreloadingSuspended)
     {
-        // Inferred: the three flag stores are written in both branches. The original stores them once after the join with no line rows of
-        // their own (merged stores), and stores a constant 0 to fWaitForLoadingScreen on this path (mov w8, wzr at 0x765cb8).
-
+        ptSWorld->fPreloadingStarted = FALSE;
+        ptSWorld->fPreloadingDungeonFinderStarted = FALSE;
+        ptSWorld->fWaitForLoadingScreen = fWaitForLoadingScreen;
+    }
+    else
+    {
+        // On this path neither condition prevented preloading.
 
 
 
@@ -1203,10 +1207,6 @@ SWorldID SWorldCreate(
         ptSWorld->fPreloadingStarted = TRUE;
         ptSWorld->fPreloadingDungeonFinderStarted = FALSE;
         ptSWorld->fWaitForLoadingScreen = FALSE;
-    }
-    else
-    {
-        ptSWorld->fPreloadingStarted = FALSE; ptSWorld->fPreloadingDungeonFinderStarted = FALSE; ptSWorld->fWaitForLoadingScreen = fWaitForLoadingScreen;
     }
     if (idACDPortal != ACDID_INVALID)
     {
