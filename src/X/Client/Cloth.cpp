@@ -1104,7 +1104,9 @@ void Cloth::Staple()
                 Quaternion & q = ptIslandLoc->m_transform2.q;
 
 
-                if (q.wvImag.MagnitudeSquared() + q.wdReal * q.wdReal < EPSILON)
+                const float flRealSqr = q.wdReal * q.wdReal;
+                const float flImagSqr = q.wvImag.x * q.wvImag.x + q.wvImag.y * q.wvImag.y + q.wvImag.z * q.wvImag.z;
+                if (flImagSqr + flRealSqr < EPSILON)
                 {
                     q = ptIslandLoc->m_transform1.q;
                 }
