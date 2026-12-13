@@ -69,7 +69,7 @@ struct Unk17ad70
     UIID unk_88, unk_90;
 };
 static_assert(sizeof(Unk17ad70) == 0x98, "Dark Alchemy node entry");
-static blz::vector<Unk17ad70> unk_71017e55b8;
+__attribute__((visibility("hidden"))) blz::vector<Unk17ad70> g_darkAlchemyNodes;
 
 static int32 unk_71017e5534;
 static ACDID unk_71017e5538 = ACDID_INVALID;
@@ -91,7 +91,6 @@ static ACDID unk_710109d4f8 = ACDID_INVALID;  // 0x710109d4f8 (.data)
 extern "C" void sub_7100179f60();
 
 // Probably: create a sacrifice cost row in the altar's stack panel.
-// NON_MATCHING: The template key, inventory text and string growth use a different register and stack layout.
 extern "C" void sub_710017a700(const Unk4b97c0 & cost, int32 index, UIStackPanel & panel)
 {
     static blz::string unk_71017e5590("ConsoleDarkAlchemy:DarkAlchemyUI_main.LayoutRoot.TemplateContainer");
@@ -101,8 +100,12 @@ extern "C" void sub_710017a700(const Unk4b97c0 & cost, int32 index, UIStackPanel
     control->SetActive(TRUE);
     UIID id = control->GetID();
     panel.AddChild(id);
-    GBID item = cost.unk_28;
-    if (!cost.unk_00.empty())
+    GBID item;
+    if (cost.unk_00.empty())
+    {
+        item = cost.unk_28;
+    }
+    else
     {
         const Unk4b8080 & first = cost.unk_00[0];
         GBID candidate = INVALID_GBID;
@@ -110,8 +113,7 @@ extern "C" void sub_710017a700(const Unk4b97c0 & cost, int32 index, UIStackPanel
             candidate = CurrencyGetGBID(first.unk_04);
         else if (first.unk_00 == 1)
             candidate = first.unk_08;
-        if (item == INVALID_GBID)
-            item = candidate;
+        item = cost.unk_28 == INVALID_GBID ? candidate : cost.unk_28;
     }
     UIWindow & icon = UI_GetWindowFromID(UIIDCreateFromParent(id, ".ItemWrapper.ItemIcon"));
     icon.SetActive(TRUE);
@@ -188,7 +190,7 @@ extern "C" void sub_7100178050()
 // NON_MATCHING: The tooltip string temporaries and the selected node address use a different register and stack layout.
 extern "C" void sub_71001785f0()
 {
-    const Unk17ad70 & entry = unk_71017e55b8[unk_71017e55d4];
+    const Unk17ad70 & entry = g_darkAlchemyNodes[unk_71017e55d4];
     ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
     CRefString name, description, stats;
     uint32 node = sub_710023edc0(unk_71017e55d4);
@@ -258,7 +260,7 @@ extern "C" void sub_7100178a10(int32 controller)
         child.SetActive(TRUE);
     }
 
-    unk_71017e55b8.clear();
+    g_darkAlchemyNodes.clear();
     const auto & nodes = UI_GetWindowFromID(unk_7101862570).GetChildList();
     for (uint32 i = 0; i < nodes.size(); ++i)
     {
@@ -274,7 +276,7 @@ extern "C" void sub_7100178a10(int32 controller)
         entry.unk_60 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Activated", entry.unk_08));
         entry.unk_88 = UIIDCreateFromParent(unk_7101861520, CRefString().Format(".NodeDescriptionName"));
         entry.unk_90 = unk_7101861528;
-        unk_71017e55b8.push_back(entry);
+        g_darkAlchemyNodes.push_back(entry);
     }
 
     UI_GetWindowFromID(unk_7101862568).SetActive(TRUE);
@@ -394,12 +396,12 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
         Angle direction = Vector2D::AngleBetween(stick, unk_71017e5558);
         int32 next = -1;
         float nearest = FLT_MAX;
-        const Vector2D source = unk_71017e55b8[unk_71017e55d4].unk_00;
-        for (uint32 i = 0; i < unk_71017e55b8.size(); ++i)
+        const Vector2D source = g_darkAlchemyNodes[unk_71017e55d4].unk_00;
+        for (uint32 i = 0; i < g_darkAlchemyNodes.size(); ++i)
         {
             if (i == unk_71017e55d4)
                 continue;
-            const Vector2D & target = unk_71017e55b8[i].unk_00;
+            const Vector2D & target = g_darkAlchemyNodes[i].unk_00;
             Angle angle = Vector2D::AngleBetween(target - source, unk_71017e5558);
             if (Math::AngularDifference(direction, angle) < 0.7f)
             {
