@@ -279,16 +279,15 @@ void ConsoleViewController::Update(float flDeltaTime, const BOOL b)
 
     if (CGameInScriptedSequence() && !bIsOrbiting)
     {
-
         FixedViewController::Update(flDeltaTime, b);
+        UpdateFixedIrradView();
     }
     else
     {
-
         UpdateComponentStack(flDeltaTime);
-        if (bIsOrbiting) return;
+        if (!bIsOrbiting)
+            UpdateFixedIrradView();
     }
-    UpdateFixedIrradView();
 }
 
 
