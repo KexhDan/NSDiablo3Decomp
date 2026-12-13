@@ -213,7 +213,6 @@ static void sBrainStancePlayAnimation(ActorID idActor, uint32 dwAnimTag, EStance
 }
 
 // BrainStance.cpp:938
-// NON_MATCHING: on DWARF lines 938-1039 with the DWARF locals (x13); RETARGET folding differs (see notes)
 #line 938
 EBrainPowerResult BrainStanceFailureReason(
     ActorID idActor,
@@ -282,37 +281,34 @@ EBrainPowerResult BrainStanceFailureReason(
 
 
 
-    if (nResult != BRAIN_POWER_GET_CLOSER)
+    if (nResult == BRAIN_POWER_GET_CLOSER)
+        return nResult;
+
+    if (BrainStanceNeedToPlayWalkCoolDown(idActor))
     {
-        if (BrainStanceNeedToPlayWalkCoolDown(idActor))
+        nResult = BRAIN_POWER_QUEUE_AND_STAND;
+    }
+    else if (!PowerActorCanDo(idActor, snoPower))
+    {
+        nResult = BRAIN_POWER_CANT_INTERRUPT;
+    }
+    else
+    {
+        Actor * ptActor = ActorGet(idActor);
+        if (ptActor->ptSActorMovement &&
+            ptActor->ptSActorMovement->IsMoving() && nResult != BRAIN_POWER_NO_LINE_OF_SIGHT)
         {
-            nResult = BRAIN_POWER_QUEUE_AND_STAND;
+            return BRAIN_POWER_IN_UNCOMPLETED_MOVEMENT;
         }
-        else
-        if (!PowerActorCanDo(idActor, snoPower))
+
+        if (nResult == BRAIN_POWER_START)
         {
-            nResult = BRAIN_POWER_CANT_INTERRUPT;
-        }
-        else {
-            Actor * ptActor = ActorGet(idActor);
-            if (ptActor->ptSActorMovement &&
-                ptActor->ptSActorMovement->IsMoving() && nResult != BRAIN_POWER_NO_LINE_OF_SIGHT)
-            {
-                nResult = BRAIN_POWER_IN_UNCOMPLETED_MOVEMENT;
-            }
+            SNO snoPrimaryPower = ActorPowersGetPrimaryPower(idActor);
+            BrainStanceData * ptStance = sGetBrainStanceData(idActor);
+            if (snoPrimaryPower == snoPower && ptStance->eStanceType == STANCE_SKILL)
+                return BRAIN_POWER_RETARGET;
         }
     }
-
-    if (nResult == BRAIN_POWER_START)
-    {
-        SNO snoPrimaryPower = ActorPowersGetPrimaryPower(idActor);
-
-        BrainStanceData * ptStance = sGetBrainStanceData(idActor);
-        if (snoPrimaryPower == snoPower && ptStance->eStanceType == STANCE_SKILL)
-            nResult = BRAIN_POWER_RETARGET;
-    }
-
-
 
     return nResult;
 
