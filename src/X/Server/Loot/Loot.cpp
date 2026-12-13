@@ -7178,7 +7178,7 @@ static void sRollForTargetedItem(
 }
 
 BOOL GameCommonGameFlagIsSet(LPCSTR szFlagLabel); namespace NephalemRiftManager { int32 RiftPlayerCount(); }
-// NON_MATCHING: 2.7.7 logic is complete (sub_710050e910 always-ancient check, seasonal solo tiered-rift guaranteed primal with ATTRIBUTE_TIERED_RIFT_PRIMAL_RECEIVED); the remaining diff is block layout only: the original puts the "LootRunTieredRiftFailed not set" path (looter / rift-level / attribute checks) out of line at the end of the function. Tried the flag in a local.
+// Advance the zero-based tier in unsigned arithmetic so the comparison is safe even without a looter.
 void LootRollForAncientLegendary(LootSpecifier & tSpecifier, const ACDID idACDLooter)
 {
     if (tSpecifier.tLooteeParams.bDisableAncientDrops)
@@ -7247,8 +7247,8 @@ void LootRollForAncientLegendary(LootSpecifier & tSpecifier, const ACDID idACDLo
         ScopedGlobalDefinitionLockR pdefGlobal;
         int32 nMinimumAchievedRiftLevelToRollPrimalAncients = pdefGlobal->ptServerData->nMinimumAchievedRiftLevelToRollPrimalAncients;
         if (!GameCommonGameFlagIsSet("LootRunTieredRiftFailed") &&
-            idACDLooter != ACDID_INVALID &&
-            tSpecifier.tLooteeParams.nTieredLootRunLevel + 1 >= nMinimumAchievedRiftLevelToRollPrimalAncients)
+            static_cast<int32>(tSpecifier.tLooteeParams.nTieredLootRunLevel + 1u) >= nMinimumAchievedRiftLevelToRollPrimalAncients &&
+            idACDLooter != ACDID_INVALID)
         {
             ActorCommonData * ptACDLooter = ACDTryToGet(idACDLooter);
             if (ptACDLooter && !ptACDLooter->AttributesGetInt(ATTRIBUTE_TIERED_RIFT_PRIMAL_RECEIVED))
