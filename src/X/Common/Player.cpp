@@ -1091,7 +1091,6 @@ void PlayersInitializeGameCommonData(
         tPlayer.idACDActiveChallengePortal = ACDID_INVALID;
         tPlayer.bChallengeAccepted = FALSE;
         tPlayer.idACDStashLastOperated = ACDID_INVALID;
-        tPlayer.idACDDarkAlchemyAltar = ACDID_INVALID;
         tPlayer.dwTickLastVerification = 0;
 
         tPlayer.tPlaceLastVerification = cgplaceNull;
@@ -1117,6 +1116,7 @@ void PlayersInitializeGameCommonData(
         tPlayer.ptNewEliteItemManager = new UIInventory::Console::NewItemIndicatorManager<ACDID>;
         tPlayer.ptNewRecipeManager = new UIInventory::Console::NewItemIndicatorManager<GBID>;
         tPlayer.ptNewCosmeticManager = new UIInventory::Console::NewItemIndicatorManager<GBID>;
+        tPlayer.idACDDarkAlchemyAltar = ACDID_INVALID;
     }
 
 }
