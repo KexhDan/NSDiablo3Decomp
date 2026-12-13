@@ -6579,7 +6579,7 @@ PickupResponse ACDInventoryCanPickup(const ActorCommonData & tACDPickee, const A
 
 
 
-// NON_MATCHING: The signed level cutoff uses cmp #11/b.ge where the target uses cmp #10/b.gt.
+// Gifts use the original level with a minimum of 11.
 void LootGenerateGift(
     const Player & tPlayer,
     ItemQualityLevel eIQL)
@@ -6600,11 +6600,12 @@ void LootGenerateGift(
     tLootee.InitializeFromACD(tACDPlayer, ACDID_INVALID);
     tLootee.snoTreasureClass = snoTreasureClass;
     tLootee.tLooteeParams.bSuppressGiftGeneration = TRUE;
-    // 11 is written as a literal: column 55 of the original condition suggests a longer spelling (a named constant) not found in src
-    if (tLootee.tLooteeParams.nLevel < 11)
-    {
+    // Keep the two assignments explicit for the signed cutoff.
+    const int32 nLevel = tLootee.tLooteeParams.nLevel;
+    if (nLevel < 11)
         tLootee.tLooteeParams.nLevel = 11;
-    }
+    else
+        tLootee.tLooteeParams.nLevel = nLevel;
 
     LootSpecifierArray arLootSpecifiersToSpawn;
 
