@@ -2751,11 +2751,12 @@ UIStyle * UI_GetStyleDataClone(LPCSTR szStyleSrc, SNO snoImpliedFile, const UISt
     else
     {
 #line 4774
-        ScopedUIDialogDefinitionLockR pdefUI(tSrcKey.snoUI);
+        const UIDialogDefinition * pdefUI = DefinitionLockR<UIDialogDefinition>(tSrcKey.snoUI);
         if (pdefUI->pmapStyles && pdefUI->pmapStyles->Lookup(tSrcKey.nKey, pStyle))
         {
             pStyle = pStyle->Clone();
         }
+        DefinitionUnlockR(pdefUI);
     }
 
 #line 4786
