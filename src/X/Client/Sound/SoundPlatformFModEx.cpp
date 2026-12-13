@@ -4608,10 +4608,6 @@ void SoundPlatform::StopOVTStream()
 
 
 
-
-
-
-// NON_MATCHING: The two wraparound arithmetic instructions at +0xc4 and +0xc8 add the new position before subtracting the last position.
 BOOL SoundPlatform::GetOVTStreamPos(float & flStreamPos)
 {
     PlayingSoundData & tOVTStream = sFModSoundGlobals.tOVTStreamSound;
@@ -4627,7 +4623,11 @@ BOOL SoundPlatform::GetOVTStreamPos(float & flStreamPos)
         uint32 nBufferSize = ptSoundOVT->dwFrequency * ptSoundOVT->dwChannels * sizeof(int16);
         if (nNewStreamPos >= nBufferSize)
             nNewStreamPos = nBufferSize - ptSoundOVT->dwChannels * sizeof(int16);
-        if (nNewStreamPos < ptSoundOVT->nLastBufferPosPCMBytes) ptSoundOVT->nLastPosPCMBytes += nBufferSize - ptSoundOVT->nLastBufferPosPCMBytes + nNewStreamPos; else ptSoundOVT->nLastPosPCMBytes += nNewStreamPos - ptSoundOVT->nLastBufferPosPCMBytes;
+        const uint32 nLastBufferPos = ptSoundOVT->nLastBufferPosPCMBytes;
+        if (nNewStreamPos < nLastBufferPos)
+            ptSoundOVT->nLastPosPCMBytes += nBufferSize - nLastBufferPos + nNewStreamPos;
+        else
+            ptSoundOVT->nLastPosPCMBytes += nNewStreamPos - nLastBufferPos;
         ptSoundOVT->nLastBufferPosPCMBytes = nNewStreamPos;
         flStreamPos = (float)ptSoundOVT->nLastPosPCMBytes / (float)nBufferSize;
         return TRUE;
