@@ -662,7 +662,7 @@ BOOL ActionKeyMatch(const int32 nActionIndex, const Key eKey, const BOOL bExactM
                 if (ptBinding->dwKeyModifierFlags1 == dwCurrentKeyModifiers) {
                     return TRUE;
                 }
-            } else if ((ptBinding->dwKeyModifierFlags1 & ~dwCurrentKeyModifiers) == 0) {
+            } else if ((dwCurrentKeyModifiers & ptBinding->dwKeyModifierFlags1) == ptBinding->dwKeyModifierFlags1) {
                 return TRUE;
             }
         }
@@ -671,7 +671,7 @@ BOOL ActionKeyMatch(const int32 nActionIndex, const Key eKey, const BOOL bExactM
                 if (ptBinding->dwKeyModifierFlags2 == dwCurrentKeyModifiers) {
                     return TRUE;
                 }
-            } else if ((ptBinding->dwKeyModifierFlags2 & ~dwCurrentKeyModifiers) == 0) {
+            } else if ((dwCurrentKeyModifiers & ptBinding->dwKeyModifierFlags2) == ptBinding->dwKeyModifierFlags2) {
                 return TRUE;
             }
         }
