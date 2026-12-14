@@ -1697,9 +1697,9 @@ BOOL CValidateActTransitionRequest(
 {
     Act eMaxAct = SPlayerGetMaxAct(tPlayer);
     Act eCurrAct = GameGetCurrentAct();
-    if (eCurrAct >= eMaxAct || tPlayer.tHeroStateData.eLastPlayedAct != eCurrAct)
+    const BOOL bInvalidAct = eCurrAct >= eMaxAct || tPlayer.tHeroStateData.eLastPlayedAct != eCurrAct;
+    if (bInvalidAct)
     {
-
 
 
 
