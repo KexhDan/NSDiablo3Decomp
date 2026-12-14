@@ -90,7 +90,7 @@ DataID ParticleSystemMarker::CreateForClientGame(const SWorldID idSWorld, const 
 
             // :117 - TDataArray<ParticleSystem, int>::Iterate (DataArraysTemplated.h:706, which
             // inlines the (uint16 &, ParticleSystem **) overload at :663).
-            for (ParticleSystem * ptBaseParticleSystem = tCGame.ptParticleSystems->Iterate(tIt); ptBaseParticleSystem != NULL; ptBaseParticleSystem = tCGame.ptParticleSystems->Iterate(tIt))
+            while (ParticleSystem * ptBaseParticleSystem = tCGame.ptParticleSystems->Iterate(tIt))
             {
                 // :121
                 if (ParticleSystemCanMergeMarker(ptBaseParticleSystem, ptParticleSystem))
