@@ -119,14 +119,13 @@ extern "C" void sub_71001921f0(int32 category)
         unk_17e5bf0[category].unk_15c = 6;
 }
 
-// NON_MATCHING: The index branches and stack/register allocation differ (284 versus 280 bytes).
 extern "C" BOOL sub_7100191c80(LeaderboardKeyAndPartition &key, int32 index, uint32 category,
                                 BOOL hardcore, BOOL solo, BOOL previous)
 {
     key.m_partition = OnlineService::GetSeasonNum() - (previous != FALSE);
     key.m_scope = !hardcore ? (solo ? (LeaderboardScope)9 : LP_SEASONAL_SOFTCORE) :
                               (solo ? (LeaderboardScope)8 : LP_SEASONAL_HARDCORE);
-    int32 id = LB_NONE;
+    int32 id;
     switch (index)
     {
     case 0: id = LB_RIFT_TEAM_2; break;
@@ -134,12 +133,14 @@ extern "C" BOOL sub_7100191c80(LeaderboardKeyAndPartition &key, int32 index, uin
     case 2: id = LB_RIFT_TEAM_4; break;
     case 3: case 4: case 5: case 6: case 7: case 8: case 9:
     {
+        const int32 categoryIndex = index;
         if (unk_17e5bf0.empty())
             sub_7100192390();
-        unk_191aa0 entry = unk_17e5bf0[index];
+        unk_191aa0 entry = unk_17e5bf0[categoryIndex];
         id = entry.unk_140[category];
         break;
     }
+    default: id = LB_NONE; break;
     }
     key.m_id = id;
     return id != LB_NONE;
