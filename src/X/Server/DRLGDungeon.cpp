@@ -2101,7 +2101,7 @@ BOOL DRLGDungeonGenerator::ShouldReplaceTileForBounty(
 }
 
 
-// NON_MATCHING: 2036 vs 2020 bytes, 10 hunks, register allocation only: the original keeps ty (ptTile->nYCoord) in w20 and nSceneSizeY in w0 until the iy loop starts; ours spills both where they are defined.
+
 int32 DRLGDungeonGenerator::GetEligibleListForTile(
     const WorldDefinition * pdefWorld,
     DRLGTile * ptTile,
@@ -2171,7 +2171,7 @@ int32 DRLGDungeonGenerator::GetEligibleListForTile(
             int32 nSceneSizeX = TagMapGetInt(tTileInfo.hTileTagMap, TAG_WORLD_TILE_SCENE_SIZE_X);
             int32 nSceneSizeY = TagMapGetInt(tTileInfo.hTileTagMap, TAG_WORLD_TILE_SCENE_SIZE_Y);
 
-            if ((eFilterType == DRLG_TILE_FILTER_PRE_PLACE_TILES || eFilterType == DRLG_TILE_FILTER_PLACE_NORMAL_TILES) && tTileInfo.nTileType == DRLG_TILE_CUSTOM)
+            if (tTileInfo.nTileType == DRLG_TILE_CUSTOM && (eFilterType == DRLG_TILE_FILTER_PRE_PLACE_TILES || eFilterType == DRLG_TILE_FILTER_PLACE_NORMAL_TILES))
             {
 
 
@@ -2221,7 +2221,7 @@ int32 DRLGDungeonGenerator::GetEligibleListForTile(
                     DRLGEdgeType eEdgeType = TagMapGetInt(tTileInfo.hTileTagMap, gEdgeTags[i]);
                     if (eEdgeType == nFilterParam)
                     {
-                        ptTile->nFilterFlags |= (1 << (i + ((eFilterType == DRLG_TILE_FILTER_ROAD_START) ? DRLG_PATH_START : DRLG_PATH_DESTINATION)));
+                        ptTile->nFilterFlags |= 1 << (eFilterType == DRLG_TILE_FILTER_ROAD_START ? i + DRLG_PATH_START : i + DRLG_PATH_DESTINATION);
                         break;
                     }
                 }
