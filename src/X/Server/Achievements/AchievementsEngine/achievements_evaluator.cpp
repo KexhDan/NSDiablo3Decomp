@@ -1229,13 +1229,13 @@ void AchievementsEvaluator::FlushAchievements()
         m_dirtyAchievements.clear();
     }
 }
-// NON_MATCHING: ours 972 vs 960 bytes; empty-map path duplicates the clear()/free tail and begin() scan block is laid out later
 void AchievementsEvaluator::FlushCriteria()
 {
-    const CriteriaMap & criteriaMap = m_staticData->GetCriteriaMap();
+    const auto * staticData = m_staticData;
     blz::vector<unsigned long> criteriaToRemove;
-
-    for (TrackedCriteriaMap::const_iterator iter = m_dirtyCriteria.begin(); iter != m_dirtyCriteria.end(); ++iter)
+    TrackedCriteriaMap::const_iterator iter = m_dirtyCriteria.begin();
+    const CriteriaMap & criteriaMap = staticData->GetCriteriaMap();
+    for (; iter != m_dirtyCriteria.end(); ++iter)
     {
         Criteria * trackedCriteria = iter->second;
         trackedCriteria->m_baseQuantity += trackedCriteria->m_deltaQuantity;
