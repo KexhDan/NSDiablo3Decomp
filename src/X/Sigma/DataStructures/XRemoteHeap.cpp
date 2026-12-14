@@ -1198,7 +1198,7 @@ inline XRemoteHeapNode* XRemoteHeap::GetHeapNode(void* pData, uint32 dwBucketInd
     size_t dwBase = (size_t)pData;
     XRemoteHeapNode* ptNode = m_ptNodeBuckets[dwBucketIndex];
     XRemoteHeapNode* ptPrev = NULL;
-    while (ptNode != NULL) {
+    for (; ptNode != NULL; ptNode = ptNode->ptNextNode) {
         size_t dwNodeBase = (size_t)ptNode->pData;
         if (dwBase >= dwNodeBase && dwBase < dwNodeBase + ptNode->dwSize) {
             uint32 dwPreviousBucket = dwBucketIndex - 1;
@@ -1210,10 +1210,9 @@ inline XRemoteHeapNode* XRemoteHeap::GetHeapNode(void* pData, uint32 dwBucketInd
             return ptNode;
         }
         ptPrev = ptNode;
-        ptNode = ptNode->ptNextNode;
     }
     ptPrevNode = NULL;
-    return NULL;
+    return ptNode;
 }
 
 
