@@ -996,7 +996,7 @@ BOOL CanTriggerEncounter(SNO snoEncounter)
     {
         if (pdefEncounter->bAlwaysWorkAsPortalInOpenWorldGames)
         {
-            return TRUE;
+            goto Allow;
         }
 
         SGameGlobals & tSGameGlobals = SGameGlobalsGet();
@@ -1006,7 +1006,7 @@ BOOL CanTriggerEncounter(SNO snoEncounter)
             SNO snoCompletedBossEncounter = tSGameGlobals.listCompletedBossEncounters.GetNext(pos);
             if (snoCompletedBossEncounter == snoEncounter)
             {
-                return TRUE;
+                goto Allow;
             }
         }
     }
@@ -1039,10 +1039,13 @@ BOOL CanTriggerEncounter(SNO snoEncounter)
         const GameSyncedData & tGameSyncedData = GameGetActiveGameCommonData().tGameSyncedData;
         if (!GameIsOpenWorld() || tGameSyncedData.dwOpenWorldTransitionTime == (uint32)-1)
         {
-            return TRUE;
+            goto Allow;
         }
     }
     return FALSE;
+
+Allow:
+    return TRUE;
 }
 BOOL BossWorldCreate(SNO snoWorld)
 {
