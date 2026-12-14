@@ -554,33 +554,26 @@ void UIConsoleListBox::SetFirstVisibleItemIndex(const int32 nIndex)
     SetFirstVisibleRow(nRow);
 }
 
-inline void UIConsoleListBox::SetFirstVisibleRow(const int32 nRow)
+static inline void sApplyFirstVisibleRow(UIConsoleListBox & tList, int32 & nFirstVisibleRow,
+                                      int32 nMaxVisibleItems, int32 nRow, bool bClampNegative)
 {
-    if (m_nFirstVisibleRow == nRow)
-    {
-        return;
-    }
-
-    {
-        int32 nMaxVisibleRows = GetRowForIndex(m_nMaxVisibleItems - 1);
-        int32 nNumRows = GetNumRows();
-
-        if (nRow + nMaxVisibleRows > nNumRows && nNumRows >= nMaxVisibleRows)
-        {
-            m_nFirstVisibleRow = nNumRows - nMaxVisibleRows;
-        }
-        else
-        {
-            m_nFirstVisibleRow = Math::Max(0, nRow);
-        }
-
-        RefreshVisibleItems();
-    }
+    const int32 nMaxVisibleRows = tList.GetRowForIndex(nMaxVisibleItems - 1);
+    const int32 nNumRows = tList.GetNumRows();
+    if (nRow + nMaxVisibleRows > nNumRows && nNumRows >= nMaxVisibleRows)
+        nFirstVisibleRow = nNumRows - nMaxVisibleRows;
+    else
+        nFirstVisibleRow = bClampNegative ? Math::Max(0, nRow) : nRow;
+    tList.RefreshVisibleItems();
 }
 
-// NON_MATCHING: 2 insns: the clamp to 0 tests the sign of the result plus one (`bic w20, w8, w8, asr #31`)
-// where the original tests nRow - nNumVisibleRows (`bic w20, w9, w8, asr #31`). Max(0, ...) operand order (col 46) and the
-// caller-side `!= m_nFirstVisibleRow` test at 761 (cols 9/32) fixed the swapped compare.
+inline void UIConsoleListBox::SetFirstVisibleRow(const int32 nRow)
+{
+    if (nRow == m_nFirstVisibleRow)
+        return;
+
+    sApplyFirstVisibleRow(*this, m_nFirstVisibleRow, m_nMaxVisibleItems, nRow, true);
+}
+
 #line 747
 void UIConsoleListBox::SetLastVisibleRow(
     const int32 nRow)
@@ -593,13 +586,13 @@ void UIConsoleListBox::SetLastVisibleRow(
         return;
     }
 
+    const int32 nOffset = nRow - nNumVisibleRows;
+    const int32 nNewFirstVisibleRow = nOffset >= 0 ? nOffset + 1 : 0;
+    if (nNewFirstVisibleRow == m_nFirstVisibleRow)
+        return;
 
-
-    int32 nNewFirstVisibleRow = Math::Max(0, nRow - nNumVisibleRows + 1);
-    if (nNewFirstVisibleRow != m_nFirstVisibleRow)
-    {
-        SetFirstVisibleRow(nNewFirstVisibleRow);
-    }
+    // The offset check already clamps this row to zero.
+    sApplyFirstVisibleRow(*this, m_nFirstVisibleRow, m_nMaxVisibleItems, nNewFirstVisibleRow, false);
 }
 #line 596
 
