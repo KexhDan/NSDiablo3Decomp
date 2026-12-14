@@ -71,7 +71,7 @@ void ActorSteer::Reset180Steering(const Vector2D & vNewAccel)
 
 
 // inferred: vVel (not vNewAccel) takes the += / Normalize at 114/121 (fadd vVel.y + vNewAccel.y; vNewAccel stays at its stack slot until the Slide* calls); 125 tests uTicksToMove first per the 125:31 || column
-// NON_MATCHING: 1528 vs 1568 bytes with SlideOBB (285-481) written (it was 1484 without a body): the call list and control flow are the original's; frame 0x1b0 vs 0x1c0, the original spills idACD ([sp+0x44]) and keeps uTicksToCheck in w28 where ours does the reverse, and keeps the vAccel pointer in x23 (ours x20); about 10 instructions fewer. Not retried further.
+
 SteerResult ActorSteer::ModifyAccelForSteering(
     Vector2D & vAccel,
     BOOL bUseCosAngLimit)
@@ -165,7 +165,7 @@ SteerResult ActorSteer::ModifyAccelForSteering(
         ActorCommonData *ptACDClosest = ACDTryToGet(tResult.idACDHit);
         if (bCollided && ptACDClosest && !ptACDClosest->IsInWorld())
         {
-            break;
+            bCollided = FALSE;
         }
 
         if (!bCollided)
