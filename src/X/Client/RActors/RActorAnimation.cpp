@@ -2232,7 +2232,7 @@ void sRActorAnimationChangeAnimTreeLocomotionSet(
 
 
 
-    SNO snoRunAnim = tACD.GetSpecificAnim(bForceWalk ? TAG_ACTOR_ANIMATION_WALK : TAG_ACTOR_ANIMATION_RUN);
+    SNO snoRunAnim = bForceWalk ? tACD.GetSpecificAnim(TAG_ACTOR_ANIMATION_WALK) : tACD.GetSpecificAnim(TAG_ACTOR_ANIMATION_RUN);
     if (bInTown && !bArchonForm)
         snoRunAnim = tACD.GetSpecificAnim(bForceWalk ? TAG_ACTOR_ANIMATION_TOWNWALK : TAG_ACTOR_ANIMATION_TOWNRUN);
 
