@@ -9359,10 +9359,11 @@ static void sSpellEffect_SummoningMachineSummon(PowerID idPower, void *)
     while (pos)
     {
         snoActorToSpawn = listSNOs.GetNext(pos);
-        if (uListCount++ <= uRandomValue)
+        if (uListCount <= uRandomValue)
         {
             break;
         }
+        ++uListCount;
     }
 
 
