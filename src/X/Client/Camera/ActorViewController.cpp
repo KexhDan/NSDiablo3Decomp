@@ -36,7 +36,7 @@ RWindow * ActorViewController::sGetRWindow() const {
     ExitProgram(ERROR_INTERNAL_FATAL);
 }
 
-inline int32 ActorViewController::sGetCameraIndex() const {
+int32 ActorViewController::sGetCameraIndex() const {
     return sGetRWindow()->GetCameraIndex();
 }
 
