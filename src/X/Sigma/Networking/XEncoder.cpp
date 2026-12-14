@@ -93,9 +93,9 @@ void XEncoder::Put(uint32 x, size_t bits) {
 
 inline void XEncoder::PutAligned8(uint32 x, size_t bits) {
     while (bits) {
-        bits -= 8;
         if (m_used >= m_size)
             DataOverflow();
+        bits -= 8;
         m_data[m_used >> 3] = (uint8)(x >> bits);
         m_used += 8;
     }
