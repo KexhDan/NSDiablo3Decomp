@@ -415,9 +415,8 @@ static void sDeleteBuff(SortedBuff & tBuff) {
 
 void Update() { sUpdateTimersInList(&sgptUIBuffGlobals->listSkillButtonBuffs); }
 
-static inline void sRemoveBuff(SNO snoPower, int32 nBuffIndex, XPooledSortedBuffList * plistBuffs, const Player * ptPlayer) {
-    POS pos = plistBuffs->GetHeadPosition();
-    while (pos) {
+static inline void sRemoveBuff(SNO snoPower, int32 nBuffIndex, XPooledSortedBuffList * plistBuffs, const Player * ptPlayer, POS pos) {
+    do {
         POS posOld = pos;
         SortedBuff & tBuff = plistBuffs->GetNext(pos);
         if (tBuff.snoPower == snoPower && tBuff.ptPlayer == ptPlayer && tBuff.nBuffIdx == nBuffIndex) {
@@ -425,7 +424,7 @@ static inline void sRemoveBuff(SNO snoPower, int32 nBuffIndex, XPooledSortedBuff
             plistBuffs->RemoveAt(posOld);
             break;
         }
-    }
+    } while (pos);
 }
 
 static SortedBuff * sGetBuffInList(XPooledSortedBuffList * plistBuffs, SNO snoPower, int32 nBuffIndex, const Player * ptPlayer, const BOOL fIgnoreIndex) {
@@ -614,16 +613,19 @@ static XPooledSortedBuffList * sGetListContainingBuff(SNO snoPower, int32 nBuffI
     return NULL;
 }
 
-// NON_MATCHING: Block layout differs around the default party-list search and inlined removal.
+// A successful lookup guarantees a non-empty party list until the removal scan.
 void RemoveBuff(SNO snoPower, int32 nBuffIndex, const Player * ptPlayer, XPooledSortedBuffList * plistBuffs) {
     UIHUD::Console::OnRemoveBuff(snoPower, nBuffIndex, ptPlayer);
     if (!plistBuffs) {
         XPooledSortedBuffList & listParty = sgptUIBuffGlobals->listPartyBuffs;
         if (sGetBuffInList(&listParty, snoPower, nBuffIndex, ptPlayer, FALSE))
-            sRemoveBuff(snoPower, nBuffIndex, &listParty, ptPlayer);
+            sRemoveBuff(snoPower, nBuffIndex, &listParty, ptPlayer, listParty.GetHeadPosition());
         plistBuffs = sGetListContainingBuff(snoPower, nBuffIndex, ptPlayer);
     }
-    if (plistBuffs) sRemoveBuff(snoPower, nBuffIndex, plistBuffs, ptPlayer);
+    if (plistBuffs) {
+        POS pos = plistBuffs->GetHeadPosition();
+        if (pos) sRemoveBuff(snoPower, nBuffIndex, plistBuffs, ptPlayer, pos);
+    }
 }
 
 void PlayerLeftGame(const Player * ptPlayer) {
