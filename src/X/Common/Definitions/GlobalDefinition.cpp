@@ -872,7 +872,7 @@ void GlobalDefinitionDisposeForApp()
 
 // Defaults are original scalar stores expressed through DWARF fields. The
 // six difficulty records share the original six unit scalars and three zero chances.
-// NON_MATCHING: 1448 vs 1460. pdef stores follow the original line order (623-726); the store merger still pairs 0x3d0/0x3d4, 0x2b0/0x2b4 (original: 0x3cc/0x3d0, none).
+
 #line 531
 void GlobalGroupDef::GetDefaultData(
     void * ptDefaultDef) const
@@ -1032,11 +1032,11 @@ void GlobalGroupDef::GetDefaultData(
     pdef->flAvengerSpawnChance = 0.1f;
     pdef->flAvengerCreationChance = 0.25f;
     pdef->flFriendGiftDropChance = 0.0f;
-    pdef->flMassacreStartingTimer = 5.0f;
     pdef->nApprenticeshipLevelGap = 3;
     pdef->flMinimumStatScale = 0.85f;
     pdef->flApprenticeshipXPBonus = 0.35f;
     pdef->nApprenticeshipLevelRequirement = 5;
+    pdef->flMassacreStartingTimer = 5.0f;
     pdef->flMassacreStreakTimerCoop = 1.5f;
     pdef->flMassacreStreakTimerRanged = 2.0f;
     pdef->flMassacreStreakTimerMelee = 2.5f;
