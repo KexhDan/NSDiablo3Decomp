@@ -16773,15 +16773,18 @@ SNO sDeathPortalChoosePortal(const PowerID idPower)
                 for (int32 i = 0; i < nPortalCount; i++)
                 {
                     SNO snoPortal = PowerContactTagGetSNO(idPower, arTags[i]);
-                    ScopedActorDefinitionLockR pdefActorPortal(snoPortal);
-                    arWeights[i] = TagMapGetFloat(pdefActorPortal->hTagMap, TAG_ACTOR_POWER_INSTEAD_OF_DEATH_CHANCE);
-                    flTotalWeight += arWeights[i];
+                    void * pActor = const_cast<void *>(gptGroupDefActor->LockR(snoPortal, FALSE));
+                    float flWeight = TagMapGetFloat(static_cast<const ActorDefinition *>(pActor)->hTagMap, TAG_ACTOR_POWER_INSTEAD_OF_DEATH_CHANCE);
+                    gptGroupDefActor->UnlockR(pActor);
+                    arWeights[i] = flWeight;
+                    flTotalWeight += flWeight;
                 }
                 float flRoll = RandFloat_Internal(SGameGlobalsGet().rng) * (flTotalWeight - EPSILON);
                 int32 nChosen = 0;
                 for (int32 i = 0; i < nPortalCount; i++)
                 {
-                    if (flRoll < arWeights[i])
+                    const bool bMatch = flRoll < arWeights[i];
+                    if (bMatch)
                     {
                         nChosen = i;
                         break;
