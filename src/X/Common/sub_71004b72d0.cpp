@@ -423,7 +423,6 @@ extern "C" GameError sub_71004b8530(const ActorCommonData & actor, uint32 node, 
 }
 
 // Probably: test the selected item against every manual sacrifice requirement.
-// NON_MATCHING: The item-kind tests and loop exit for a selected alternative have a different branch layout.
 extern "C" BOOL sub_71004b86e0(const ActorCommonData & actor, uint32 node, const ActorCommonData & item)
 {
     Unk1784d0 costs;
@@ -435,22 +434,34 @@ extern "C" BOOL sub_71004b86e0(const ActorCommonData & actor, uint32 node, const
         {
             if (match)
                 break;
-            if (alternative.unk_00 == 1 && item.GetGBHandle().gbid == alternative.unk_08)
+            if (alternative.unk_00 == 1)
             {
-                if (requirement.unk_2c != 2 || ItemIsAncientRank(item))
-                    match = &alternative;
+                if (item.GetGBHandle().gbid != alternative.unk_08)
+                    continue;
+                if (requirement.unk_2c == 2 && !ItemIsAncientRank(item))
+                    continue;
+                match = &alternative;
             }
             else if (alternative.unk_00 == 2)
             {
                 if (alternative.unk_10 == "augmented_item")
                 {
-                    if (item.AttributesGetInt(ATTRIBUTE_CUBE_ENCHANTED_GEM_RANK) > 0 &&
-                        static_cast<uint32>(GetWeaponClass(item.GetGBHandle().gbid, GBID_NONE)) < NUM_WEAPON_CLASSES)
+                    if (item.AttributesGetInt(ATTRIBUTE_CUBE_ENCHANTED_GEM_RANK) <= 0)
+                        continue;
+                    const WeaponClass eClass = GetWeaponClass(item.GetGBHandle().gbid, GBID_NONE);
+                    if (!(eClass < 0 || eClass >= NUM_WEAPON_CLASSES))
                         match = &alternative;
                 }
-                else if (alternative.unk_10 == "swarm_rift_gem_125plus" &&
-                         item.snoActor == unk_71010abbd8 && item.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) > 124)
-                    match = &alternative;
+                else if (alternative.unk_10 == "swarm_rift_gem_125plus")
+                {
+                    if (item.snoActor != unk_71010abbd8)
+                        continue;
+                    if (item.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) > 124)
+                    {
+                        match = &alternative;
+                        continue;
+                    }
+                }
             }
         }
         if (!match)
