@@ -4390,17 +4390,18 @@ void SwarmRiftClosingTriggered(float flSeconds)
 }
 
 // 2.7.7 command (0x710093f300, unnamed)
-// NON_MATCHING: 492/564 bytes; the original keeps the bounded string copy as a byte loop unrolled by 4,
-// ours becomes a memcpy call (same min(strlen, 254) bytes plus terminator).
 void WarningCountdownNotification(float flSeconds, LPCSTR szMessage)
 {
     WarningCountdownNotificationMessage tMessage;
     tMessage.unk_08 = GameGetServerTime() + Math::FloatToInt(flSeconds * 60.0f);
-    size_t nLength = strlen(szMessage);
-    size_t nIndex;
-    for (nIndex = 0; nIndex < sizeof(tMessage.unk_0c) - 1 && nIndex < nLength; ++nIndex)
-        tMessage.unk_0c[nIndex] = szMessage[nIndex];
-    tMessage.unk_0c[nIndex] = '\0';
+    const size_t nLength = strlen(szMessage);
+    const size_t nMax = sizeof(tMessage.unk_0c) - 1;
+    const size_t nCopy = nLength < nMax ? nLength : nMax;
+    const char * pSource = szMessage;
+    char * pDest = tMessage.unk_0c;
+    while (pSource != szMessage + nCopy)
+        *pDest++ = *pSource++;
+    tMessage.unk_0c[nCopy] = '\0';
     PlayerList listDestPlayers(PlayerListGetElementPool());
     PlayerListGetAllConnected(listDestPlayers, -1, FALSE);
     MessageSendToClient(listDestPlayers, SMSG_WARNING_COUNTDOWN_NOTIFY, &tMessage, sizeof(tMessage));
