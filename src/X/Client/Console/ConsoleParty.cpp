@@ -295,7 +295,9 @@ void Party::UpdateSession()
     uint32 uNumControllers = 0;
     for (int32 i = GetFirstPlayerIndex(); i != -1; i = GetNextPlayerIndex(i)) {
         PartyPlayer & tPlayer = m_tPlayers[i];
-        if (!tPlayer.IsReserved() && tPlayer.IsLocal() && !tPlayer.m_bIsLeaving)
+        if (tPlayer.IsReserved())
+            continue;
+        if (tPlayer.IsLocal() && !tPlayer.m_bIsLeaving)
             anControllerIndices[uNumControllers++] = tPlayer.m_nControllerIndex;
     }
     if (m_ptSessionManager != NULL) {
