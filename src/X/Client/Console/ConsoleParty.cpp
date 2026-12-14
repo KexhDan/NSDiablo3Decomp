@@ -5133,7 +5133,6 @@ void Party::UpdateVoiceChatSession(
 #line 5133
 
 namespace Console { namespace Online {
-// NON_MATCHING: same size, 4 instructions; original computes wasInAdHocMode (load of m_eOnlineState) before willBeInAdHocMode, ours the reverse; tried both != operand orders and eState vs m_ePendingOnlineState (col 52 at 618 favours the latter).
 #line 574
 void Party::SetOnlineState(
     PartyOnlineState eState)
@@ -5162,7 +5161,7 @@ void Party::SetOnlineState(
     bool wasInAdHocMode = GetOnlineState() == PARTY_ADHOC;
     bool willBeInAdHocMode = m_ePendingOnlineState == PARTY_ADHOC;
     if (wasInAdHocMode != willBeInAdHocMode) {
-        if (eState == PARTY_ADHOC)
+        if (willBeInAdHocMode)
             SwitchToNetworkMode(NET_ADHOC, TRUE);
         else
             SwitchToNetworkMode(NET_OFFLINE, TRUE);
