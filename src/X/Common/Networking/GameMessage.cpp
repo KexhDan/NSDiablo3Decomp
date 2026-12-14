@@ -1852,21 +1852,21 @@ void MessageSendToClient(const PlayerList & listDestinations, GameMessageType eT
 
 uint32 ComposeProtocolBufferMessage(const google::protobuf::MessageLite & tMessage, GameMessageType eType, uint8 * pMessageBuffer, uint32 uBufferSize);
 
-// NON_MATCHING: register allocation only (eType in w21 vs w20, remaining size in x21 vs x20, buffer pointer in x22)
+
 void MessageSendToClient(const PlayerList & listDestinations, GameMessageType eType, const google::protobuf::MessageLite & tMessage)
 {
     // 2.7.7: a message too big for one buffer is composed in a heap buffer and sent as SMSG_CHUNKED pieces.
     uint32 uTotalSize;
     {
-        const XTypeDescriptor * pTypeDescriptor = NULL;
+        const XTypeDescriptor * pTypeDescriptor;
         uint32 dwSize = 0;
         const char * pszLabel = NULL;
         GetGameMessageTypeAndSize(eType, pTypeDescriptor, dwSize, pszLabel);
-        uTotalSize = dwSize + tMessage.ByteSize();
+        uTotalSize = tMessage.ByteSize() + dwSize;
     }
 
     uint8 auBlobMessage[32768];
-    if (uTotalSize > sizeof(auBlobMessage))
+    if (uTotalSize > static_cast<uint32>(sizeof(auBlobMessage)))
     {
         blz::vector<uint8> vMessage;
         vMessage.resize(uTotalSize);
