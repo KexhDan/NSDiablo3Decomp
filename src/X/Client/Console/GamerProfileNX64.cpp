@@ -2076,11 +2076,6 @@ void LoadAccountTask::Process()
     if (bCorruptData)
     {
         tMount.Commit();
-        eSignInResult = SIGNIN_SUCCESS_CORRUPT_DATA;
-    }
-    else
-    {
-        eSignInResult = SIGNIN_SUCCESS;
     }
 
     if (tRuntime.m_uNumHeroes > 1)
@@ -2088,6 +2083,7 @@ void LoadAccountTask::Process()
         qsort(tRuntime.m_atHeroes, tRuntime.m_uNumHeroes, sizeof(HeroInfo), sSortHeroInfo);
     }
 
+    eSignInResult = bCorruptData ? SIGNIN_SUCCESS_CORRUPT_DATA : SIGNIN_SUCCESS;
     HandleResult(eSignInResult);
 }
 
