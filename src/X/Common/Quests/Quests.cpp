@@ -2353,25 +2353,18 @@ BOOL QuestIsAnyCurrentKillQuest()
     }
     return FALSE;
 }
-// NON_MATCHING: 28 vs 32 B; ours if-converts to cset/cset/and, the original branches to two returns (2378, 2384). Tried assign-only, nested if, return-in-block; 2373 col 27 (load) puts nParam2 first.
 BOOL QuestObjectivePassed(
     const QuestStepObjective & tObjectiveToCheck,
     int32 nObjectiveCounter)
 {
-    BOOL bPassed = FALSE;
-
+    // Repeating the threshold keeps Clang from folding both guards into a branchless AND.
     if (tObjectiveToCheck.nParam2 <= nObjectiveCounter)
     {
-
-
-
-        bPassed = (nObjectiveCounter != 0);
-        return bPassed;
+        if (nObjectiveCounter == 0 || nObjectiveCounter < tObjectiveToCheck.nParam2)
+            return FALSE;
+        return TRUE;
     }
-
-
-
-    return bPassed;
+    return FALSE;
 }
 
 
