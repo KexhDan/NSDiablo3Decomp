@@ -440,9 +440,11 @@ static AttachmentID sEffectGroupPickByFriendlyStatus(const EffectGroupDefinition
         eLocalTeam = ptACDLocalPlayer->GetTeam();
     }
 
-    int32 nIndex = TeamsAreFriendly(eTeam, eLocalTeam) ? 0 : 1;
-
-    return sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, nIndex);
+    if (TeamsAreFriendly(eTeam, eLocalTeam))
+    {
+        return sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, 0);
+    }
+    return sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, 1);
 }
 
 
@@ -1129,9 +1131,14 @@ static AttachmentID sEffectGroupPickByGameType(const EffectGroupDefinition * ptE
         return ATTACHMENTID_INVALID;
     }
 
-    int32 nEffectIndex = GameTypeIsPvP() ? 1 : 0;
-
-    sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, nEffectIndex);
+    if (GameTypeIsPvP())
+    {
+        sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, 1);
+    }
+    else
+    {
+        sEffectGroupCreate(ptEffectGroupDef, tEffectEvent, idOwner, idAttachParents, eParentType, 0);
+    }
     return ATTACHMENTID_INVALID;
 }
 
