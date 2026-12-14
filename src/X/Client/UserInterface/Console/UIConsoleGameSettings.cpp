@@ -2974,3 +2974,9 @@ void sLeaderboardGetScoresCallback(
     PopulateLeaderboard(LB_CHALLENGE_RIFT_FIRST);
 }
 } } }
+
+// Own the quest map operations used by the game settings screen.
+template int & OnlineService::QuestCompletionMap::operator[](const OnlineService::QuestId &);
+template void blz::chained_hash_table<
+    blz::unordered_map_traits<OnlineService::QuestId, int>, blz::hash<OnlineService::QuestId>,
+    blz::equal_to<OnlineService::QuestId>, OnlineService::QuestCompletionMap::allocator_type>::rehash(size_t);
