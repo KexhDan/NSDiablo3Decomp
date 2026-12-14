@@ -433,15 +433,15 @@ inline void* ChainedFixedBlockAllocator::Alloc_Tracked() {
     if (m_ucFlags & (1 << XALLOC_FLAG_SHRINKABLE)) {
         ptCur->pNext = NULL;
 
-        XFBANode* ptPrev = m_pHeadAlloc;
-        if (ptPrev == NULL) {
-            m_pHeadAlloc = ptCur;
-        } else {
-            while (ptPrev->pNext != NULL) {
-                ptPrev = ptPrev->pNext;
+        XFBANode** pptTail = &m_pHeadAlloc;
+        for (XFBANode* ptNode = m_pHeadAlloc; ptNode; ptNode = ptNode->pNext) {
+            if (ptNode->pNext == NULL) {
+                pptTail = &ptNode->pNext;
+                break;
             }
-            ptPrev->pNext = ptCur;
         }
+        *pptTail = ptCur;
+
     } else {
         ptCur->pNext = m_pHeadAlloc;
         m_pHeadAlloc = ptCur;
