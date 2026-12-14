@@ -2229,25 +2229,30 @@ CRefString GetHeroValidationErrorMessage(HeroValidationError eValidationError, B
 // 2.7.7: new function between GetHeroValidationErrorMessage and ValidateGameCanStart, called from
 // UIMainMenu::Console::OnStartOrContinue (0x710035ef18): TRUE if a party member's hero has player_flags2
 // bit 0 set and was created in the current season.
-// NON_MATCHING: loop registers swapped (x19/x21), player_flags2 loaded as a byte instead of a word, and the
-// empty-party branch goes to a separate return block.
 extern "C" BOOL sub_71001bfef0()
 {
     Online::PartyMember arPartyMembers[4];
     int32 nNumPartyMembers = Online::PartyGetMembers(arPartyMembers, 1, FALSE);
-    BOOL bResult = FALSE;
-    for (const Online::PartyMember * ptMember = arPartyMembers; ptMember != arPartyMembers + nNumPartyMembers; ++ptMember)
+    const Online::PartyMember * const ptEnd = arPartyMembers + nNumPartyMembers;
+    const Online::PartyMember * ptMember = arPartyMembers;
+    if (ptMember != ptEnd)
     {
-        if (ptMember->tHeroDigest &&
-            OnlineService::GetSeasonState() <= OnlineService::SEASON_STATE_ACTIVE && OnlineService::GetSeasonNum() != 0 &&
-            (OnlineService::GetSeasonState() <= OnlineService::SEASON_STATE_ACTIVE ? OnlineService::GetSeasonNum() : 0) == ptMember->tHeroDigest->season_created() &&
-            (ptMember->tHeroDigest->player_flags2() & 1) != 0)
+        do
         {
-            bResult = TRUE;
-            break;
-        }
+            if (!ptMember->tHeroDigest)
+                continue;
+            if (OnlineService::GetSeasonState() > OnlineService::SEASON_STATE_ACTIVE || !OnlineService::GetSeasonNum())
+                continue;
+
+            const uint32 nCurrentSeason = OnlineService::GetSeasonState() <= OnlineService::SEASON_STATE_ACTIVE ? OnlineService::GetSeasonNum() : 0;
+            const uint32 dwPlayerFlags2 = ptMember->tHeroDigest->player_flags2();
+            if (nCurrentSeason != ptMember->tHeroDigest->season_created())
+                continue;
+            if (dwPlayerFlags2 & 1)
+                return TRUE;
+        } while (++ptMember != ptEnd);
     }
-    return bResult;
+    return FALSE;
 }
 }  // namespace UIOnlineActions
 }  // namespace Console
