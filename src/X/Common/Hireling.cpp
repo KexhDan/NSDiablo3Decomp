@@ -7,6 +7,7 @@
 #include "../Sigma/TypeDescriptor/TypeDescriptor.h"
 #include "../Sigma/TypeDescriptor/TypeDescriptorField.h"
 #include "Hireling.h"
+#include "../../Contrib/Contrib/blz/include/blz/set.h"
 #include "ActorCommonData.h"
 #include "GlobalSNO.h"
 #include "Game.h"
@@ -54,7 +55,6 @@ static const TypeDescriptorField HirelingInfoUpdateMessage_Fields[13] = {
     TypeDescriptorField("", DT_INT, offsetof(HirelingInfoUpdateMessage, nPlayerIndex), NULL, 1), TypeDescriptorField(NULL, DT_NULL, sizeof(HirelingInfoUpdateMessage), NULL, 0),
 };
 ComplexTypeDescriptor TypeDescriptor_HirelingInfoUpdateMessage("HirelingInfoUpdateMessage", 0, HirelingInfoUpdateMessage_Fields, 13, NULL, 0x80, NULL, NULL, NULL, NULL); const XTypeDescriptor * DT_HIRELING_INFO_UPDATE_MESSAGE = &TypeDescriptor_HirelingInfoUpdateMessage;
-
 
 
 static const TypeDescriptorField HirelingSwapMessage_Fields[3] = {
@@ -573,18 +573,21 @@ HirelingTrainReason HirelingCanTrainSkillReason(const ActorCommonData & tACDHire
 }
 
 
+// The skill kit can have several powers at the same unlock level.
+// Collect the distinct unlock levels from the skill kit.
+void HirelingGetUnlockLevels(blz::set<uint32> & setLevels, const SkillKitDefinition * pdefSkillKit)
+{
+    setLevels.clear();
+    int32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
+    for (int32 i = 0; i < nCount; i++)
+    {
+        const ActiveSkillEntry & tEntry = pdefSkillKit->arActiveSkillEntries[i];
+        setLevels.insert(tEntry.nMasteryReq);
+    }
+}
 
-
-
-
-
-
-
-
-
-
-
-
+// Existing callers still approximate rows with a fixed interval. This
+// scalar helper is not the set-building routine above.
 int32 HirelingGetUnlockLevelBase(const SkillKitDefinition * pdefSkillKit)
 {
     int32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
