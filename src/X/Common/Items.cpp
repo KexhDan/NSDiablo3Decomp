@@ -11130,7 +11130,13 @@ private:
     FindUpgradeableJewelsCallbackData & operator=(FindUpgradeableJewelsCallbackData &);
 };
 extern "C" BOOL sub_71004f8950(GBID gbidItem);
-// NON_MATCHING: Clang reuses the item GBID address where the target repeats the multiply-add.
+
+// Pass the handle by value for the exclusion check. The upgrade test still reads the live item.
+static inline BOOL sExcludeJewelFromUpgrade(GBHandle hItem)
+{
+    return sub_71004f8950(hItem.gbid);
+}
+
 static void sFindUpgradeableJewelsCallback(ACDID idACDSquare, InventorySlotType eSlot, void * pUserData)
 {
     FindUpgradeableJewelsCallbackData * ptData = (FindUpgradeableJewelsCallbackData *)pUserData;
@@ -11138,19 +11144,13 @@ static void sFindUpgradeableJewelsCallback(ACDID idACDSquare, InventorySlotType 
     if (ptACDItem == NULL)
         return;
 
-    if (!ptACDItem->IsItem() || sub_71004f8950(ptACDItem->hGB.gbid) || !ItemIsUpgradeableJewel(*ptACDItem))
+    if (!ptACDItem->IsItem() || sExcludeJewelFromUpgrade(ptACDItem->hGB) || !ItemIsUpgradeableJewel(*ptACDItem))
         return;
     if (ptData->bExcludeUnidentified && ItemIsUnidentified(*ptACDItem))
         return;
 
     ptData->aridItems.push_back(idACDSquare);
 }
-
-
-
-
-
-
 
 
 
