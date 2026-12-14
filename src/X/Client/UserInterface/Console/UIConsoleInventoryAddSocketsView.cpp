@@ -122,37 +122,24 @@ void UIInventoryAddSocketsView::OnShow(const BOOL bShow)
 
 
 
+// The current concrete view still uses the storyboard and recipient check.
+// 2.7.7 dispatches this decision through slot 16 for each type of view.
+BOOL UIInventoryAddSocketsView::IsAddingSocketsComplete()
+{
+    const UIID idStoryboard = UIIDCreateFromParent(GetRootUIID(), ".AddSocket1");
+    UIStoryboard & tStoryboard = UI_GetStoryboardFromID(idStoryboard);
+    const BOOL bAnimIsFinished = tStoryboard.IsPlaying();
+    ActorCommonData * ptACDRecipient = ACDTryToGet(GetAddSocketsRecipient());
+    return bAnimIsFinished && ptACDRecipient == NULL;
+}
+
 void UIInventoryAddSocketsView::OnUpdate()
 {
-    if (m_eState == ADDING_SOCKETS_STATE)
+    if (m_eState == ADDING_SOCKETS_STATE && IsAddingSocketsComplete())
     {
-        const UIID idStoryboard = UIIDCreateFromParent(GetRootUIID(), ".AddSocket1");
-
-
-        UIStoryboard & tStoryboard = UI_GetStoryboardFromID(idStoryboard);
-        BOOL bAnimIsFinished = tStoryboard.IsPlaying(); ActorCommonData * ptACDRecipient = ACDTryToGet(GetAddSocketsRecipient());
-
-
-
-
-
-
-
-
-
-        BOOL bIsFinished = bAnimIsFinished && ptACDRecipient == NULL;
-
-        if (bIsFinished)
-        {
-
-
-            m_eState = FINISHED_STATE;
-
-            if (GetParentScreen() != NULL)
-            {
-                GetParentScreen()->RequestUpdate(1);
-            }
-        }
+        m_eState = FINISHED_STATE;
+        if (GetParentScreen() != NULL)
+            GetParentScreen()->RequestUpdate(1);
     }
 
     UpdateUI();
