@@ -42,7 +42,7 @@ static BOOL s_bWatermarkEnabled;  // DWARF variable DIE 0x7e39: type BOOL (typed
 
 extern const RGBAColor crgbaTextShadow;  // RGBAColor.cpp (no header declares it)
 
-// NON_MATCHING: 988 vs 980 bytes; 2.7.7 font ID is 645, but later Vector2D stores are separate instead of paired and colour-store scheduling differs.
+
 void BuildLockerDrawWatermark()
 {
     if (s_bWatermarkEnabled == TRUE)
@@ -62,23 +62,23 @@ void BuildLockerDrawWatermark()
         tColor.a = 80;
         Vector2D vecUIC = Vector2D((rectViewportUIC.right - vecSizeUIC.x) - 15.0f, (rectViewportUIC.bottom - vecSizeUIC.y) - 15.0f);
         FontStringDrawUIC(tProps, tFormattedText, vecUIC, tColor, &tDropShadowColor, 0.0f, TRUE, NULL, RENDERLAYER_INVALID, FALSE);
-        vecUIC = Vector2D(rectViewportUIC.left - 15.0f, rectViewportUIC.top + 15.0f);
         tColor.r = 255;
         tColor.g = 192;
+        vecUIC = Vector2D(rectViewportUIC.left - 15.0f, rectViewportUIC.top + 15.0f);
         FontStringDrawUIC(tProps, tFormattedText, vecUIC, tColor, &tDropShadowColor, 0.0f, TRUE, NULL, RENDERLAYER_INVALID, FALSE);
-        vecUIC = Vector2D(rectViewportUIC.left - 15.0f, (rectViewportUIC.bottom - vecSizeUIC.y) - 15.0f);
         tColor.g = 255;
         tColor.b = 192;
+        vecUIC = Vector2D(rectViewportUIC.left - 15.0f, (rectViewportUIC.bottom - vecSizeUIC.y) - 15.0f);
         FontStringDrawUIC(tProps, tFormattedText, vecUIC, tColor, &tDropShadowColor, 0.0f, TRUE, NULL, RENDERLAYER_INVALID, FALSE);
-        vecUIC = Vector2D((rectViewportUIC.right - vecSizeUIC.x) - 15.0f, rectViewportUIC.top + 15.0f);
         tColor.r = 192;
+        vecUIC = Vector2D((rectViewportUIC.right - vecSizeUIC.x) - 15.0f, rectViewportUIC.top + 15.0f);
         FontStringDrawUIC(tProps, tFormattedText, vecUIC, tColor, &tDropShadowColor, 0.0f, TRUE, NULL, RENDERLAYER_INVALID, FALSE);
-        vecUIC = Vector2D((rectViewportUIC.right + rectViewportUIC.left) * 0.5f - vecSizeUIC.x * 0.5f, (rectViewportUIC.bottom + rectViewportUIC.top) * 0.5f - vecSizeUIC.y * 0.5f);
         tColor.r = 255;
         tColor.g = 255;
         tColor.b = 255;
         tColor.a = 48;
         tDropShadowColor.a = 24;
+        vecUIC = Vector2D((rectViewportUIC.right + rectViewportUIC.left) * 0.5f - vecSizeUIC.x * 0.5f, (rectViewportUIC.bottom + rectViewportUIC.top) * 0.5f - vecSizeUIC.y * 0.5f);
         FontStringDrawUIC(tProps, tFormattedText, vecUIC, tColor, &tDropShadowColor, 0.0f, TRUE, NULL, RENDERLAYER_INVALID, FALSE);
         sMsg = "This build has a unique fingerprint - do not distribute.";
         tFormattedText = FormattedText(sMsg, 5);
