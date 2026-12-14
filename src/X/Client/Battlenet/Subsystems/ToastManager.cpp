@@ -6,8 +6,8 @@
 #include "X/Client/UserInterface/Controls/UIWindowControl.h"
 #include "X/Common/Shell/CmdLine.h"
 
-
-
+// Use the UIID filter map destructor instantiated in UIConsoleMystic.cpp.
+extern template XGrowableMap_Sub<UIID, const UIID &, int, int>::~XGrowableMap_Sub();
 
 
 
