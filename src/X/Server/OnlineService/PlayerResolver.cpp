@@ -17,13 +17,13 @@ OnlineService::ErrorCode ComposeContentLicenses(const OnlineServiceServer::Licen
 inline const blz::string & OnlineService::BaseResolver::GetLogHeaderStdString() const { return m_logHeader; }
 
 
-
-
-
-
-
-
-
+// The pending-join setter is instantiated in SGame.cpp, not in the resolver.
+using PendingJoinPlayer = OnlineService::PlayerResolveData;
+using PendingJoinAssoc = XMapAssoc<unsigned long, PendingJoinPlayer>;
+using PendingJoinMapBase = XBaseMap<unsigned long, const unsigned long &, PendingJoinPlayer,
+    const PendingJoinPlayer &, XChainedFixedBlockAllocator<PendingJoinAssoc>,
+    XGrowableArray<PendingJoinAssoc *, PendingJoinAssoc *>, 0>;
+extern template void PendingJoinMapBase::SetAt_Tracked(const unsigned long &, const PendingJoinPlayer &);
 
 // PlayerResolveData(): initialiser-list lines 46-68 come from the line table; members without a row
 // (tMails, the license arrays, tChallengeRiftPersonalBests, uLastChallengeRewardEarned) are left implicit.

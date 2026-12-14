@@ -422,13 +422,13 @@ void PlayerSendHeroStateCurrencyToClient(Player & tPlayer, BOOL bOnlySendDirtyCu
 
 
 
-
-
-
-
-
-
-
+// Emit the pending-join setter beside the other map methods that own this instantiation.
+using PendingJoinPlayer = OnlineService::PlayerResolveData;
+using PendingJoinAssoc = XMapAssoc<unsigned long, PendingJoinPlayer>;
+using PendingJoinMapBase = XBaseMap<unsigned long, const unsigned long &, PendingJoinPlayer,
+    const PendingJoinPlayer &, XChainedFixedBlockAllocator<PendingJoinAssoc>,
+    XGrowableArray<PendingJoinAssoc *, PendingJoinAssoc *>, 0>;
+template void PendingJoinMapBase::SetAt_Tracked(const unsigned long &, const PendingJoinPlayer &);
 
 BOOL PendingJoinMap::SetPlayerConnected(
     OnlineService::HeroId uHeroId,
