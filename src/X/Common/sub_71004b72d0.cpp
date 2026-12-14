@@ -395,18 +395,20 @@ extern "C" int32 sub_71004b8400(const ActorCommonData & tACD)
 extern "C" BOOL sub_71004b86e0(const ActorCommonData &, uint32, const ActorCommonData &);
 
 // Probably: validate the sacrifice and report whether an inventory item must be selected.
-// NON_MATCHING: The cost vectors occupy different stack slots and clang schedules the two capacity checks differently.
 extern "C" GameError sub_71004b8530(const ActorCommonData & actor, uint32 node, const ActorCommonData * item)
 {
     Unk1784d0 costs;
     if (!sub_71004b7340(actor, sub_71004b83e0(node), costs))
         return GAMEERROR_INSUFFICIENT_FUNDS;
-    for (const auto & requirement : costs.unk_00)
-        if (requirement.unk_20 < requirement.unk_18)
-            return GAMEERROR_INSUFFICIENT_FUNDS;
-    for (const auto & requirement : costs.unk_18)
-        if (requirement.unk_20 < requirement.unk_18)
-            return GAMEERROR_INSUFFICIENT_FUNDS;
+    const auto hasEnough = [](const blz::vector<Unk4b97c0> & requirements) -> bool
+    {
+        for (const auto & requirement : requirements)
+            if (requirement.unk_20 < requirement.unk_18)
+                return false;
+        return true;
+    };
+    if (!hasEnough(costs.unk_00) || !hasEnough(costs.unk_18))
+        return GAMEERROR_INSUFFICIENT_FUNDS;
     if (!item)
         return costs.unk_18.empty() ? GAMEERROR_NONE : GAMEERROR_UNK_52;
     if (costs.unk_18.empty() || !item->IsItem() || ItemIsUnidentified(*item))
