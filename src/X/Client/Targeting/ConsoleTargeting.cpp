@@ -504,7 +504,7 @@ const ActorCommonData * GetGizmoTargetFromList(
             if (tTargetType.bOperableGizmo)
                 continue;
         }
-        else if (tTargetType.bOperableGizmo == (ptACD->IsNecroCorpse() != FALSE))
+        else if ((ptACD->IsNecroCorpse() != FALSE) == tTargetType.bOperableGizmo)
             continue;
 
         if ((ptACD->IsOperatableGizmo(tACDPlayer.id, FALSE) && !GizmoIsWreckable(eType) && !ptACD->IsNecroCorpse()) || (ptACD->IsOperatableNPC(ptPlayer, TRUE) && tTargetType.bNearby))
