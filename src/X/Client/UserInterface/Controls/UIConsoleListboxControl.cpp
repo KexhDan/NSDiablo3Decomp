@@ -682,7 +682,6 @@ void UIConsoleListBox::RefreshItem(const int32 nIndex)
 void UIConsoleListBox::RefreshVisibleItems()
 {
     BOOL bDoesListNeedToBeRecreated = FALSE;
-    int32 FirstItemToBeRemade = -1;
     UIControlSourceKey tItemTemplate;
 
     if (m_dwFlags & (1 << UIWINDOW_RESIZE_TO_ENCLOSE_CHILDREN_BIT))
@@ -705,14 +704,16 @@ void UIConsoleListBox::RefreshVisibleItems()
         m_nFirstVisibleRow = -1;
     }
 
-    for (int32 i = GetFirstVisibleItemIndex(); i <= GetLastVisibleItemIndex() && !bDoesListNeedToBeRecreated; i++)
+    int32 FirstItemToBeRemade = GetFirstVisibleItemIndex();
+    for (int32 i = FirstItemToBeRemade; i <= GetLastVisibleItemIndex(); i++)
     {
         const RecyclableItem * pItemInPool = m_tItemPool.GetItemInfoByUIID(GetItemUIID(i));
         tItemTemplate = m_ptDataSource->GetSourceKeyForItem(i);
-        if (pItemInPool->nKey != tItemTemplate.nKey)
+        if (tItemTemplate.nKey != pItemInPool->nKey)
         {
             bDoesListNeedToBeRecreated = TRUE;
             FirstItemToBeRemade = i;
+            break;
         }
     }
 
