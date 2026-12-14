@@ -3640,8 +3640,8 @@ Address,File,Compiler
 0x000000710016db80,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
 0x000000710016dde0,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
 0x000000710016de60,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
-0x000000710016de70,,
-0x000000710016e060,,
+0x000000710016de70,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
+0x000000710016e060,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
 0x000000710016e2c0,,
 0x000000710016e340,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
 0x000000710016e350,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
@@ -4026,9 +4026,9 @@ Address,File,Compiler
 0x0000007100192330,,
 0x0000007100192390,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
 0x0000007100196480,,
-0x0000007100196540,,
-0x0000007100196730,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
-0x0000007100196990,,
+0x0000007100196540,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
+0x0000007100196730,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
+0x0000007100196990,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
 0x0000007100196ce0,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
 0x0000007100196d50,X/Client/UserInterface/Console/UIConsoleLeaderboardInspect.cpp,7.1.0
 0x0000007100196d90,X/Client/UserInterface/Console/UIConsoleLeaderboardInspect.cpp,7.1.0
