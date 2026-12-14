@@ -1790,6 +1790,9 @@ void sCleanupExpiredSeasonalRolloverAndChallengeItems(D3::Account::SavedDefiniti
 
     for (D3::Account::AccountPartition & tPartition : *tAccountDefinition.mutable_partitions())
     {
+        if (tPartition.console_partition_data().seasonal_rollover_item_size() == 0)
+            continue;
+
         bool bAnItemHasExpired = false;
         for (const D3::Account::ConsolePartitionData_SeasonalRolloverItem & tItem : tPartition.console_partition_data().seasonal_rollover_item())
         {
