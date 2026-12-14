@@ -536,7 +536,6 @@ extern "C" void sub_71004b8c30(uint32 index, blz::vector<uint32> & result)
 
 // Probably: dark alchemy node 1 active on tACD or on any player local to it (BrainComponents.cpp: TRUE keeps rest XP
 // on death).
-// NON_MATCHING: The local-player scan and buff lookup use a different spill and branch layout.
 extern "C" BOOL sub_71004b8d40(const ActorCommonData & tACD)
 {
     if (PowerAPI_BuffFindOnACD(unk_7101901218[1], -1, tACD, ACDID_INVALID, FALSE) != BUFFID_INVALID)
@@ -554,6 +553,8 @@ extern "C" BOOL sub_71004b8d40(const ActorCommonData & tACD)
     while (pos)
     {
         Player * ptLocalPlayer = listPlayers.GetNext(pos);
+        if (ptLocalPlayer == NULL)
+            break;
         const ActorCommonData * ptACD = ACDTryToGet(ptLocalPlayer->idPlayerACD);
         if (ptACD == NULL)
             continue;
