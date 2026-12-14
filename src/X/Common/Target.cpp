@@ -40,22 +40,14 @@ BOOL Target::IsNone() const {
 
 
 
-// NON_MATCHING: 116 vs 120 bytes. The original sets w0 = 1 before the first null test and gives
-// the IsInWorld/GetPlace failures their own `mov w0, #1`; ours sends every failure to one block.
 BOOL Target::IsInvalidForSource(const ActorCommonData * ptACDSource) const
-
 {
-    if (ptACDSource == NULL || eType == TT_NONE)
+    const BOOL bInvalid = (eType == TT_NONE) || ptACDSource == NULL;
+    if (bInvalid)
     {
         return TRUE;
     }
 
-
-
-
-
-
-    // row 59 has columns 9/10 (deeper indentation in the original; what encloses it is unknown)
     if (!IsInWorld())
     {
         return TRUE;
