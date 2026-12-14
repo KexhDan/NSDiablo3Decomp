@@ -27358,7 +27358,7 @@ Address,Quality,Size,Name
 0x000000710093ee50,O,000392,_Z26SetDungeonClosingTriggeredf
 0x000000710093efe0,O,000392,_Z26GreedRealmClosingTriggeredf
 0x000000710093f170,O,000392,_Z25SwarmRiftClosingTriggeredf
-0x000000710093f300,M,000564,_Z28WarningCountdownNotificationfPKc
+0x000000710093f300,O,000564,_Z28WarningCountdownNotificationfPKc
 0x000000710093f540,O,000528,_Z24UberBossClosingTriggeredjf
 0x000000710093f750,O,000004,_Z18DungeonFinderResetv
 0x000000710093f760,O,000004,_Z27DungeonFinderGetTieredLevelv
