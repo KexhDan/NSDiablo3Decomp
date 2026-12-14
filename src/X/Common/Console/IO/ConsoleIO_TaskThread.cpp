@@ -560,15 +560,15 @@ void IOAccessTaskThread::ThreadProc()
     uint32 dwWaitForTask = 0;
     while (TRUE)
     {
-        BOOL fShouldReadAhead = FALSE;
-        int32 nNextCompSector = -1;
-        uint32 dwDecompAheadPriotity = 0;
-        CPKArchiveReader * ptLastDecompArchive = NULL;
-
         WaitForTask(dwWaitForTask);
 
         if (m_fDone)
             break;
+
+        BOOL fShouldReadAhead = FALSE;
+        int32 nNextCompSector = -1;
+        uint32 dwDecompAheadPriotity = 0;
+        CPKArchiveReader * ptLastDecompArchive = NULL;
 
         while (m_ptFirstTask != NULL)
         {
