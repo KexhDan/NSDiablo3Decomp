@@ -2451,3 +2451,15 @@ void ServerSendOutgoingMessages()
 
 
 }
+
+// Keep the pending-player snapshot and its association copy out of line,
+// as in the matching instantiations emitted by SGame.cpp.
+using PendingPlayerAssoc = XMapAssoc<unsigned long, OnlineService::PlayerResolveData>;
+using PendingPlayerMap = XGrowableMapTS<unsigned long, OnlineService::PlayerResolveData>;
+
+template void XBaseMap<
+    unsigned long, const unsigned long &, OnlineService::PlayerResolveData,
+    const OnlineService::PlayerResolveData &, XChainedFixedBlockAllocator<PendingPlayerAssoc>,
+    XGrowableArray<PendingPlayerAssoc *, PendingPlayerAssoc *>, 0>::GetNextAssoc(
+        POS &, unsigned long &, OnlineService::PlayerResolveData &) const;
+template void PendingPlayerMap::Copy(PendingPlayerMap::MapContentsArray &);
