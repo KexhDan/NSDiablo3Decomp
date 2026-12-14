@@ -613,14 +613,6 @@ BOOL MatchmakerInternal::IsSearching()
     return eStatus != Task::TASK_DONE && eStatus != Task::TASK_FAILED;
 }
 
-// NON_MATCHING: 4 instructions; the loop latch tests i before uFound.
-
-
-
-
-
-
-// NON_MATCHING: loop latch order: the original tests uFound < uMaxResults (line 649) before i++ / i < uNumResults (650); ours tests i first. Swapping the two conditions changes nothing.
 uint32 MatchmakerInternal::GetSearchResults(
     MatchmakerResults * ptResults,
     uint32 uMaxResults)
@@ -645,34 +637,35 @@ uint32 MatchmakerInternal::GetSearchResults(
 
     bdCommonAddrRef me = bdSingleton<bdNetImpl>::getInstance()->getLocalCommonAddr();
 
-    for (uint32 i = 0;
-         uFound < uMaxResults && i < uNumResults;
-         i++)
+    if (uMaxResults > 0)
     {
-        MatchMakingInfo & tSearchResult = ptSearchTask->m_tResults[i];
-        MatchmakerResults & tResult = ptResults[uFound];
-
-
-        if ((bRegionStrictMatching && (tSearchResult.m_memberRegion != ptSearchTask->m_tMatchParams.eRegion)) ||
-            (bLanguageStrictMatching && (tSearchResult.m_memberLanguage != ptSearchTask->m_tMatchParams.nLanguage)))
+        for (uint32 i = 0; i < uNumResults; ++i)
         {
-            continue;
+            MatchMakingInfo & tSearchResult = ptSearchTask->m_tResults[i];
+            MatchmakerResults & tResult = ptResults[uFound];
+
+            if (!((bRegionStrictMatching && (tSearchResult.m_memberRegion != ptSearchTask->m_tMatchParams.eRegion)) ||
+                  (bLanguageStrictMatching && (tSearchResult.m_memberLanguage != ptSearchTask->m_tMatchParams.nLanguage))))
+            {
+                bdCommonAddrRef ptAddr = tSearchResult.getHostAddrAsCommonAddr(me);
+
+                tResult.ptAddress = ptAddr;
+                tResult.tSecID = tSearchResult.m_memberSecurityID;
+                tResult.tSecKey = tSearchResult.m_memberSecurityKey;
+                tResult.tParams.eGameType = tSearchResult.m_memberMode == QUERY_QM_CHALLENGE_RIFT ? GT_CHALLENGE_RIFTS : GT_DIABLO3;
+                tResult.tParams.bHardcore = tSearchResult.m_memberMode == QUERY_QM_HARDCORE || tSearchResult.m_memberMode == QUERY_QM_SEASONAL_HARDCORE;
+                tResult.tParams.bSeasonal = tSearchResult.m_memberMode == QUERY_QM_SEASONAL || tSearchResult.m_memberMode == QUERY_QM_SEASONAL_HARDCORE;
+                tResult.tParams.nLevel = tSearchResult.m_memberLevel;
+                tResult.tParams.eAct = (Act)tSearchResult.m_memberAct;
+                tResult.tParams.snoQuest = tSearchResult.m_memberQuest;
+                tResult.tParams.uNumPlayers = tSearchResult.m_numPlayers;
+
+                uFound++;
+            }
+
+            if (uFound >= uMaxResults)
+                break;
         }
-
-        bdCommonAddrRef ptAddr = tSearchResult.getHostAddrAsCommonAddr(me);
-
-        tResult.ptAddress = ptAddr;
-        tResult.tSecID = tSearchResult.m_memberSecurityID;
-        tResult.tSecKey = tSearchResult.m_memberSecurityKey;
-        tResult.tParams.eGameType = tSearchResult.m_memberMode == QUERY_QM_CHALLENGE_RIFT ? GT_CHALLENGE_RIFTS : GT_DIABLO3;
-        tResult.tParams.bHardcore = tSearchResult.m_memberMode == QUERY_QM_HARDCORE || tSearchResult.m_memberMode == QUERY_QM_SEASONAL_HARDCORE;
-        tResult.tParams.bSeasonal = tSearchResult.m_memberMode == QUERY_QM_SEASONAL || tSearchResult.m_memberMode == QUERY_QM_SEASONAL_HARDCORE;
-        tResult.tParams.nLevel = tSearchResult.m_memberLevel;
-        tResult.tParams.eAct = (Act)tSearchResult.m_memberAct;
-        tResult.tParams.snoQuest = tSearchResult.m_memberQuest;
-        tResult.tParams.uNumPlayers = tSearchResult.m_numPlayers;
-
-        uFound++;
     }
 
     m_ptSearchTask = NULL;
