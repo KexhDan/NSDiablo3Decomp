@@ -3331,7 +3331,7 @@ DRLGTile * DRLGDungeonGenerator::AllocTile(
         if (ptTile)
         {
 
-            DRLGExitDirection nOppositeDir = nDir ^ 1;
+            DRLGExitDirection nOppositeDir = sOppositeDirection(nDir);
 
 
             ptChildTile->arNeighbors[nDir] = ptTile;
