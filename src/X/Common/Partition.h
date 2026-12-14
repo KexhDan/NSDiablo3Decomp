@@ -45,15 +45,16 @@ inline bool IsPartitionNormal(D3AccountPartition p)
 }
 
 // line 29. Body not in the DWARF; reconstructed from its inlined copy in ConsolePlayerResolver.cpp
-// LoadFromParty (original computes (p | 2) == 3).
+// LoadFromParty (2.6.2 computes (p | 2) == 3; 2.7.7 adds p == 5, the solo seasonal hardcore partition).
 inline bool IsPartitionHardcore(D3AccountPartition p)
 {
-    return p == ACCOUNT_PARTITION_HARDCORE || p == ACCOUNT_PARTITION_SEASON_HARDCORE;
+    return p == ACCOUNT_PARTITION_HARDCORE || p == ACCOUNT_PARTITION_SEASON_HARDCORE || p == ACCOUNT_PARTITION_UNK_5;
 }
 
 // line 59. Body not in the DWARF; reconstructed from its inlined copy in ConsolePlayerResolver.cpp
-// LoadFromParty (original computes (p | 1) == 3).
+// LoadFromParty (2.6.2 computes (p | 1) == 3; 2.7.7 computes (unsigned)(p - 2) < 4, taking in the
+// solo seasonal partitions 4 and 5).
 inline bool IsPartitionSeasonal(D3AccountPartition p)
 {
-    return p == ACCOUNT_PARTITION_SEASON_NORMAL || p == ACCOUNT_PARTITION_SEASON_HARDCORE;
+    return p >= ACCOUNT_PARTITION_SEASON_NORMAL && p <= ACCOUNT_PARTITION_UNK_5;
 }

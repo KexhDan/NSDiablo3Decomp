@@ -2290,7 +2290,7 @@ void CHero::Synchronize(
 
     D3::Account::SavedDefinition& tAccountDefinition = Console::GamerProfile::GetAccount(ptPlayer->nControllerIndex);
     D3::Account::Digest& tAccountDigest = *tAccountDefinition.mutable_digest();
-    D3::Account::AccountPartition& tPartition = sGetAccountPartitionForHero(tAccountDefinition, bIsHardcore, bIsSeasonal);
+    D3::Account::AccountPartition& tPartition = sGetAccountPartitionForHero(tAccountDefinition, bIsHardcore, bIsSeasonal, sub_71004c8e20());
 
     D3::Hero::SavedDefinition& tHeroDefinition = Console::GamerProfile::GetHero(ptPlayer->nControllerIndex);
     D3::Hero::Digest& tHeroDigest = *tHeroDefinition.mutable_digest();
