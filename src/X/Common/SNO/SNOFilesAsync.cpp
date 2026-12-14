@@ -372,8 +372,8 @@ static void sInsertBestPriorityLocation(const PriorityBoundaryInfo & info) {
     }
 
     fSameArchiveFound = FALSE;
-    if (!s_globals->m_fSortedRequestDisabled) {
-        pos = tList.GetHeadPosition();
+    pos = tList.GetHeadPosition();
+    if (!s_globals->m_fSortedRequestDisabled && pos) {
         while (pos) {
             POS checkPos = pos;
             PriorityBoundaryInfo & checkInfo = tList.GetNext(pos);
