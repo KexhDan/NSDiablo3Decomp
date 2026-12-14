@@ -726,7 +726,6 @@ public:
         // (733)
         m_ptRemoteTask = m_ptLobbyService->GetRichPresence()->unsubscribeFromUsers(artAccounts, m_uNumUsers);
     }
-    // NON_MATCHING: OnComplete: x19/x20 swapped (manager vs &m_tMutex) after inlining OnUnsubscribedFromFriends
     //@ 738
     virtual void OnComplete()
     {
@@ -3947,23 +3946,17 @@ void PresenceManagerInternal::OnUnsubscribedFromFriends(
 {
     Blizzard::Lock::ScopedMutex tLock(m_tMutex);
 
+    for (bdUInt i = 0; i < uNumUsers; ++i)
+    {
+        PresenceFriend * ptFriend = m_tFriends.FindFriend(ptidUsers[i]);
+        if (ptFriend)
+        {
+            ptFriend->m_bSubscribedTo = FALSE;
+        }
+    }
+
     if (uNumUsers > 0)
     {
-        for (bdUInt i = 0; i < uNumUsers; ++i)
-        {
-            PresenceFriend * ptFriend = m_tFriends.FindFriend(ptidUsers[i]);
-
-            if (ptFriend)
-            {
-
-                ptFriend->m_bSubscribedTo = FALSE;
-            }
-        }
-
-
-
-
-
         SubscribeToOnlineFriends();
     }
 }
