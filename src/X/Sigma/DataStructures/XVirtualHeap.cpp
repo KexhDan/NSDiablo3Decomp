@@ -1981,10 +1981,10 @@ XVirtualNodeHeader* XVirtualHeap::PlatformVirtualAlloc(XVirtualNodeType eType, s
 
 
 void XVirtualHeap::PlatformVirtualFree(XVirtualNodeHeader* ptHeader) {
-    size_t size = ptHeader->dwSize;
-    BOOL fKeepLastPage = FALSE;
     uintptr_t address = ptHeader->dwData;
+    size_t size = ptHeader->dwSize;
     size_t dwAllocSize = AlignUp(size, XVIRTUAL_PAGE_SIZE);
+    BOOL fKeepLastPage = FALSE;
     XVirtualNodeHeader* ptUnsizedPoolHeader = NULL;
 
     if (ptHeader->eType == XVIRTUAL_NODE_TYPE_HEADER && dwAllocSize - size >= 16) {
@@ -2092,7 +2092,7 @@ void XVirtualHeap::PlatformVirtualFree(XVirtualNodeHeader* ptHeader) {
         ptPool->dwBlockedCount = 0;
         dwPaddedSize = AlignUp(ptPool->dwSize, XVIRTUAL_PAGE_SIZE);
         dwItemSize = 16 << ptPool->dwPoolIndex;
-        dwBlockedItemCount = (uint16)(AlignUp(ptPool->dwSize + XVIRTUAL_PAGE_SIZE - dwPaddedSize, dwItemSize) / dwItemSize);
+        dwBlockedItemCount = (uint16)(AlignUp(XVIRTUAL_PAGE_SIZE - (dwPaddedSize - ptPool->dwSize), dwItemSize) / dwItemSize);
 
         m_dwHeapUsedSize += dwBlockedItemCount * dwItemSize;
 
