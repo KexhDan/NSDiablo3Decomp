@@ -1435,12 +1435,12 @@ Player * ACDGetControllingPlayer(const ACDID idACD)
     }
 
     ACDID idACDController = ACDGetControllingActor(idACD);
-    if (!ACDIsPlayer(idACDController))
+    if (ACDIsPlayer(idACDController))
     {
-        idACDController = idACD;
+        return PlayerGetByACD(idACDController);
     }
 
-    return PlayerGetByACD(idACDController);
+    return PlayerGetByACD(idACD);
 }
 
 
