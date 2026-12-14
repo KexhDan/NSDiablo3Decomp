@@ -13639,7 +13639,7 @@ void ACDInventoryUpdateOnUpscalingChanged(ActorCommonData & tACDOwner)
 
 extern "C" BOOL sub_71004f8950(GBID gbidItem);  // Items.cpp
 
-extern "C" BOOL sub_710048bed0(ACDID idItem)
+static inline BOOL sHasFlaggedSocketedItem(ACDID idItem)
 {
     ActorCommonData * ptItem = ACDTryToGet(idItem);
     if (!ptItem || !ItemHasSockets(*ptItem))
@@ -13652,7 +13652,11 @@ extern "C" BOOL sub_710048bed0(ACDID idItem)
     return FALSE;
 }
 
-// NON_MATCHING: The target inlines sub_710048bed0 while checking the opposite hand. Clang emits a call with either definition order.
+extern "C" BOOL sub_710048bed0(ACDID idItem)
+{
+    return sHasFlaggedSocketedItem(idItem);
+}
+
 extern "C" BOOL sub_710048bfd0(InventorySlotType eSlot, const ActorCommonData & tOwner, ACDID idSkipped)
 {
     InventorySlotType opposite;
@@ -13669,7 +13673,7 @@ extern "C" BOOL sub_710048bfd0(InventorySlotType eSlot, const ActorCommonData & 
     ACDID idItem = ACDInventoryGetItemInSlot(location);
     if (idItem == idSkipped)
         return TRUE;
-    return !sub_710048bed0(idItem);
+    return !sHasFlaggedSocketedItem(idItem);
 }
 
 int32 GetSeasonalRewardStashTabsCountFromAttributeValue(int32 nAttribute)
