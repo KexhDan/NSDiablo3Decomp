@@ -31,7 +31,6 @@ struct CollisionShape {
 };
 static_assert(sizeof(CollisionShape) == 0x50, "CollisionShape");
 
-// NON_MATCHING: 1692 both; 195/423 insns differ in block layout of the dynamic-subtree test (original shares one "dynamic" block and keeps the flag inverted). The ptConstraint = NULL at 192 is one statement after the !bKinematicBone block (both paths carry row 192 in the original).
 #line 23
 PartialRagdoll::PartialRagdoll(
     RActorID id)
@@ -96,17 +95,17 @@ PartialRagdoll::PartialRagdoll(
         if (!ptBoneStructure->nShapeCount)
             continue;
 #line 95
-        BOOL bKinematicBone = FALSE;
+        BOOL bDynamicBone = TRUE;
         for (int32 j = 0; j < ptBoneStructure->nShapeCount; ++j)
         {
             if (ptBoneStructure->ptShapes[j].dwFlags & (1 << SHAPE_KINEMATIC_BIT))
             {
-                bKinematicBone = TRUE;
+                bDynamicBone = FALSE;
                 break;
             }
         }
 #line 106
-        if (!bKinematicBone)
+        if (bDynamicBone)
         {
             BOOL bDynamicSubtree = FALSE;
             int32 nAnimParent = ptBoneStructure->nParentIndex;
@@ -145,7 +144,7 @@ PartialRagdoll::PartialRagdoll(
         ptRagdollBone->flInitialVelocityFactor = 0.0f;
         ptRagdollBone->flWindPhase = 0.0f;
 
-        if (bKinematicBone)
+        if (!bDynamicBone)
         {
             ptRagdollBone->ptBody->SetType(RigidBody::KINEMATIC);
         }
@@ -154,7 +153,7 @@ PartialRagdoll::PartialRagdoll(
         m_anBoneMap[i] = m_nBoneCount;
 #line 170
         ptRagdollBone->nParentIndex = -1;
-        if (!bKinematicBone)
+        if (bDynamicBone)
         {
             int32 nAnimParent = ptBoneStructure->nParentIndex;
             while (nAnimParent != -1)
@@ -175,7 +174,7 @@ PartialRagdoll::PartialRagdoll(
         }
 #line 192
         ptRagdollBone->ptConstraint = NULL;
-        if (ptBoneStructure->ptConstraint && ptRagdollBone->nParentIndex >= 0)
+        if (bDynamicBone && ptBoneStructure->ptConstraint && ptRagdollBone->nParentIndex >= 0)
         {
             ConstraintParameters * ptParams = ptBoneStructure->ptConstraint;
             RagdollBone * ptParent = &m_ptBones[ptRagdollBone->nParentIndex];
