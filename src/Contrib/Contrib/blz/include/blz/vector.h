@@ -130,8 +130,8 @@ public:
 
     // line 150
     vector(std::initializer_list<value_type> il, const allocator_type& alloc = allocator_type())
-        : allocator_type(alloc), m_elements(0), m_size(0), m_capacity(0),
-          m_capacity_is_embedded(false) {
+        : allocator_type(alloc) {
+        _init();
         _construct(il.begin(), il.end(), forward_iterator_tag());
     }
 
