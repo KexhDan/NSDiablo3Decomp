@@ -1560,28 +1560,28 @@ static void sVersionHero(
         if (uVersion < HERO_DEFINITION_VERSION_1_0_5)
         {
 
-            for (int32 i = 0; i < 6; ++i)
+            for (int32 i = 1; i < 6; ++i)
             {
                 tPlayer.tHeroStateData.uBossKillFlags[i] = 0;
             }
 
-
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SKELETON_KING)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_SKELETON_KING;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_WRETCHED_QUEEN)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_WRETCHED_QUEEN;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_BUTCHER)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_BUTCHER;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_BELIAL)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_BELIAL;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_AZMODAN)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_AZMODAN;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_DIABLO)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_DIABLO;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SPIDER_QUEEN)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_SPIDER_QUEEN;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_MAGHDA)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_MAGHDA;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_ZOLTAN_KULLE)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_ZOLTAN_KULLE;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_GLUTTONY)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_GLUTTONY;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SIEGEBREAKER_DEMON)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_SIEGEBREAKER_DEMON;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_MISTRESS_OF_PAIN)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_MISTRESS_OF_PAIN;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_DESPAIR)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_DESPAIR;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_IZUAL)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_IZUAL;
-            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_UNIQUE_UNBURIED)) tPlayer.tHeroStateData.uBossKillFlags[0] |= 1u << BOSSKILLFLAG_UNIQUE_UNBURIED;
-
+            uint32 uFlags = 0;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SKELETON_KING)) uFlags |= 1u << BOSSKILLFLAG_SKELETON_KING;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_WRETCHED_QUEEN)) uFlags |= 1u << BOSSKILLFLAG_WRETCHED_QUEEN;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_BUTCHER)) uFlags |= 1u << BOSSKILLFLAG_BUTCHER;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_BELIAL)) uFlags |= 1u << BOSSKILLFLAG_BELIAL;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_AZMODAN)) uFlags |= 1u << BOSSKILLFLAG_AZMODAN;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_DIABLO)) uFlags |= 1u << BOSSKILLFLAG_DIABLO;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SPIDER_QUEEN)) uFlags |= 1u << BOSSKILLFLAG_SPIDER_QUEEN;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_MAGHDA)) uFlags |= 1u << BOSSKILLFLAG_MAGHDA;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_ZOLTAN_KULLE)) uFlags |= 1u << BOSSKILLFLAG_ZOLTAN_KULLE;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_GLUTTONY)) uFlags |= 1u << BOSSKILLFLAG_GLUTTONY;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_SIEGEBREAKER_DEMON)) uFlags |= 1u << BOSSKILLFLAG_SIEGEBREAKER_DEMON;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_MISTRESS_OF_PAIN)) uFlags |= 1u << BOSSKILLFLAG_MISTRESS_OF_PAIN;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_DESPAIR)) uFlags |= 1u << BOSSKILLFLAG_DESPAIR;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_IZUAL)) uFlags |= 1u << BOSSKILLFLAG_IZUAL;
+            if (tPlayer.tHeroStateData.uPlayerFlags & (1u << DEPRECATED_PLAYERFLAG_KILLED_UNIQUE_UNBURIED)) uFlags |= 1u << BOSSKILLFLAG_UNIQUE_UNBURIED;
+            tPlayer.tHeroStateData.uBossKillFlags[0] = uFlags;
 
             tPlayer.tHeroStateData.uPlayerFlags &= ~(1u << DEPRECATED_PLAYERFLAG_KILLED_SKELETON_KING);
             tPlayer.tHeroStateData.uPlayerFlags &= ~(1u << DEPRECATED_PLAYERFLAG_KILLED_WRETCHED_QUEEN);
@@ -1639,9 +1639,6 @@ static void sVersionHero(
     }
 }
 
-
-
-// NON_MATCHING: 3064 vs 3092 bytes; the new-hero test now matches (1650 written as if(flag) bNewHero = TRUE: the original ORs at 1666 and keeps bNewHero in w23); the quest history/reward/saved-quest loops (1724-1737) differ in induction-variable addressing and compare placement, and later blocks differ
 void Load(
     Player & tPlayer,
     const D3::Hero::SavedDefinition & tHeroDefinition,
