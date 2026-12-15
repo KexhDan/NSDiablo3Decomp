@@ -1,9 +1,9 @@
+#include "../../Common/Definitions/HeroDefinition.h"
 #include "ConsolePlayerResolver.h"
 #include "../../Client/Console/Online.h"
 #include "../../Common/Console/ConsoleLicenses.h"
 #include "../../Common/GameCommonData.h"
 #include "../../Common/Partition.h"
-#include "../../Common/Definitions/HeroDefinition.h"
 // DWARF Online.h: PartyFindPlayer and PartyGetPlayerAccountAndHero declarations.
 namespace Console {
 namespace Online {
