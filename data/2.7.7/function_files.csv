@@ -2296,7 +2296,7 @@ Address,File,Compiler
 0x00000071000de3c0,,
 0x00000071000de3d0,,
 0x00000071000de3e0,,
-0x00000071000de3f0,,
+0x00000071000de3f0,X/Client/Definitions/AmbientSoundDefinition.cpp,7.1.0
 0x00000071000de400,,
 0x00000071000de410,,
 0x00000071000de420,X/Client/Definitions/VibrationDefinition.cpp,7.1.0
@@ -5896,7 +5896,7 @@ Address,File,Compiler
 0x00000071002262f0,,
 0x0000007100226310,,
 0x0000007100226320,,
-0x0000007100226510,,
+0x0000007100226510,X/Client/UserInterface/Console/UIConsoleNetworkOptionsNX64.cpp,7.1.0
 0x00000071002265a0,X/Client/UserInterface/Console/UIConsoleNetworkOptionsNX64.cpp,7.1.0
 0x0000007100226620,X/Client/UserInterface/Console/UIConsoleNetworkOptionsNX64.cpp,7.1.0
 0x0000007100226630,X/Client/UserInterface/Console/UIConsoleNetworkOptionsNX64.cpp,7.1.0
@@ -8189,7 +8189,7 @@ Address,File,Compiler
 0x00000071002e8f40,X/Client/Physics/Ragdoll.cpp,7.1.0
 0x00000071002ea9e0,X/Client/Physics/Ragdoll.cpp,7.1.0
 0x00000071002eaa70,X/Client/Physics/Ragdoll.cpp,7.1.0
-0x00000071002eac70,,
+0x00000071002eac70,X/Client/Physics/AttachedRagdoll.cpp,7.1.0
 0x00000071002eac80,X/Client/Physics/Buoyancy.cpp,7.1.0
 0x00000071002ead50,X/Client/Physics/Buoyancy.cpp,7.1.0
 0x00000071002eaec0,X/Client/Physics/BreakableRagdoll.cpp,7.1.0
@@ -8291,8 +8291,8 @@ Address,File,Compiler
 0x00000071002fa720,X/Client/RActors/RActorPhysics.cpp,7.1.0
 0x00000071002fa9b0,X/Client/RActors/RActorPhysics.cpp,7.1.0
 0x00000071002fa9d0,X/Client/Physics/FullRagdoll.cpp,7.1.0
-0x00000071002fb160,,
-0x00000071002fb170,,
+0x00000071002fb160,X/Client/Physics/FullRagdoll.cpp,7.1.0
+0x00000071002fb170,X/Client/Physics/FullRagdoll.cpp,7.1.0
 0x00000071002fb1a0,X/Client/Physics/AttachedRagdoll.cpp,7.1.0
 0x00000071002fb7a0,X/Client/Physics/AttachedRagdoll.cpp,7.1.0
 0x00000071002fb7b0,X/Client/Physics/AttachedRagdoll.cpp,7.1.0
@@ -11817,7 +11817,7 @@ Address,File,Compiler
 0x000000710044bef0,Contrib/Contrib/Domino/Collision/Shapes/dmMesh.cpp,7.1.0
 0x000000710044bf00,Contrib/Contrib/Domino/Collision/Shapes/dmMesh.cpp,7.1.0
 0x000000710044bf10,Contrib/Contrib/Domino/Collision/Shapes/dmMesh.cpp,7.1.0
-0x000000710044bf20,X/Client/Physics/AttachedRagdoll.cpp,7.1.0
+0x000000710044bf20,Contrib/Contrib/Domino/Collision/Shapes/dmMesh.cpp,7.1.0
 0x000000710044bf30,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
 0x000000710044bf40,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
 0x000000710044bf80,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
