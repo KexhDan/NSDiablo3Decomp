@@ -888,7 +888,8 @@ XVirtualNodeHeader* XVirtualHeap::FindVirtualNodeHeader(void* pData) {
     uintptr dwData = (uintptr)pData & ~(uintptr)(XVIRTUAL_PAGE_SIZE - 1);
     XVirtualNodeHeader* ptCurrentHeader;
 
-    for (int32 i = 0; i < 5; i++) {
+    int32 i = 0;
+    do {
         XVirtualNodeTable* ptNode;
         uint32 dwNodeInfo;
 
@@ -921,7 +922,10 @@ XVirtualNodeHeader* XVirtualHeap::FindVirtualNodeHeader(void* pData) {
             return NULL;
         }
 
-        if (ptNode->eType != XVIRTUAL_NODE_TYPE_TABLE) {
+        // FindNextNode can return either a header or a table. Both layouts
+        // start with the same two-bit tag on the little-endian target.
+        const unsigned char tag = *reinterpret_cast<const unsigned char*>(ptNode) & 3u;
+        if (tag != XVIRTUAL_NODE_TYPE_TABLE) {
             XVirtualNodeHeader* ptHeader = (XVirtualNodeHeader*)ptNode;
             if (ptHeader->dwData == dwData) {
                 return ptHeader;
@@ -930,7 +934,8 @@ XVirtualNodeHeader* XVirtualHeap::FindVirtualNodeHeader(void* pData) {
         }
 
         ptCurrentParent = ptNode;
-    }
+        ++i;
+    } while (i < 5);
 
 
 
