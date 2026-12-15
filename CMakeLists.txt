@@ -157,9 +157,15 @@ if(MIDDLEWARE_SOURCES)
         COMPILE_OPTIONS -funsigned-char)
     # curl: all of its compile units record `char` as DW_ATE_unsigned_char
     # (curl_strequal loads with ldrb, not ldrsb).
-    file(GLOB_RECURSE CURL_SOURCES ${PROJECT_SOURCE_DIR}/src/Externals/curl/*.c)
+    # The library itself is upstream 7.55.1 with Nintendo's changes, configured by
+    # lib/curl_config.h (src/Externals/curl/README.md); siglo/include holds the
+    # socket headers Nintendo's SDK gives it.
+    set(CURL_ROOT ${PROJECT_SOURCE_DIR}/src/Externals/curl)
+    file(GLOB_RECURSE CURL_SOURCES CONFIGURE_DEPENDS ${CURL_ROOT}/*.c)
     set_source_files_properties(${CURL_SOURCES} PROPERTIES
-        COMPILE_OPTIONS -funsigned-char)
+        COMPILE_OPTIONS -funsigned-char
+        COMPILE_DEFINITIONS "HAVE_CONFIG_H;BUILDING_LIBCURL;CURL_STATICLIB"
+        INCLUDE_DIRECTORIES "${CURL_ROOT}/siglo/include;${CURL_ROOT}/lib;${CURL_ROOT};${PROJECT_SOURCE_DIR}/src/Programs/Eris/Outputs/Include;${PROJECT_SOURCE_DIR}/src/Contrib/Contrib/Zlib")
     # Vendored codec C owners retain their original unsigned-char ABI. Keep
     # GNU89, fast math and the non-GNU target local to the codec tree; see the
     # original-CU and comparison evidence indexed by docs/compile_flags.md.

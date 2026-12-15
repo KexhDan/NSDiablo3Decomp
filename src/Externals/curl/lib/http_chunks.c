@@ -20,31 +20,22 @@
  *
  ***************************************************************************/
 
-#include <string.h>
-#include "Externals/curl/lib/urldata.h"
-#include "Externals/curl/lib/sendf.h"
-#include "Externals/curl/lib/http_chunks.h"
-/* Declarations from curl_setup.h, curl_memory.h, warnless.h, strtoofft.h and non-ascii.h; kept local like the other curl files. */
-#ifndef TRUE
-#define TRUE 1
-#endif
-#ifndef FALSE
-#define FALSE 0
-#endif
-#undef malloc
-#undef realloc
-#define malloc(size) Curl_SigloMalloc(size)
-#define realloc(ptr,size) Curl_SigloRealloc(ptr,size)
-#define curlx_strtoofft strtol
-#define Curl_convert_from_network(a,b,c) CURLE_OK
-#define errno (*__errno_location())
-#define ERANGE 34
-#ifndef CURL_OFF_T_MAX
-#define CURL_OFF_T_MAX 0x7FFFFFFFFFFFFFFFL
-#endif
-#define MAXNUM_SIZE 16
-void *Curl_SigloMalloc(size_t size); void *Curl_SigloRealloc(void *ptr, size_t size); size_t curlx_sotouz(curl_off_t sonum); int *__errno_location(void); long strtol(const char *nptr, char **endptr, int base);
-void Curl_httpchunk_init(struct connectdata *conn);
+#include "curl_setup.h"
+
+#ifndef CURL_DISABLE_HTTP
+
+#include "urldata.h" /* it includes http_chunks.h */
+#include "sendf.h"   /* for the client write stuff */
+
+#include "content_encoding.h"
+#include "http.h"
+#include "non-ascii.h" /* for Curl_convert_to_network prototype */
+#include "strtoofft.h"
+#include "warnless.h"
+
+/* The last #include files should be: */
+#include "curl_memory.h"
+#include "memdebug.h"
 
 /*
  * Chunk format (simplified):
@@ -61,6 +52,26 @@ void Curl_httpchunk_init(struct connectdata *conn);
    information necessary for the recipient to verify that it has
    received the full message.
 
+       Chunked-Body   = *chunk
+                        last-chunk
+                        trailer
+                        CRLF
+
+       chunk          = chunk-size [ chunk-extension ] CRLF
+                        chunk-data CRLF
+       chunk-size     = 1*HEX
+       last-chunk     = 1*("0") [ chunk-extension ] CRLF
+
+       chunk-extension= *( ";" chunk-ext-name [ "=" chunk-ext-val ] )
+       chunk-ext-name = token
+       chunk-ext-val  = token | quoted-string
+       chunk-data     = chunk-size(OCTET)
+       trailer        = *(entity-header CRLF)
+
+   The chunk-size field is a string of hex digits indicating the size of
+   the chunk. The chunked encoding is ended by any chunk whose size is
+   zero, followed by the trailer, which is terminated by an empty line.
+
  */
 
 /* Check for an ASCII hex digit.
@@ -69,7 +80,7 @@ static bool Curl_isxdigit(char digit)
 {
   return ( (digit >= 0x30 && digit <= 0x39) /* 0-9 */
         || (digit >= 0x41 && digit <= 0x46) /* A-F */
-        || (digit >= 0x61 && digit <= 0x66) /* a-f */ ) ? TRUE : FALSE;
+        || (digit >= 0x61 && digit <= 0x66) /* a-f */) ? TRUE : FALSE;
 }
 
 void Curl_httpchunk_init(struct connectdata *conn)
@@ -97,7 +108,7 @@ CHUNKcode Curl_httpchunk_read(struct connectdata *conn,
                               ssize_t *wrotep)
 {
   CURLcode result=CURLE_OK;
-  struct SessionHandle *data = conn->data;
+  struct Curl_easy *data = conn->data;
   struct Curl_chunker *ch = &conn->chunk;
   struct SingleRequest *k = &data->req;
   size_t piece;
@@ -178,6 +189,11 @@ CHUNKcode Curl_httpchunk_read(struct connectdata *conn,
       piece = curlx_sotouz((ch->datasize >= length)?length:ch->datasize);
 
       /* Write the data portion available */
+#ifdef HAVE_LIBZ
+      switch(conn->data->set.http_ce_skip?
+             IDENTITY : data->req.auto_decoding) {
+      case IDENTITY:
+#endif
         if(!k->ignorebody) {
           if(!data->set.http_te_skip)
             result = Curl_client_write(conn, CLIENTWRITE_BODY, datap,
@@ -185,6 +201,31 @@ CHUNKcode Curl_httpchunk_read(struct connectdata *conn,
           else
             result = CURLE_OK;
         }
+#ifdef HAVE_LIBZ
+        break;
+
+      case DEFLATE:
+        /* update data->req.keep.str to point to the chunk data. */
+        data->req.str = datap;
+        result = Curl_unencode_deflate_write(conn, &data->req,
+                                             (ssize_t)piece);
+        break;
+
+      case GZIP:
+        /* update data->req.keep.str to point to the chunk data. */
+        data->req.str = datap;
+        result = Curl_unencode_gzip_write(conn, &data->req,
+                                          (ssize_t)piece);
+        break;
+
+      default:
+        failf(conn->data,
+              "Unrecognized content encoding type. "
+              "libcurl understands `identity', `deflate' and `gzip' "
+              "content encodings.");
+        return CHUNKE_BAD_ENCODING;
+      }
+#endif
 
       if(result)
         return CHUNKE_WRITE_ERROR;
@@ -319,7 +360,7 @@ CHUNKcode Curl_httpchunk_read(struct connectdata *conn,
 
 const char *Curl_chunked_strerror(CHUNKcode code)
 {
-  switch (code) {
+  switch(code) {
   default:
     return "OK";
   case CHUNKE_TOO_LONG_HEX:
@@ -336,3 +377,5 @@ const char *Curl_chunked_strerror(CHUNKcode code)
     return "Out of memory";
   }
 }
+
+#endif /* CURL_DISABLE_HTTP */

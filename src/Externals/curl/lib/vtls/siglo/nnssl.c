@@ -3,7 +3,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-#include "Externals/curl/lib/urldata.h"
+#include "curl_setup.h"
+#include "urldata.h"
+#include "connect.h"
 #include "Externals/curl/lib/vtls/siglo/nnssl.h"
 #include <fcntl.h>
 /* nn_Result.h:23-26 (Programs/Chris/Include/nnc), DWARF; local because no header defines it yet. */
@@ -51,8 +53,7 @@ nnResult nnsslConnectionSetIoMode(nnsslSslConnectionType *pConnection, nnsslConn
 nnResult nnsslConnectionDoHandshakeWithCertBuffer(nnsslSslConnectionType *pConnection, uint32_t *pOutServerCertSize, uint32_t *pOutServerCertCount);
 nnResult nnsslConnectionGetVerifyCertError(nnsslSslConnectionType *pConnection, nnResult *pOutResult);
 int nnsocketFcntl(int sockfd, int command, int flags);
-/* connect.h (not in src yet). */
-long Curl_timeleft(struct SessionHandle *data, struct timeval *nowp, _Bool duringconnect);
+
 /* Forward declarations of the IO callbacks defined at 542 and 678 (inferred: nnssl_connect_common uses them first). */
 static ssize_t nnssl_recv(struct connectdata *conn, int sockindex, char *buf, size_t buffersize, CURLcode *curlcode);
 static ssize_t nnssl_send(struct connectdata *conn, int sockindex, const void *buf, size_t buffersize, CURLcode *curlcode);
@@ -240,13 +241,13 @@ static CURLcode nnssl_setup_connect(struct connectdata *conn, int sockindex)
   CURLcode curlResult;
   nnsslConnectionVerifyOption verifyOption = nnsslConnectionVerifyOption_None;
   nnsslConnectionSessionCacheMode cacheMode = nnsslConnectionSessionCacheMode_None;
-  struct SessionHandle *data = conn->data;
+  struct Curl_easy *data = conn->data;
   struct ssl_connect_data *connssl = &conn->ssl[sockindex];
   nnsslSslContextId contextId = 0;
 
-  if(data->set.ssl.psslctx) {
+  if(data->set.ssl.primary.psslctx) {
 
-    connssl->pnnssl_context = data->set.ssl.psslctx;
+    connssl->pnnssl_context = data->set.ssl.primary.psslctx;
     connssl->using_external_ssl_context = true;
   }
   else {
@@ -276,7 +277,7 @@ static CURLcode nnssl_setup_connect(struct connectdata *conn, int sockindex)
 
 
 
-    if(!data->set.ssl.fsslctx && !data->set.ssl.psslctx) {
+    if(!data->set.ssl.fsslctx && !data->set.ssl.primary.psslctx) {
 
       return CURLE_SSL_CTX_FUNCTION_NOT_SET;
     }
@@ -338,24 +339,24 @@ static CURLcode nnssl_setup_connect(struct connectdata *conn, int sockindex)
 
 
 
-  result = nnsslConnectionSetOption(&connssl->nnssl_connection, nnsslConnectionOptionType_SkipDefaultVerify, conn->data->set.ssl.skipssldefaultverify);
+  result = nnsslConnectionSetOption(&connssl->nnssl_connection, nnsslConnectionOptionType_SkipDefaultVerify, conn->data->set.ssl.primary.skipssldefaultverify);
   if(nnResultIsFailure(result)) {
 
     return CURLE_SSL_CONNECT_ERROR;
   }
 
 
-  if(conn->data->set.ssl.verifypeer) {
+  if(conn->data->set.ssl.primary.verifypeer) {
 
     verifyOption = nnsslConnectionVerifyOption_PeerCa;
   }
 
-  if(conn->data->set.ssl.verifyhost) {
+  if(conn->data->set.ssl.primary.verifyhost) {
 
 
     verifyOption |= nnsslConnectionVerifyOption_HostName;
   }
-  if(conn->data->set.ssl.verifydate) {
+  if(conn->data->set.ssl.primary.verifydate) {
 
 
     verifyOption |= nnsslConnectionVerifyOption_DateCheck;
@@ -366,7 +367,7 @@ static CURLcode nnssl_setup_connect(struct connectdata *conn, int sockindex)
     return CURLE_SSL_CONNECT_ERROR;
   }
 
-  if(conn->data->set.ssl.sessionid) {
+  if(conn->data->set.ssl.primary.sessionid) {
 
     cacheMode = nnsslConnectionSessionCacheMode_SessionId;
   }
@@ -378,9 +379,9 @@ static CURLcode nnssl_setup_connect(struct connectdata *conn, int sockindex)
     return CURLE_SSL_CONNECT_ERROR;
   }
 
-  if(conn->data->set.ssl.fsslconnbefore) {
+  if(conn->data->set.ssl.primary.fsslconnbefore) {
 
-    curlResult = conn->data->set.ssl.fsslconnbefore(conn->data, &connssl->nnssl_connection, conn->data->set.ssl.psslcondata);
+    curlResult = conn->data->set.ssl.primary.fsslconnbefore(conn->data, &connssl->nnssl_connection, conn->data->set.ssl.primary.psslcondata);
     if(curlResult != CURLE_OK) {
 
       return CURLE_ABORTED_BY_CALLBACK;
@@ -395,7 +396,7 @@ static CURLcode nnssl_do_connect(struct connectdata *conn, int sockindex)
 {
   nnResult result;
   CURLcode returnVal = CURLE_OK;
-  struct SessionHandle *data = conn->data;
+  struct Curl_easy *data = conn->data;
   struct ssl_connect_data *connssl = &conn->ssl[sockindex];
 
 
@@ -406,7 +407,7 @@ static CURLcode nnssl_do_connect(struct connectdata *conn, int sockindex)
   }
 
 
-  data->set.ssl.dohandshakeresult = 0;
+  data->set.ssl.primary.dohandshakeresult = 0;
   data->set.ssl.certverifyresult = 0;
 
   curl_handshake_info handshakeInfo;
@@ -430,7 +431,7 @@ static CURLcode nnssl_do_connect(struct connectdata *conn, int sockindex)
 
 
 
-    data->set.ssl.dohandshakeresult = result._value;
+    data->set.ssl.primary.dohandshakeresult = result._value;
 
     if(nssl_results_equal(result, cnnResult_0x19e7b)) {
 
@@ -448,12 +449,12 @@ static CURLcode nnssl_do_connect(struct connectdata *conn, int sockindex)
 
 
 
-  if(data->set.ssl.fsslconnafter) {
+  if(data->set.ssl.primary.fsslconnafter) {
 
     handshakeInfo.certDataSize = certDataSize;
     handshakeInfo.certCount = certCount;
     handshakeInfo.isHandshakeSuccess = (returnVal == CURLE_OK);
-    CURLcode curlResult = data->set.ssl.fsslconnafter(conn->data, &connssl->nnssl_connection, conn->data->set.ssl.psslcondata, handshakeInfo);
+    CURLcode curlResult = data->set.ssl.primary.fsslconnafter(conn->data, &connssl->nnssl_connection, conn->data->set.ssl.primary.psslcondata, handshakeInfo);
     if(curlResult != CURLE_OK) {
 
       returnVal = CURLE_ABORTED_BY_CALLBACK;
@@ -737,7 +738,7 @@ size_t Curl_nnssl_version(char *buffer, size_t size)
 
 
 
-int Curl_nnssl_random(struct SessionHandle *data, unsigned char *entropy, size_t length)
+int Curl_nnssl_random(struct Curl_easy *data, unsigned char *entropy, size_t length)
 {
   unsigned int i;
 

@@ -5,11 +5,11 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2015, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
- * are also available at http://curl.haxx.se/docs/copyright.html.
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
@@ -20,76 +20,70 @@
  *
  ***************************************************************************/
 
-#include <errno.h>
-#include <stdint.h>
-#include <string.h>
-#include "Externals/curl/lib/urldata.h"
+#include "curl_setup.h"
 
-/* Prototypes from sendf.h, hostip.h, multiif.h, inet_pton.h,
- * curl_addrinfo.h, timeval.h and curl_threads.h (siglo), kept local like
- * the other curl files; and the nn::os / nn::socket C API this port uses. */
-#define failf Curl_failf
-#define Curl_tvnow() curlx_tvnow()
-#define Curl_tvdiff(x,y) curlx_tvdiff(x,y)
-#define connclose(x,y) ((x)->bits.close = TRUE)
-#define TRUE 1
-#define FALSE 0
-#define CURL_ASYNC_SUCCESS 0
-#define RESOLVER_ENOMEM ENOMEM
-#define SOCKERRNO nnsocketGetLastErrno()
-#define SET_ERRNO(x) (errno = (x))
-#define AF_INET 2
-#define curl_thread_t_null NULL
-struct in_addr { uint32_t s_addr; };
-void Curl_failf(struct SessionHandle *, const char *fmt, ...);
-struct timeval curlx_tvnow(void);
-long curlx_tvdiff(struct timeval t1, struct timeval t2);
-void Curl_expire(struct SessionHandle *data, long milli);
-int Curl_inet_pton(int af, const char *src, void *dst);
-Curl_addrinfo *Curl_ip2addr(int af, const void *inaddr, const char *hostname,
-                            int port);
-void Curl_freeaddrinfo(Curl_addrinfo *cahead);
-CURLcode Curl_addrinfo_callback(struct connectdata *conn, int status,
-                                Curl_addrinfo *ai);
-typedef union nnosMutexType { uint8_t buf[32]; void *alignment_holder; } nnosMutexType;
-typedef enum nnsocketResolverOptionKey {
-  nnsocketResolverOptionKey_GetCancelHandleInteger = 10001,
-  nnsocketResolverOptionKey_SetCancelHandleInteger = 20001,
-  nnsocketResolverOptionKey_RequestEnableServiceDiscoveryBoolean = 30001,
-  nnsocketResolverOptionKey_RequestCancelHandleInteger = 30002,
-  nnsocketResolverOptionKey_RequestEnableDnsCacheBoolean = 30003
-} nnsocketResolverOptionKey;
-typedef enum nnsocketResolverOptionType {
-  nnsocketResolverOptionType_Boolean = 100,
-  nnsocketResolverOptionType_Integer = 101
-} nnsocketResolverOptionType;
-typedef struct nnsocketResolverOption {
-  nnsocketResolverOptionKey key;
-  nnsocketResolverOptionType type;
-  size_t size;
-  union {
-    _Bool booleanValue; int integerValue; uint32_t unsigned32Value;
-    uint64_t unsigned64Value; double doubleValue; const char *pointerValue;
-  } data;
-} nnsocketResolverOption;
-void nnosInitializeMutex(nnosMutexType *mutex, _Bool recursive, int lockLevel);
-void nnosFinalizeMutex(nnosMutexType *mutex);
-void nnosLockMutex(nnosMutexType *mutex);
-void nnosUnlockMutex(nnosMutexType *mutex);
-void nnosSleepThread(int64_t nanoSeconds);
-int nnsocketGetLastErrno(void);
-int nnsocketResolverGetOption(nnsocketResolverOption *option,
-                              nnsocketResolverOptionKey key);
-int nnsocketResolverSetOption(const nnsocketResolverOption *option);
-Curl_addrinfo *Curl_ipv4_resolve_r(const char *hostname, int port,
-                                   nnsocketResolverOption *options,
-                                   size_t optionCount);
-typedef struct Curl_SigloThreadContext Curl_SigloThreadContext;
-Curl_SigloThreadContext *Curl_thread_create(unsigned int (*function)(void *),
-                                            void *argument);
-void Curl_thread_destroy(Curl_SigloThreadContext *context);
-int Curl_thread_join(Curl_SigloThreadContext **hnd);
-#include "Externals/curl/lib/curl_memory.h"
+/***********************************************************************
+ * Only for threaded name resolves builds
+ **********************************************************************/
+#ifdef CURLRES_THREADED
+
+#ifdef HAVE_NETINET_IN_H
+#include <netinet/in.h>
+#endif
+#ifdef HAVE_NETDB_H
+#include <netdb.h>
+#endif
+#ifdef HAVE_ARPA_INET_H
+#include <arpa/inet.h>
+#endif
+#ifdef __VMS
+#include <in.h>
+#include <inet.h>
+#endif
+
+#if defined(USE_THREADS_POSIX)
+#  ifdef HAVE_PTHREAD_H
+#    include <pthread.h>
+#  endif
+#elif defined(USE_THREADS_WIN32)
+#  ifdef HAVE_PROCESS_H
+#    include <process.h>
+#  endif
+#endif
+
+#if (defined(NETWARE) && defined(__NOVELL_LIBC__))
+#undef in_addr_t
+#define in_addr_t unsigned long
+#endif
+
+#ifdef HAVE_GETADDRINFO
+#  define RESOLVER_ENOMEM  EAI_MEMORY
+#else
+#  define RESOLVER_ENOMEM  ENOMEM
+#endif
+
+#include "urldata.h"
+#include "sendf.h"
+#include "hostip.h"
+#include "hash.h"
+#include "share.h"
+#include "strerror.h"
+#include "url.h"
+#include "multiif.h"
+#include "inet_pton.h"
+#include "inet_ntop.h"
+#include "curl_threads.h"
+#include "connect.h"
+/* The last 3 #include files should be in this order */
+#include "curl_printf.h"
+#include "curl_memory.h"
+#include "memdebug.h"
+
+/*
+ * Curl_resolver_global_init()
+ * Called from curl_global_init() to initialize global resolver environment.
+ * Does nothing here.
+ */
 int Curl_resolver_global_init(void)
 {
   return CURLE_OK;
@@ -142,36 +136,35 @@ int Curl_resolver_duphandle(void **to, void *from)
 
 static void destroy_async_data(struct Curl_async *);
 
+/* This function is used to init a threaded resolve */
+static bool init_resolve_thread(struct connectdata *conn,
+                                const char *hostname, int port,
+                                const struct addrinfo *hints);
+
+
 /* Data for synchronization between resolver thread and its parent */
-
-
-
-
-
-
-
 struct thread_sync_data {
-  nnosMutexType * mtx;
+  curl_mutex_t * mtx;
   int done;
 
-  char * hostname;        /* hostname to resolve, Curl_async.hostname
-                             duplicate */
+  char *hostname;        /* hostname to resolve, Curl_async.hostname
+                            duplicate */
   int port;
   int sock_error;
   Curl_addrinfo *res;
-
-  nnsocketResolverOption resolverOptions[3]; /* service discovery,
-                                                cancel handle and DNS cache
-                                                options passed to the
-                                                resolver */
-
+#ifdef HAVE_GETADDRINFO
+  struct addrinfo hints;
+#endif
+  nnsocketResolverOption resolverOptions[3]; /* service discovery, cancel
+                                                handle and DNS cache options
+                                                passed to the resolver */
   struct thread_data *td; /* for thread-self cleanup */
 };
 
 struct thread_data {
-  Curl_SigloThreadContext *thread_hnd;
+  curl_thread_t thread_hnd;
   unsigned int poll_interval;
-  long interval_end;
+  time_t interval_end;
   struct thread_sync_data tsd;
 };
 
@@ -180,58 +173,47 @@ const unsigned int CANCEL_RESOLVER_OPTION_INDEX = 1;
 const unsigned int CACHE_RESOLVER_OPTION_INDEX = 2;
 
 /*
- * Curl_resolver_cancel() is called when someone gives up trying to
- * resolve the host name: it cancels the request in the resolver if one is
- * running, and frees the async data.
+ * Cancel all possibly still on-going resolves for this connection: cancels
+ * the request in the resolver if one is running, and frees the async data.
  */
-
 void Curl_resolver_cancel(struct connectdata *conn)
 {
-  int cancel_handle;
   struct thread_data *td = (struct thread_data*) conn->async.os_specific;
 
   if(td) {
     /* the resolver handed out a cancel handle when the thread was set up */
-
-
-    cancel_handle =
+    int cancel_handle =
       td->tsd.resolverOptions[CANCEL_RESOLVER_OPTION_INDEX].data.integerValue;
     if(cancel_handle != 0) {
       nnsocketResolverOption option;
-
-
       option.key = nnsocketResolverOptionKey_SetCancelHandleInteger;
       option.type = nnsocketResolverOptionType_Integer;
       option.size = sizeof(int);
-
       option.data.integerValue = cancel_handle;
 
       /* retry while the resolver is busy */
       while(nnsocketResolverSetOption(&option) == -1 &&
-            nnsocketGetLastErrno() == EAGAIN) {
+            SOCKERRNO == EAGAIN)
         nnosSleepThread(10 * 1000 * 1000); /* 10 ms */
-      }
     }
   }
 
   destroy_async_data(&conn->async);
 }
 
-/* Get resolver thread sync data for the connection */
-static
-struct thread_sync_data *conn_thread_sync_data(struct connectdata *conn)
+static struct thread_sync_data *conn_thread_sync_data(struct connectdata *conn)
 {
   return &(((struct thread_data *)conn->async.os_specific)->tsd);
 }
 
+#define CONN_THREAD_SYNC_DATA(conn) &(((conn)->async.os_specific)->tsd);
+
 /* Destroy resolver thread synchronization data */
-
-
 static
 void destroy_thread_sync_data(struct thread_sync_data * tsd)
 {
   if(tsd->mtx) {
-    nnosFinalizeMutex(tsd->mtx);
+    Curl_mutex_destroy(tsd->mtx);
     free(tsd->mtx);
   }
 
@@ -244,36 +226,32 @@ void destroy_thread_sync_data(struct thread_sync_data * tsd)
 }
 
 /* Initialize resolver thread synchronization data */
-
-
-
-
-
-
-
 static
 int init_thread_sync_data(struct thread_data * td,
-                          const char * hostname,
-                          int port,
-                          struct connectdata *conn)
+                           const char *hostname,
+                           int port,
+                           const struct addrinfo *hints,
+                           struct connectdata *conn)
 {
   unsigned int index;
   struct thread_sync_data *tsd = &td->tsd;
-
-  /* zero out the whole struct, then fill in the parts that need values */
-
 
   memset(tsd, 0, sizeof(*tsd));
 
   tsd->td = td;
   tsd->port = port;
+#ifdef HAVE_GETADDRINFO
+  DEBUGASSERT(hints);
+  tsd->hints = *hints;
+#else
+  (void) hints;
+#endif
 
-  /* the mutex is allocated: nnosMutexType must not move once initialized */
-  tsd->mtx = malloc(sizeof(nnosMutexType));
+  tsd->mtx = malloc(sizeof(curl_mutex_t));
   if(tsd->mtx == NULL)
     goto err_exit;
 
-  nnosInitializeMutex(tsd->mtx, FALSE, 1);
+  Curl_mutex_init(tsd->mtx);
 
   tsd->sock_error = CURL_ASYNC_SUCCESS;
 
@@ -281,15 +259,11 @@ int init_thread_sync_data(struct thread_data * td,
   tsd->resolverOptions[index].key =
     nnsocketResolverOptionKey_RequestEnableServiceDiscoveryBoolean;
   tsd->resolverOptions[index].type = nnsocketResolverOptionType_Boolean;
-  tsd->resolverOptions[index].size = sizeof(_Bool);
+  tsd->resolverOptions[index].size = sizeof(bool);
   tsd->resolverOptions[index].data.booleanValue = FALSE;
-
-  if(conn->data != NULL) {
-
-
+  if(conn->data != NULL)
     tsd->resolverOptions[index].data.booleanValue =
       !conn->data->set.disablensd;
-  }
 
   index = CANCEL_RESOLVER_OPTION_INDEX;
   tsd->resolverOptions[index].key =
@@ -305,21 +279,15 @@ int init_thread_sync_data(struct thread_data * td,
   tsd->resolverOptions[index].key =
     nnsocketResolverOptionKey_RequestEnableDnsCacheBoolean;
   tsd->resolverOptions[index].type = nnsocketResolverOptionType_Boolean;
-  tsd->resolverOptions[index].size = sizeof(_Bool);
+  tsd->resolverOptions[index].size = sizeof(bool);
   tsd->resolverOptions[index].data.booleanValue = TRUE;
-
-  if(conn->data != NULL) {
-
-
+  if(conn->data != NULL)
     tsd->resolverOptions[index].data.booleanValue =
       !conn->data->set.disablecache;
-  }
 
   /* Copying hostname string because original can be destroyed by parent
    * thread during gethostbyname execution.
    */
-
-
   tsd->hostname = strdup(hostname);
   if(!tsd->hostname)
     goto err_exit;
@@ -347,52 +315,55 @@ static int getaddrinfo_complete(struct connectdata *conn)
 }
 
 
+#ifdef HAVE_GETADDRINFO
 
+/*
+ * getaddrinfo_thread() resolves a name and then exits.
+ *
+ * For builds without ARES, but with ENABLE_IPV6, create a resolver thread
+ * and wait on it.
+ */
+static unsigned int CURL_STDCALL getaddrinfo_thread(void *arg)
+{
+  struct thread_sync_data *tsd = (struct thread_sync_data*)arg;
+  struct thread_data *td = tsd->td;
+  char service[12];
+  int rc;
 
+  snprintf(service, sizeof(service), "%d", tsd->port);
 
+  rc = Curl_getaddrinfo_ex(tsd->hostname, service, &tsd->hints, &tsd->res);
 
+  if(rc != 0) {
+    tsd->sock_error = SOCKERRNO?SOCKERRNO:rc;
+    if(tsd->sock_error == 0)
+      tsd->sock_error = RESOLVER_ENOMEM;
+  }
+  else {
+    Curl_addrinfo_set_port(tsd->res, tsd->port);
+  }
 
+  Curl_mutex_acquire(tsd->mtx);
+  if(tsd->done) {
+    /* too late, gotta clean up the mess */
+    Curl_mutex_release(tsd->mtx);
+    destroy_thread_sync_data(tsd);
+    free(td);
+  }
+  else {
+    tsd->done = 1;
+    Curl_mutex_release(tsd->mtx);
+  }
 
+  return 0;
+}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#else /* HAVE_GETADDRINFO */
 
 /*
  * gethostbyname_thread() resolves a name and then exits.
  */
-
-static unsigned int gethostbyname_thread (void *arg)
+static unsigned int CURL_STDCALL gethostbyname_thread(void *arg)
 {
   struct thread_sync_data *tsd = (struct thread_sync_data *)arg;
   struct thread_data *td = tsd->td;
@@ -400,13 +371,7 @@ static unsigned int gethostbyname_thread (void *arg)
 
   memcpy(options, tsd->resolverOptions, sizeof(options));
 
-
-  tsd->res = Curl_ipv4_resolve_r(tsd->hostname,
-                                 tsd->port, options, 3);
-
-
-
-
+  tsd->res = Curl_ipv4_resolve_r(tsd->hostname, tsd->port, options, 3);
 
   if(!tsd->res) {
     tsd->sock_error = SOCKERRNO;
@@ -414,27 +379,27 @@ static unsigned int gethostbyname_thread (void *arg)
       tsd->sock_error = RESOLVER_ENOMEM;
   }
 
-  nnosLockMutex(tsd->mtx);
+  Curl_mutex_acquire(tsd->mtx);
   if(tsd->done) {
     /* too late, gotta clean up the mess */
-    nnosUnlockMutex(tsd->mtx);
+    Curl_mutex_release(tsd->mtx);
     destroy_thread_sync_data(tsd);
     free(td);
   }
   else {
     tsd->done = 1;
-    nnosUnlockMutex(tsd->mtx);
+    Curl_mutex_release(tsd->mtx);
   }
 
   return 0;
 }
 
+#endif /* HAVE_GETADDRINFO */
+
 /*
  * destroy_async_data() cleans up async resolver data and thread handle.
  */
-
-
-static void destroy_async_data (struct Curl_async *async)
+static void destroy_async_data(struct Curl_async *async)
 {
   if(async->os_specific) {
     struct thread_data *td = (struct thread_data*) async->os_specific;
@@ -444,10 +409,10 @@ static void destroy_async_data (struct Curl_async *async)
      * if the thread is still blocking in the resolve syscall, detach it and
      * let the thread do the cleanup...
      */
-    nnosLockMutex(td->tsd.mtx);
+    Curl_mutex_acquire(td->tsd.mtx);
     done = td->tsd.done;
     td->tsd.done = 1;
-    nnosUnlockMutex(td->tsd.mtx);
+    Curl_mutex_release(td->tsd.mtx);
 
     if(!done) {
       Curl_thread_destroy(td->thread_hnd);
@@ -473,13 +438,14 @@ static void destroy_async_data (struct Curl_async *async)
  *
  * Returns FALSE in case of failure, otherwise TRUE.
  */
-static _Bool init_resolve_thread (struct connectdata *conn,
-                                 const char *hostname, int port)
+static bool init_resolve_thread(struct connectdata *conn,
+                                const char *hostname, int port,
+                                const struct addrinfo *hints)
 {
   struct thread_data *td = calloc(1, sizeof(struct thread_data));
   int err = RESOLVER_ENOMEM;
 
-  conn->async.os_specific = (void*) td;
+  conn->async.os_specific = (void *)td;
   if(!td)
     goto err_exit;
 
@@ -489,7 +455,7 @@ static _Bool init_resolve_thread (struct connectdata *conn,
   conn->async.dns = NULL;
   td->thread_hnd = curl_thread_t_null;
 
-  if(!init_thread_sync_data(td, hostname, port, conn))
+  if(!init_thread_sync_data(td, hostname, port, hints, conn))
     goto err_exit;
 
   free(conn->async.hostname);
@@ -497,17 +463,14 @@ static _Bool init_resolve_thread (struct connectdata *conn,
   if(!conn->async.hostname)
     goto err_exit;
 
-
-
-  /* the resolver thread works on its own copy of the request */
-
+#ifdef HAVE_GETADDRINFO
+  td->thread_hnd = Curl_thread_create(getaddrinfo_thread, &td->tsd);
+#else
   td->thread_hnd = Curl_thread_create(gethostbyname_thread, &td->tsd);
-
+#endif
 
   if(!td->thread_hnd) {
-
     err = errno;
-
     goto err_exit;
   }
 
@@ -516,8 +479,7 @@ static _Bool init_resolve_thread (struct connectdata *conn,
  err_exit:
   destroy_async_data(&conn->async);
 
-  SET_ERRNO(err);
-
+  errno = err;
   return FALSE;
 }
 
@@ -525,10 +487,6 @@ static _Bool init_resolve_thread (struct connectdata *conn,
  * resolver_error() calls failf() with the appropriate message after a resolve
  * error
  */
-
-
-
-
 
 static CURLcode resolver_error(struct connectdata *conn)
 {
@@ -566,13 +524,13 @@ CURLcode Curl_resolver_wait_resolv(struct connectdata *conn,
   struct thread_data   *td = (struct thread_data*) conn->async.os_specific;
   CURLcode result = CURLE_OK;
 
-
+  DEBUGASSERT(conn && td);
 
   /* wait for the thread to resolve the name */
   if(Curl_thread_join(&td->thread_hnd))
     result = getaddrinfo_complete(conn);
-
-
+  else
+    DEBUGASSERT(0);
 
   conn->async.done = TRUE;
 
@@ -599,20 +557,20 @@ CURLcode Curl_resolver_wait_resolv(struct connectdata *conn,
 CURLcode Curl_resolver_is_resolved(struct connectdata *conn,
                                    struct Curl_dns_entry **entry)
 {
-  struct SessionHandle *data = conn->data;
+  struct Curl_easy *data = conn->data;
   struct thread_data   *td = (struct thread_data*) conn->async.os_specific;
   int done = 0;
 
   *entry = NULL;
 
   if(!td) {
-
+    DEBUGASSERT(td);
     return CURLE_COULDNT_RESOLVE_HOST;
   }
 
-  nnosLockMutex(td->tsd.mtx);
+  Curl_mutex_acquire(td->tsd.mtx);
   done = td->tsd.done;
-  nnosUnlockMutex(td->tsd.mtx);
+  Curl_mutex_release(td->tsd.mtx);
 
   if(done) {
     getaddrinfo_complete(conn);
@@ -627,7 +585,7 @@ CURLcode Curl_resolver_is_resolved(struct connectdata *conn,
   }
   else {
     /* poll for name lookup done with exponential backoff up to 250ms */
-    long elapsed = Curl_tvdiff(Curl_tvnow(), data->progress.t_startsingle);
+    time_t elapsed = Curl_tvdiff(Curl_tvnow(), data->progress.t_startsingle);
     if(elapsed < 0)
       elapsed = 0;
 
@@ -642,7 +600,7 @@ CURLcode Curl_resolver_is_resolved(struct connectdata *conn,
       td->poll_interval = 250;
 
     td->interval_end = elapsed + td->poll_interval;
-    Curl_expire(conn->data, td->poll_interval);
+    Curl_expire(conn->data, td->poll_interval, EXPIRE_ASYNC_NAME);
   }
 
   return CURLE_OK;
@@ -658,10 +616,10 @@ int Curl_resolver_getsock(struct connectdata *conn,
   return 0;
 }
 
+#ifndef HAVE_GETADDRINFO
 /*
  * Curl_getaddrinfo() - for platforms without getaddrinfo
  */
-
 Curl_addrinfo *Curl_resolver_getaddrinfo(struct connectdata *conn,
                                          const char *hostname,
                                          int port,
@@ -671,13 +629,12 @@ Curl_addrinfo *Curl_resolver_getaddrinfo(struct connectdata *conn,
 
   *waitp = 0; /* default to synchronous response */
 
-
   if(Curl_inet_pton(AF_INET, hostname, &in) > 0)
     /* This is a dotted IP address 123.123.123.123-style */
     return Curl_ip2addr(AF_INET, &in, hostname, port);
 
   /* fire up a new resolver thread! */
-  if(init_resolve_thread(conn, hostname, port)) {
+  if(init_resolve_thread(conn, hostname, port, NULL)) {
     *waitp = 1; /* expect asynchronous response */
     return NULL;
   }
@@ -686,91 +643,96 @@ Curl_addrinfo *Curl_resolver_getaddrinfo(struct connectdata *conn,
   return Curl_ipv4_resolve_r(hostname, port, NULL, 0);
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-CURLcode Curl_set_dns_servers(struct SessionHandle *data,
+#else /* !HAVE_GETADDRINFO */
+
+/*
+ * Curl_resolver_getaddrinfo() - for getaddrinfo
+ */
+Curl_addrinfo *Curl_resolver_getaddrinfo(struct connectdata *conn,
+                                         const char *hostname,
+                                         int port,
+                                         int *waitp)
+{
+  struct addrinfo hints;
+  Curl_addrinfo *res;
+  int error;
+  char sbuf[12];
+  int pf = PF_INET;
+
+  *waitp = 0; /* default to synchronous response */
+
+#ifndef USE_RESOLVE_ON_IPS
+  {
+    struct in_addr in;
+    /* First check if this is an IPv4 address string */
+    if(Curl_inet_pton(AF_INET, hostname, &in) > 0)
+      /* This is a dotted IP address 123.123.123.123-style */
+      return Curl_ip2addr(AF_INET, &in, hostname, port);
+  }
+#ifdef CURLRES_IPV6
+  {
+    struct in6_addr in6;
+    /* check if this is an IPv6 address string */
+    if(Curl_inet_pton(AF_INET6, hostname, &in6) > 0)
+      /* This is an IPv6 address literal */
+      return Curl_ip2addr(AF_INET6, &in6, hostname, port);
+  }
+#endif /* CURLRES_IPV6 */
+#endif /* !USE_RESOLVE_ON_IPS */
+
+#ifdef CURLRES_IPV6
+  /*
+   * Check if a limited name resolve has been requested.
+   */
+  switch(conn->ip_version) {
+  case CURL_IPRESOLVE_V4:
+    pf = PF_INET;
+    break;
+  case CURL_IPRESOLVE_V6:
+    pf = PF_INET6;
+    break;
+  default:
+    pf = PF_UNSPEC;
+    break;
+  }
+
+  if((pf != PF_INET) && !Curl_ipv6works())
+    /* The stack seems to be a non-IPv6 one */
+    pf = PF_INET;
+#endif /* CURLRES_IPV6 */
+
+  memset(&hints, 0, sizeof(hints));
+  hints.ai_family = pf;
+  hints.ai_socktype = conn->socktype;
+
+  snprintf(sbuf, sizeof(sbuf), "%d", port);
+
+  /* fire up a new resolver thread! */
+  if(init_resolve_thread(conn, hostname, port, &hints)) {
+    *waitp = 1; /* expect asynchronous response */
+    return NULL;
+  }
+
+  /* fall-back to blocking version */
+  infof(conn->data, "init_resolve_thread() failed for %s; %s\n",
+        hostname, Curl_strerror(conn, errno));
+
+  error = Curl_getaddrinfo_ex(hostname, sbuf, &hints, &res);
+  if(error) {
+    infof(conn->data, "getaddrinfo() failed for %s:%d; %s\n",
+          hostname, port, Curl_strerror(conn, SOCKERRNO));
+    return NULL;
+  }
+  else {
+    Curl_addrinfo_set_port(res, port);
+  }
+
+  return res;
+}
+
+#endif /* !HAVE_GETADDRINFO */
+
+CURLcode Curl_set_dns_servers(struct Curl_easy *data,
                               char *servers)
 {
   (void)data;
@@ -779,7 +741,7 @@ CURLcode Curl_set_dns_servers(struct SessionHandle *data,
 
 }
 
-CURLcode Curl_set_dns_interface(struct SessionHandle *data,
+CURLcode Curl_set_dns_interface(struct Curl_easy *data,
                                 const char *interf)
 {
   (void)data;
@@ -787,7 +749,7 @@ CURLcode Curl_set_dns_interface(struct SessionHandle *data,
   return CURLE_NOT_BUILT_IN;
 }
 
-CURLcode Curl_set_dns_local_ip4(struct SessionHandle *data,
+CURLcode Curl_set_dns_local_ip4(struct Curl_easy *data,
                                 const char *local_ip4)
 {
   (void)data;
@@ -795,10 +757,12 @@ CURLcode Curl_set_dns_local_ip4(struct SessionHandle *data,
   return CURLE_NOT_BUILT_IN;
 }
 
-CURLcode Curl_set_dns_local_ip6(struct SessionHandle *data,
+CURLcode Curl_set_dns_local_ip6(struct Curl_easy *data,
                                 const char *local_ip6)
 {
   (void)data;
   (void)local_ip6;
   return CURLE_NOT_BUILT_IN;
 }
+
+#endif /* CURLRES_THREADED */

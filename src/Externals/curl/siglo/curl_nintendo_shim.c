@@ -9,6 +9,7 @@
 #include <string.h>
 #include <time.h>
 #include <sys/time.h>
+#include "timeval.h" /* struct curltime */
 
 /* From nnc/os/os_Tick.h, nnc/socket and nn/nn_Abort.h (C bindings). */
 typedef int64_t nnosTick;
@@ -24,9 +25,8 @@ void Curl_SigloFree(void *pointer);
 void nndetailDiagAbortFormatImpl(const char *condition, const char *function,
     const char *fileName, int lineNumber, const char *format, ...)
   __attribute__((noreturn));
-#define NNC_ABORT(...) nndetailDiagAbortFormatImpl("NNC_ABORT", __func__, \
-  "D:\\home\\teamcity2\\work\\sdk\\Externals\\curl\\siglo\\curl_nintendo_shim.c", \
-  __LINE__, __VA_ARGS__)
+/* The 2.7.7 SDK build compiles the abort text out: every argument is "". */
+#define NNC_ABORT(...) nndetailDiagAbortFormatImpl("", "", "", 0, "")
 time_t nnCurlShim_time(time_t *timep)
 {
     nnosTick tick;
@@ -45,9 +45,9 @@ time_t nnCurlShim_time(time_t *timep)
 }
 
 
-struct timeval nnCurlShim_get_timeval(struct timeval *ptime)
+struct curltime nnCurlShim_get_timeval(struct curltime *ptime)
 {
-    struct timeval now;
+    struct curltime now;
 
     nnosTick tick = nnosGetSystemTick();
     int64_t tickFrequency = nnosGetSystemTickFrequency();

@@ -20,46 +20,35 @@
  *
  ***************************************************************************/
 
-#include <stdlib.h>
+#include "curl_setup.h"
 
-/* The original strdup operation calls this Nintendo allocator entry point.
- * Its declaration is recorded in curl_nintendo_allocator.c's DWARF.
- */
-extern char *Curl_SigloStrdup(const char *string);
+#include <curl/curl.h>
+#include "curl_memory.h"
 
-/* Upstream curl-7_50_3 getenv.c, with the target's non-Windows configuration. */
-static char *GetEnv(const char *variable)
+#include "memdebug.h"
+
+static
+char *GetEnv(const char *variable)
 {
+#if defined(_WIN32_WCE) || defined(CURL_WINDOWS_APP)
+  (void)variable;
+  return NULL;
+#else
+#ifdef WIN32
+  char env[MAX_PATH]; /* MAX_PATH is from windef.h */
+  char *temp = getenv(variable);
+  env[0] = '\0';
+  if(temp != NULL)
+    ExpandEnvironmentStringsA(temp, env, sizeof(env));
+  return (env[0] != '\0')?strdup(env):NULL;
+#else
   char *env = getenv(variable);
-  return (env && env[0]) ? Curl_SigloStrdup(env) : NULL;
+  return (env && env[0])?strdup(env):NULL;
+#endif
+#endif
 }
 
 char *curl_getenv(const char *v)
 {
   return GetEnv(v);
 }
-
-/*
- * COPYRIGHT AND PERMISSION NOTICE
- *
- * Copyright (c) 1996 - 2016, Daniel Stenberg, <daniel@haxx.se>, and many
- * contributors, see the THANKS file.
- *
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright
- * notice and this permission notice appear in all copies.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
- * OR OTHER DEALINGS IN THE SOFTWARE.
- *
- * Except as contained in this notice, the name of a copyright holder shall not
- * be used in advertising or otherwise to promote the sale, use or other dealings
- * in this Software without prior written authorization of the copyright holder.
- */

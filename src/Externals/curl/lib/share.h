@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_SHARE_H
+#define HEADER_CURL_SHARE_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -20,39 +22,40 @@
  *
  ***************************************************************************/
 
-#ifndef D3_RECOVERED_CURL_SHARE_H
-#define D3_RECOVERED_CURL_SHARE_H
+#include "curl_setup.h"
+#include <curl/curl.h>
+#include "cookie.h"
+#include "urldata.h"
 
-#include <stddef.h>
-#include "Programs/Eris/Outputs/Include/curl/curl.h"
+/* SalfordC says "A structure member may not be volatile". Hence:
+ */
+#ifdef __SALFORDC__
+#define CURL_VOLATILE
+#else
+#define CURL_VOLATILE volatile
+#endif
 
-/* Callback declarations: original curl.h:2266 and :2270. */
-typedef void (*curl_lock_function)(CURL *, curl_lock_data, curl_lock_access, void *);
-typedef void (*curl_unlock_function)(CURL *, curl_lock_data, void *);
-
-struct curl_hash;
-struct CookieInfo;
-struct curl_ssl_session;
-struct SessionHandle;
-
-/* Original share.h:39; NSS DIE 0x07c1273d. */
+/* this struct is libcurl-private, don't export details */
 struct Curl_share {
   unsigned int specifier;
-  volatile unsigned int dirty;
+  CURL_VOLATILE unsigned int dirty;
+
   curl_lock_function lockfunc;
   curl_unlock_function unlockfunc;
   void *clientdata;
-  struct curl_hash *hostcache;
+
+  struct curl_hash hostcache;
+#if !defined(CURL_DISABLE_HTTP) && !defined(CURL_DISABLE_COOKIES)
   struct CookieInfo *cookies;
+#endif
+
   struct curl_ssl_session *sslsession;
   size_t max_ssl_sessions;
   long sessionage;
 };
-_Static_assert(sizeof(struct Curl_share) == 72, "Curl_share size");
-_Static_assert(offsetof(struct Curl_share, lockfunc) == 8, "Curl_share lockfunc");
-_Static_assert(offsetof(struct Curl_share, unlockfunc) == 16, "Curl_share unlockfunc");
-_Static_assert(offsetof(struct Curl_share, clientdata) == 24, "Curl_share clientdata");
 
-CURLSHcode Curl_share_lock(struct SessionHandle *, curl_lock_data, curl_lock_access);
-CURLSHcode Curl_share_unlock(struct SessionHandle *, curl_lock_data);
-#endif
+CURLSHcode Curl_share_lock(struct Curl_easy *, curl_lock_data,
+                           curl_lock_access);
+CURLSHcode Curl_share_unlock(struct Curl_easy *, curl_lock_data);
+
+#endif /* HEADER_CURL_SHARE_H */

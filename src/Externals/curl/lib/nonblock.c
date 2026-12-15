@@ -20,62 +20,79 @@
  *
  ***************************************************************************/
 
+#include "curl_setup.h"
+
+#ifdef HAVE_SYS_IOCTL_H
+#include <sys/ioctl.h>
+#endif
+#ifdef HAVE_FCNTL_H
 #include <fcntl.h>
+#endif
 
-/* Nintendo's curl_socket_t is int (original DWARF, curl.h:130). */
-typedef int curl_socket_t;
+#if (defined(HAVE_IOCTL_FIONBIO) && defined(NETWARE))
+#include <sys/filio.h>
+#endif
+#ifdef __VMS
+#include <in.h>
+#include <inet.h>
+#endif
 
-/* The original branch targets this SDK C import, with three int arguments
- * in w0/w1/w2. The dynamic PLT relocation authenticates its spelling.
- * Kept local because this complete owner needs no other SDK declarations. */
-extern int nnsocketFcntl(int sockfd, int command, int flags);
-
-/* Recover the Nintendo specialization of curl's nonblocking wrapper.
- * Original DWARF records flags=2; no F_GETFL call is emitted. The native
- * O_RDWR, F_SETFL and O_NONBLOCK values are 2, 4 and 0x800 respectively. */
-
-
-
-
-
-
-
-
-
-
-
-int curlx_nonblock(curl_socket_t sockfd,
-                   int nonblock)
-{
-  int flags = O_RDWR;
-
-  if(nonblock)
-    return nnsocketFcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
-  else
-    return nnsocketFcntl(sockfd, F_SETFL, flags & (~O_NONBLOCK));
-}
+#include "nonblock.h"
 
 /*
- * COPYRIGHT AND PERMISSION NOTICE
- *
- * Copyright (c) 1996 - 2016, Daniel Stenberg, <daniel@haxx.se>, and many
- * contributors, see the THANKS file.
- *
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright
- * notice and this permission notice appear in all copies.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
- * OR OTHER DEALINGS IN THE SOFTWARE.
- *
- * Except as contained in this notice, the name of a copyright holder shall not
- * be used in advertising or otherwise to promote the sale, use or other dealings
- * in this Software without prior written authorization of the copyright holder.
+ * curlx_nonblock() set the given socket to either blocking or non-blocking
+ * mode based on the 'nonblock' boolean argument. This function is highly
+ * portable.
  */
+int curlx_nonblock(curl_socket_t sockfd,    /* operate on this */
+                   int nonblock   /* TRUE or FALSE */)
+{
+#if defined(USE_NNSSL)
+
+  /* Nintendo SDK: no F_GETFL, the descriptor is always O_RDWR */
+  int flags = O_RDWR;
+  if(nonblock)
+    return nnsocketFcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
+  return nnsocketFcntl(sockfd, F_SETFL, flags & (~O_NONBLOCK));
+
+#elif defined(USE_BLOCKING_SOCKETS)
+
+  return 0; /* returns success */
+
+#elif defined(HAVE_FCNTL_O_NONBLOCK)
+
+  /* most recent unix versions */
+  int flags;
+  flags = sfcntl(sockfd, F_GETFL, 0);
+  if(nonblock)
+    return sfcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
+  return sfcntl(sockfd, F_SETFL, flags & (~O_NONBLOCK));
+
+#elif defined(HAVE_IOCTL_FIONBIO)
+
+  /* older unix versions */
+  int flags = nonblock ? 1 : 0;
+  return ioctl(sockfd, FIONBIO, &flags);
+
+#elif defined(HAVE_IOCTLSOCKET_FIONBIO)
+
+  /* Windows */
+  unsigned long flags = nonblock ? 1UL : 0UL;
+  return ioctlsocket(sockfd, FIONBIO, &flags);
+
+#elif defined(HAVE_IOCTLSOCKET_CAMEL_FIONBIO)
+
+  /* Amiga */
+  long flags = nonblock ? 1L : 0L;
+  return IoctlSocket(sockfd, FIONBIO, (char *)&flags);
+
+#elif defined(HAVE_SETSOCKOPT_SO_NONBLOCK)
+
+  /* BeOS */
+  long b = nonblock ? 1L : 0L;
+  return setsockopt(sockfd, SOL_SOCKET, SO_NONBLOCK, &b, sizeof(b));
+
+#else
+#  error "no non-blocking method was found/used/set"
+#endif
+}

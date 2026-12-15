@@ -5,11 +5,11 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2013, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
- * are also available at http://curl.haxx.se/docs/copyright.html.
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
@@ -20,95 +20,22 @@
  *
  ***************************************************************************/
 
-#include <stddef.h>
-#include <string.h>
+#include "curl_setup.h"
 
-/* Original hash.h and llist.h declarations, confirmed by this owner's DWARF.
- * Kept local while this owner is recovered independently. */
-typedef void (*curl_llist_dtor)(void *, void *);
+#include <curl/curl.h>
 
-struct curl_llist_element {
-  void *ptr;
-  struct curl_llist_element *prev;
-  struct curl_llist_element *next;
-};
+#include "hash.h"
+#include "llist.h"
+#include "curl_memory.h"
 
-struct curl_llist {
-  struct curl_llist_element *head;
-  struct curl_llist_element *tail;
-  curl_llist_dtor dtor;
-  size_t size;
-};
-
-typedef size_t (*hash_function)(void *, size_t, size_t);
-typedef size_t (*comp_function)(void *, size_t, void *, size_t);
-typedef void (*curl_hash_dtor)(void *);
-
-struct curl_hash {
-  struct curl_llist **table;
-  hash_function hash_func;
-  comp_function comp_func;
-  curl_hash_dtor dtor;
-  int slots;
-  size_t size;
-};
-
-struct curl_hash_element {
-  void *ptr;
-  char *key;
-  size_t key_len;
-};
-
-struct curl_hash_iterator {
-  struct curl_hash *hash;
-  int slot_index;
-  struct curl_llist_element *current_element;
-};
-
-_Static_assert(sizeof(size_t) == 8, "size_t");
-_Static_assert(sizeof(struct curl_llist_element) == 24, "curl_llist_element");
-_Static_assert(offsetof(struct curl_llist_element, prev) == 8, "element prev");
-_Static_assert(offsetof(struct curl_llist_element, next) == 16, "element next");
-_Static_assert(sizeof(struct curl_llist) == 32, "curl_llist");
-_Static_assert(offsetof(struct curl_llist, tail) == 8, "list tail");
-_Static_assert(offsetof(struct curl_llist, dtor) == 16, "list dtor");
-_Static_assert(offsetof(struct curl_llist, size) == 24, "list size");
-_Static_assert(sizeof(struct curl_hash) == 48, "curl_hash");
-_Static_assert(offsetof(struct curl_hash, hash_func) == 8, "hash function");
-_Static_assert(offsetof(struct curl_hash, comp_func) == 16, "hash comparator");
-_Static_assert(offsetof(struct curl_hash, dtor) == 24, "hash dtor");
-_Static_assert(offsetof(struct curl_hash, slots) == 32, "hash slots");
-_Static_assert(offsetof(struct curl_hash, size) == 40, "hash size");
-_Static_assert(sizeof(struct curl_hash_element) == 24, "curl_hash_element");
-_Static_assert(offsetof(struct curl_hash_element, key) == 8, "hash element key");
-_Static_assert(offsetof(struct curl_hash_element, key_len) == 16,
-               "hash element key length");
-_Static_assert(sizeof(struct curl_hash_iterator) == 24, "curl_hash_iterator");
-_Static_assert(offsetof(struct curl_hash_iterator, slot_index) == 8,
-               "iterator slot index");
-_Static_assert(offsetof(struct curl_hash_iterator, current_element) == 16,
-               "iterator current element");
-
-extern struct curl_llist *Curl_llist_alloc(curl_llist_dtor dtor);
-extern int Curl_llist_insert_next(struct curl_llist *list,
-                                  struct curl_llist_element *e,
-                                  const void *p);
-extern int Curl_llist_remove(struct curl_llist *list,
-                             struct curl_llist_element *e, void *user);
-extern void Curl_llist_destroy(struct curl_llist *list, void *user);
-
-/* Original curl_nintendo_allocator.c declarations and allocation mappings. */
-extern void *Curl_SigloMalloc(size_t sizeToAllocate);
-extern void Curl_SigloFree(void *pointer);
+/* The last #include file should be: */
+#include "memdebug.h"
 
 static void
 hash_element_dtor(void *user, void *element)
 {
   struct curl_hash *h = (struct curl_hash *) user;
   struct curl_hash_element *e = (struct curl_hash_element *) element;
-
-  Curl_SigloFree(e->key);
-  e->key = NULL;
 
   if(e->ptr) {
     h->dtor(e->ptr);
@@ -117,10 +44,15 @@ hash_element_dtor(void *user, void *element)
 
   e->key_len = 0;
 
-  Curl_SigloFree(e);
+  free(e);
 }
 
-/* return 1 on error, 0 is fine */
+/* Initializes a hash structure.
+ * Return 1 on error, 0 is fine.
+ *
+ * @unittest: 1602
+ * @unittest: 1603
+ */
 int
 Curl_hash_init(struct curl_hash *h,
                int slots,
@@ -140,92 +72,46 @@ Curl_hash_init(struct curl_hash *h,
   h->size = 0;
   h->slots = slots;
 
-  h->table = Curl_SigloMalloc(slots * sizeof(struct curl_llist *));
+  h->table = malloc(slots * sizeof(struct curl_llist));
   if(h->table) {
-    for(i = 0; i < slots; ++i) {
-      h->table[i] = Curl_llist_alloc((curl_llist_dtor) hash_element_dtor);
-      if(!h->table[i]) {
-        while(i--) {
-          Curl_llist_destroy(h->table[i], NULL);
-          h->table[i] = NULL;
-        }
-        Curl_SigloFree(h->table);
-        h->table = NULL;
-        h->slots = 0;
-        return 1; /* failure */
-      }
-    }
+    for(i = 0; i < slots; ++i)
+      Curl_llist_init(&h->table[i], (curl_llist_dtor) hash_element_dtor);
     return 0; /* fine */
   }
-  else {
-    h->slots = 0;
-    return 1; /* failure */
-  }
+  h->slots = 0;
+  return 1; /* failure */
 }
-
-struct curl_hash *
-Curl_hash_alloc(int slots,
-                hash_function hfunc,
-                comp_function comparator,
-                curl_hash_dtor dtor)
-{
-  struct curl_hash *h;
-
-  if(!slots || !hfunc || !comparator ||!dtor) {
-    return NULL; /* failure */
-  }
-
-  h = Curl_SigloMalloc(sizeof(struct curl_hash));
-  if(h) {
-    if(Curl_hash_init(h, slots, hfunc, comparator, dtor)) {
-      /* failure */
-      Curl_SigloFree(h);
-      h = NULL;
-    }
-  }
-
-  return h;
-}
-
-
 
 static struct curl_hash_element *
 mk_hash_element(const void *key, size_t key_len, const void *p)
 {
-  struct curl_hash_element *he = Curl_SigloMalloc(sizeof(struct curl_hash_element));
-
+  /* allocate the struct plus memory after it to store the key */
+  struct curl_hash_element *he = malloc(sizeof(struct curl_hash_element) +
+                                        key_len);
   if(he) {
-    void *dupkey = Curl_SigloMalloc(key_len);
-    if(dupkey) {
-      /* copy the key */
-      memcpy(dupkey, key, key_len);
-
-      he->key = dupkey;
-      he->key_len = key_len;
-      he->ptr = (void *) p;
-    }
-    else {
-      /* failed to duplicate the key, free memory and fail */
-      Curl_SigloFree(he);
-      he = NULL;
-    }
+    /* copy the key */
+    memcpy(he->key, key, key_len);
+    he->key_len = key_len;
+    he->ptr = (void *) p;
   }
   return he;
 }
 
-#define FETCH_LIST(x,y,z) x->table[x->hash_func(y, z, x->slots)]
+#define FETCH_LIST(x,y,z) &x->table[x->hash_func(y, z, x->slots)]
 
 /* Insert the data in the hash. If there already was a match in the hash,
  * that data is replaced.
  *
  * @unittest: 1305
+ * @unittest: 1602
+ * @unittest: 1603
  */
 void *
 Curl_hash_add(struct curl_hash *h, void *key, size_t key_len, void *p)
 {
   struct curl_hash_element  *he;
   struct curl_llist_element *le;
-  struct curl_llist *l = FETCH_LIST (h, key, key_len);
+  struct curl_llist *l = FETCH_LIST(h, key, key_len);
 
   for(le = l->head; le; le = le->next) {
     he = (struct curl_hash_element *) le->ptr;
@@ -238,24 +124,19 @@ Curl_hash_add(struct curl_hash *h, void *key, size_t key_len, void *p)
 
   he = mk_hash_element(key, key_len, p);
   if(he) {
-    if(Curl_llist_insert_next(l, l->tail, he)) {
-      ++h->size;
-      return p; /* return the new entry */
-    }
-    /*
-     * Couldn't insert it, destroy the 'he' element and the key again. We
-     * don't call hash_element_dtor() since that would also call the
-     * "destructor" for the actual data 'p'. When we fail, we shall not touch
-     * that data.
-     */
-    Curl_SigloFree(he->key);
-    Curl_SigloFree(he);
+    Curl_llist_insert_next(l, l->tail, he, &he->list);
+    ++h->size;
+    return p; /* return the new entry */
   }
 
   return NULL; /* failure */
 }
 
-/* remove the identified hash entry, returns non-zero on failure */
+/* Remove the identified hash entry.
+ * Returns non-zero on failure.
+ *
+ * @unittest: 1603
+ */
 int Curl_hash_delete(struct curl_hash *h, void *key, size_t key_len)
 {
   struct curl_llist_element *le;
@@ -273,6 +154,10 @@ int Curl_hash_delete(struct curl_hash *h, void *key, size_t key_len)
   return 1;
 }
 
+/* Retrieves a hash element.
+ *
+ * @unittest: 1603
+ */
 void *
 Curl_hash_pick(struct curl_hash *h, void *key, size_t key_len)
 {
@@ -293,24 +178,57 @@ Curl_hash_pick(struct curl_hash *h, void *key, size_t key_len)
   return NULL;
 }
 
-
-
+#if defined(DEBUGBUILD) && defined(AGGRESIVE_TEST)
 void
-Curl_hash_clean(struct curl_hash *h)
+Curl_hash_apply(curl_hash *h, void *user,
+                void (*cb)(void *user, void *ptr))
+{
+  struct curl_llist_element  *le;
+  int                  i;
+
+  for(i = 0; i < h->slots; ++i) {
+    for(le = (h->table[i])->head;
+        le;
+        le = le->next) {
+      curl_hash_element *el = le->ptr;
+      cb(user, el->ptr);
+    }
+  }
+}
+#endif
+
+/* Destroys all the entries in the given hash and resets its attributes,
+ * prepping the given hash for [static|dynamic] deallocation.
+ *
+ * @unittest: 1305
+ * @unittest: 1602
+ * @unittest: 1603
+ */
+void
+Curl_hash_destroy(struct curl_hash *h)
 {
   int i;
 
   for(i = 0; i < h->slots; ++i) {
-    Curl_llist_destroy(h->table[i], (void *) h);
-    h->table[i] = NULL;
+    Curl_llist_destroy(&h->table[i], (void *) h);
   }
 
-  Curl_SigloFree(h->table);
-  h->table = NULL;
+  Curl_safefree(h->table);
   h->size = 0;
   h->slots = 0;
 }
 
+/* Removes all the entries in the given hash.
+ *
+ * @unittest: 1602
+ */
+void
+Curl_hash_clean(struct curl_hash *h)
+{
+  Curl_hash_clean_with_criterium(h, NULL, NULL);
+}
+
+/* Cleans all entries that pass the comp function criteria. */
 void
 Curl_hash_clean_with_criterium(struct curl_hash *h, void *user,
                                int (*comp)(void *, void *))
@@ -324,13 +242,13 @@ Curl_hash_clean_with_criterium(struct curl_hash *h, void *user,
     return;
 
   for(i = 0; i < h->slots; ++i) {
-    list = h->table[i];
+    list = &h->table[i];
     le = list->head; /* get first list entry */
     while(le) {
       struct curl_hash_element *he = le->ptr;
       lnext = le->next;
       /* ask the callback function if we shall remove this entry or not */
-      if(comp(user, he->ptr)) {
+      if(comp == NULL || comp(user, he->ptr)) {
         Curl_llist_remove(list, le, (void *) h);
         --h->size; /* one less entry in the hash now */
       }
@@ -339,42 +257,25 @@ Curl_hash_clean_with_criterium(struct curl_hash *h, void *user,
   }
 }
 
-void
-Curl_hash_destroy(struct curl_hash *h)
+size_t Curl_hash_str(void *key, size_t key_length, size_t slots_num)
 {
-  if(!h)
-    return;
-
-  Curl_hash_clean(h);
-
-  Curl_SigloFree(h);
-}
-
-size_t Curl_hash_str(void* key, size_t key_length, size_t slots_num)
-{
-  const char* key_str = (const char *) key;
+  const char *key_str = (const char *) key;
   const char *end = key_str + key_length;
   unsigned long h = 5381;
 
   while(key_str < end) {
     h += h << 5;
-    /* Original char is unsigned; the maintained recipe uses signed char. */
-    h ^= (unsigned long) (unsigned char) *key_str++;
+    h ^= (unsigned long) *key_str++;
   }
 
   return (h % slots_num);
 }
 
-size_t Curl_str_key_compare(void*k1, size_t key1_len, void*k2, size_t key2_len)
+size_t Curl_str_key_compare(void *k1, size_t key1_len,
+                            void *k2, size_t key2_len)
 {
-  char *key1 = (char *)k1;
-  char *key2 = (char *)k2;
-
-  if(key1_len == key2_len &&
-      *key1 == *key2 &&
-      memcmp(key1, key2, key1_len) == 0) {
+  if((key1_len == key2_len) && !memcmp(k1, k2, key1_len))
     return 1;
-  }
 
   return 0;
 }
@@ -400,8 +301,8 @@ Curl_hash_next_element(struct curl_hash_iterator *iter)
   /* If we have reached the end of the list, find the next one */
   if(!iter->current_element) {
     for(i = iter->slot_index;i < h->slots;i++) {
-      if(h->table[i]->head) {
-        iter->current_element = h->table[i]->head;
+      if(h->table[i].head) {
+        iter->current_element = h->table[i].head;
         iter->slot_index = i+1;
         break;
       }
@@ -412,8 +313,42 @@ Curl_hash_next_element(struct curl_hash_iterator *iter)
     struct curl_hash_element *he = iter->current_element->ptr;
     return he;
   }
-  else {
-    iter->current_element = NULL;
-    return NULL;
-  }
+  iter->current_element = NULL;
+  return NULL;
 }
+
+#if 0 /* useful function for debugging hashes and their contents */
+void Curl_hash_print(struct curl_hash *h,
+                     void (*func)(void *))
+{
+  struct curl_hash_iterator iter;
+  struct curl_hash_element *he;
+  int last_index = -1;
+
+  if(!h)
+    return;
+
+  fprintf(stderr, "=Hash dump=\n");
+
+  Curl_hash_start_iterate(h, &iter);
+
+  he = Curl_hash_next_element(&iter);
+  while(he) {
+    if(iter.slot_index != last_index) {
+      fprintf(stderr, "index %d:", iter.slot_index);
+      if(last_index >= 0) {
+        fprintf(stderr, "\n");
+      }
+      last_index = iter.slot_index;
+    }
+
+    if(func)
+      func(he->ptr);
+    else
+      fprintf(stderr, " [%p]", (void *)he->ptr);
+
+    he = Curl_hash_next_element(&iter);
+  }
+  fprintf(stderr, "\n");
+}
+#endif

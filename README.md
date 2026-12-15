@@ -150,14 +150,14 @@ platforms. Code that goal does not need will not be decompiled or matched furthe
   source with no debug information; NSD3Recomp replaces it with its own audio. Nine
   Nintendo SDK startup functions belong to the SDK's runtime object; NSD3Recomp's
   platform layer replaces the SDK. See [library_functions.md](docs/library_functions.md).
-- **Functions 2.7.7 added with no name and no owner** (418, label `U`). With no debug
+- **Functions 2.7.7 added with no name and no owner** (295, label `U`). With no debug
   file for 2.7.7 they have neither, and no written function calls them. By their
-  neighbours they are pieces of curl, DemonWare, the Domino physics library, zlib and
-  the console menus.
+  neighbours they are pieces of DemonWare, the Domino physics library, zlib and the
+  console menus.
 - **Byte-for-byte matches for the online libraries.** The DemonWare client (285
-  functions) and curl (140) are written but not matching. The recompile plays offline;
-  mods that need server data (seasons, season themes, Challenge Rifts) supply it
-  locally instead.
+  functions) is written but not matching. Curl is the release the game uses (7.55.1),
+  with 266 of its 389 functions matched. The recompile plays offline; mods that need
+  server data (seasons, season themes, Challenge Rifts) supply it locally instead.
 - **Byte-for-byte matches for the rest of the written code.** The other non-matching
   functions are written to follow 2.7.7, and differ in the code the compiler produces,
   most often register allocation, scheduling or block layout; each has a

@@ -20,21 +20,15 @@
  *
  ***************************************************************************/
 
-#include <stddef.h>
+#include "curl_setup.h"
 
-/* curl/curl.h:2083 in the original DWARF; local to this isolated owner. */
-struct curl_slist {
-  char *data;
-  struct curl_slist *next;
-};
-_Static_assert(sizeof(struct curl_slist) == 16, "curl_slist size");
-_Static_assert(offsetof(struct curl_slist, data) == 0, "curl_slist data");
-_Static_assert(offsetof(struct curl_slist, next) == 8, "curl_slist next");
+#include <curl/curl.h>
 
-/* curl_nintendo_allocator.c:80,85,95: authenticated SDK allocator wrappers. */
-extern void *Curl_SigloMalloc(size_t sizeToAllocate);
-extern void Curl_SigloFree(void *pointer);
-extern char *Curl_SigloStrdup(const char *string);
+#include "slist.h"
+
+/* The last #include files should be: */
+#include "curl_memory.h"
+#include "memdebug.h"
 
 /* returns last node in linked list */
 static struct curl_slist *slist_get_last(struct curl_slist *list)
@@ -67,9 +61,9 @@ struct curl_slist *Curl_slist_append_nodup(struct curl_slist *list, char *data)
   struct curl_slist     *last;
   struct curl_slist     *new_item;
 
-  /* DEBUGASSERT(data) is absent in the original release build. */
+  DEBUGASSERT(data);
 
-  new_item = Curl_SigloMalloc(sizeof(struct curl_slist));
+  new_item = malloc(sizeof(struct curl_slist));
   if(!new_item)
     return NULL;
 
@@ -95,19 +89,41 @@ struct curl_slist *Curl_slist_append_nodup(struct curl_slist *list, char *data)
 struct curl_slist *curl_slist_append(struct curl_slist *list,
                                      const char *data)
 {
-  char *dupdata = Curl_SigloStrdup(data);
+  char *dupdata = strdup(data);
 
   if(!dupdata)
     return NULL;
 
   list = Curl_slist_append_nodup(list, dupdata);
   if(!list)
-    Curl_SigloFree(dupdata);
+    free(dupdata);
 
   return list;
 }
 
-/* Curl_slist_duplicate has no original emitted identity in this owner. */
+/*
+ * Curl_slist_duplicate() duplicates a linked list. It always returns the
+ * address of the first record of the cloned list or NULL in case of an
+ * error (or if the input list was NULL).
+ */
+struct curl_slist *Curl_slist_duplicate(struct curl_slist *inlist)
+{
+  struct curl_slist *outlist = NULL;
+  struct curl_slist *tmp;
+
+  while(inlist) {
+    tmp = curl_slist_append(outlist, inlist->data);
+
+    if(!tmp) {
+      curl_slist_free_all(outlist);
+      return NULL;
+    }
+
+    outlist = tmp;
+    inlist = inlist->next;
+  }
+  return outlist;
+}
 
 /* be nice and clean up resources */
 void curl_slist_free_all(struct curl_slist *list)
@@ -121,35 +137,8 @@ void curl_slist_free_all(struct curl_slist *list)
   item = list;
   do {
     next = item->next;
-    Curl_SigloFree(item->data);
-    item->data = NULL;
-    Curl_SigloFree(item);
+    Curl_safefree(item->data);
+    free(item);
     item = next;
   } while(next);
 }
-
-
-/*
- * COPYRIGHT AND PERMISSION NOTICE
- *
- * Copyright (c) 1996 - 2016, Daniel Stenberg, <daniel@haxx.se>, and many
- * contributors, see the THANKS file.
- *
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright
- * notice and this permission notice appear in all copies.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
- * OR OTHER DEALINGS IN THE SOFTWARE.
- *
- * Except as contained in this notice, the name of a copyright holder shall not
- * be used in advertising or otherwise to promote the sale, use or other dealings
- * in this Software without prior written authorization of the copyright holder.
- */

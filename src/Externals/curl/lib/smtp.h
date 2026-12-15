@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_SMTP_H
+#define HEADER_CURL_SMTP_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 2009 - 2014, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,62 +22,70 @@
  *
  ***************************************************************************/
 
+#include "pingpong.h"
+#include "curl_sasl.h"
 
-/* Original DWARF declarations consumed by bundles.c, CU DIE 0x07c8ece6.
- * Complete definitions for every by-value type; pointer-only types are forward
- * declarations. No synthetic padding, hidden implementation body or API stub.
- */
-#ifndef D3_RECOVERED_EXTERNALS_CURL_LIB_SMTP_H
-#define D3_RECOVERED_EXTERNALS_CURL_LIB_SMTP_H
-
-#include <stddef.h>
-#include <stdint.h>
-#include "Externals/curl/lib/curl_sasl.h"
-#include "Externals/curl/lib/pingpong.h"
-
-struct SASL;
-struct pingpong;
-
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/smtp.h:48; DIE 0x7c92601 */
+/****************************************************************************
+ * SMTP unique setup
+ ***************************************************************************/
 typedef enum {
-  SMTP_STOP = 0,
-  SMTP_SERVERGREET = 1,
-  SMTP_EHLO = 2,
-  SMTP_HELO = 3,
-  SMTP_STARTTLS = 4,
-  SMTP_UPGRADETLS = 5,
-  SMTP_AUTH = 6,
-  SMTP_COMMAND = 7,
-  SMTP_MAIL = 8,
-  SMTP_RCPT = 9,
-  SMTP_DATA = 10,
-  SMTP_POSTDATA = 11,
-  SMTP_QUIT = 12,
-  SMTP_LAST = 13
+  SMTP_STOP,        /* do nothing state, stops the state machine */
+  SMTP_SERVERGREET, /* waiting for the initial greeting immediately after
+                       a connect */
+  SMTP_EHLO,
+  SMTP_HELO,
+  SMTP_STARTTLS,
+  SMTP_UPGRADETLS,  /* asynchronously upgrade the connection to SSL/TLS
+                       (multi mode only) */
+  SMTP_AUTH,
+  SMTP_COMMAND,     /* VRFY, EXPN, NOOP, RSET and HELP */
+  SMTP_MAIL,        /* MAIL FROM */
+  SMTP_RCPT,        /* RCPT TO */
+  SMTP_DATA,
+  SMTP_POSTDATA,
+  SMTP_QUIT,
+  SMTP_LAST         /* never used */
 } smtpstate;
 
-_Static_assert(sizeof(smtpstate) == 4, "smtpstate size");
-
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/smtp.h:65; DIE 0x7c92598 */
-struct smtp_conn {
-  struct pingpong pp; /* 0x0 */
-  smtpstate state; /* 0x70 */
-  _Bool ssldone; /* 0x74 */
-  char *domain; /* 0x78 */
-  struct SASL sasl; /* 0x80 */
-  _Bool tls_supported; /* 0xa0 */
-  _Bool size_supported; /* 0xa1 */
-  _Bool auth_supported; /* 0xa2 */
+/* This SMTP struct is used in the Curl_easy. All SMTP data that is
+   connection-oriented must be in smtp_conn to properly deal with the fact that
+   perhaps the Curl_easy is changed between the times the connection is
+   used. */
+struct SMTP {
+  curl_pp_transfer transfer;
+  char *custom;            /* Custom Request */
+  struct curl_slist *rcpt; /* Recipient list */
+  size_t eob;              /* Number of bytes of the EOB (End Of Body) that
+                              have been received so far */
+  bool trailing_crlf;      /* Specifies if the tailing CRLF is present */
 };
 
-_Static_assert(sizeof(struct smtp_conn) == 168, "smtp_conn size");
-_Static_assert(offsetof(struct smtp_conn, pp) == 0, "smtp_conn.pp");
-_Static_assert(offsetof(struct smtp_conn, state) == 112, "smtp_conn.state");
-_Static_assert(offsetof(struct smtp_conn, ssldone) == 116, "smtp_conn.ssldone");
-_Static_assert(offsetof(struct smtp_conn, domain) == 120, "smtp_conn.domain");
-_Static_assert(offsetof(struct smtp_conn, sasl) == 128, "smtp_conn.sasl");
-_Static_assert(offsetof(struct smtp_conn, tls_supported) == 160, "smtp_conn.tls_supported");
-_Static_assert(offsetof(struct smtp_conn, size_supported) == 161, "smtp_conn.size_supported");
-_Static_assert(offsetof(struct smtp_conn, auth_supported) == 162, "smtp_conn.auth_supported");
+/* smtp_conn is used for struct connection-oriented data in the connectdata
+   struct */
+struct smtp_conn {
+  struct pingpong pp;
+  smtpstate state;         /* Always use smtp.c:state() to change state! */
+  bool ssldone;            /* Is connect() over SSL done? */
+  char *domain;            /* Client address/name to send in the EHLO */
+  struct SASL sasl;        /* SASL-related storage */
+  bool tls_supported;      /* StartTLS capability supported by server */
+  bool size_supported;     /* If server supports SIZE extension according to
+                              RFC 1870 */
+  bool auth_supported;     /* AUTH capability supported by server */
+};
 
-#endif /* D3_RECOVERED_EXTERNALS_CURL_LIB_SMTP_H */
+extern const struct Curl_handler Curl_handler_smtp;
+extern const struct Curl_handler Curl_handler_smtps;
+
+/* this is the 5-bytes End-Of-Body marker for SMTP */
+#define SMTP_EOB "\x0d\x0a\x2e\x0d\x0a"
+#define SMTP_EOB_LEN 5
+#define SMTP_EOB_FIND_LEN 3
+
+/* if found in data, replace it with this string instead */
+#define SMTP_EOB_REPL "\x0d\x0a\x2e\x2e"
+#define SMTP_EOB_REPL_LEN 4
+
+CURLcode Curl_smtp_escape_eob(struct connectdata *conn, const ssize_t nread);
+
+#endif /* HEADER_CURL_SMTP_H */

@@ -5,7 +5,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,14 +20,15 @@
  *
  ***************************************************************************/
 
-#include <stddef.h>
-#include <string.h>
-/* Declarations from curl_memory.h and dotdot.h; kept local like the other curl files. */
-#define malloc(size) Curl_SigloMalloc(size)
-#define strdup(ptr) Curl_SigloStrdup(ptr)
-#define free(ptr) Curl_SigloFree(ptr)
-void *Curl_SigloMalloc(size_t size); char *Curl_SigloStrdup(const char *str); void Curl_SigloFree(void *ptr);
-char *Curl_dedotdotify(const char *input);
+#include "curl_setup.h"
+
+#include <curl/curl.h>
+
+#include "dotdot.h"
+#include "curl_memory.h"
+
+/* The last #include file should be: */
+#include "memdebug.h"
 
 /*
  * "Remove Dot Segments"
@@ -69,6 +70,12 @@ char *Curl_dedotdotify(const char *input)
   }
   orgclone = clone;
   outptr = out;
+
+  if(!*clone) {
+    /* zero length string, return that */
+    free(out);
+    return clone;
+  }
 
   /*
    * To handle query-parts properly, we must find it and remove it during the
@@ -140,6 +147,7 @@ char *Curl_dedotdotify(const char *input)
 
     else if(!strcmp(".", clone) || !strcmp("..", clone)) {
       *clone=0;
+      *out=0;
     }
 
     else {

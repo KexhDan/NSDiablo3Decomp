@@ -5,11 +5,11 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2015, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
- * are also available at http://curl.haxx.se/docs/copyright.html.
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
@@ -20,52 +20,70 @@
  *
  ***************************************************************************/
 
-#include <string.h>
-#include <stddef.h>
-/* Declarations from curl_setup.h, curl_config.h, curl.h, curlver.h, vtls.h and curl_printf.h; kept local like the other curl files. */
-typedef enum { CURLVERSION_FIRST, CURLVERSION_SECOND, CURLVERSION_THIRD, CURLVERSION_FOURTH, CURLVERSION_LAST } CURLversion;
-typedef struct { CURLversion age; const char *version; unsigned int version_num; const char *host; int features; const char *ssl_version; long ssl_version_num; const char *libz_version; const char * const *protocols; const char *ares; int ares_num; const char *libidn; int iconv_ver_num; const char *libssh_version; } curl_version_info_data;
-size_t Curl_ssl_version(char *buffer, size_t size);
-#define CURLVERSION_NOW CURLVERSION_FOURTH
-#define LIBCURL_NAME "libcurl"
-#define LIBCURL_VERSION "7.42.1"
-#define LIBCURL_VERSION_NUM 0x072a01
-#define OS "Nintendo"
-#define CURL_VERSION_SSL (1<<2)
-#define CURL_VERSION_ASYNCHDNS (1<<7)
-#define USE_SSL 1
-#define CURLRES_ASYNCH 1
-#define CURL_DISABLE_DICT 1
-#define CURL_DISABLE_FILE 1
-#define CURL_DISABLE_FTP 1
-#define CURL_DISABLE_GOPHER 1
-#define CURL_DISABLE_IMAP 1
-#define CURL_DISABLE_LDAP 1
-#define CURL_DISABLE_POP3 1
-#define CURL_DISABLE_RTSP 1
-#define CURL_DISABLE_SMB 1
-#define CURL_DISABLE_SMTP 1
-#define CURL_DISABLE_TELNET 1
-#define CURL_DISABLE_TFTP 1
+#include "curl_setup.h"
 
+#include <curl/curl.h>
+#include "urldata.h"
+#include "vtls/vtls.h"
+#include "http2.h"
+#include "curl_printf.h"
 
+#ifdef USE_ARES
+#  if defined(CURL_STATICLIB) && !defined(CARES_STATICLIB) && \
+     (defined(WIN32) || defined(_WIN32) || defined(__SYMBIAN32__))
+#    define CARES_STATICLIB
+#  endif
+#  include <ares.h>
+#endif
 
+#ifdef USE_LIBIDN2
+#include <idn2.h>
+#endif
 
+#ifdef USE_LIBPSL
+#include <libpsl.h>
+#endif
 
+#if defined(HAVE_ICONV) && defined(CURL_DOES_CONVERSIONS)
+#include <iconv.h>
+#endif
 
+#ifdef USE_LIBRTMP
+#include <librtmp/rtmp.h>
+#endif
 
+#ifdef USE_LIBSSH2
+#include <libssh2.h>
+#endif
 
+#ifdef HAVE_LIBSSH2_VERSION
+/* get it run-time if possible */
+#define CURL_LIBSSH2_VERSION libssh2_version(0)
+#else
+/* use build-time if run-time not possible */
+#define CURL_LIBSSH2_VERSION LIBSSH2_VERSION
+#endif
 
+void Curl_version_init(void);
 
-
-
+/* For thread safety purposes this function is called by global_init so that
+   the static data in both version functions is initialized. */
+void Curl_version_init(void)
+{
+  curl_version();
+  curl_version_info(CURLVERSION_NOW);
+}
 
 char *curl_version(void)
 {
+  static bool initialized;
   static char version[200];
   char *ptr = version;
   size_t len;
   size_t left = sizeof(version);
+
+  if(initialized)
+    return version;
 
   strcpy(ptr, LIBCURL_NAME "/" LIBCURL_VERSION);
   len = strlen(ptr);
@@ -93,12 +111,17 @@ char *curl_version(void)
   left -= len;
   ptr += len;
 #endif
-#ifdef USE_LIBIDN
-  if(stringprep_check_version(LIBIDN_REQUIRED_VERSION)) {
-    len = snprintf(ptr, left, " libidn/%s", stringprep_check_version(NULL));
+#ifdef USE_LIBIDN2
+  if(idn2_check_version(IDN2_VERSION)) {
+    len = snprintf(ptr, left, " libidn2/%s", idn2_check_version(NULL));
     left -= len;
     ptr += len;
   }
+#endif
+#ifdef USE_LIBPSL
+  len = snprintf(ptr, left, " libpsl/%s", psl_get_version());
+  left -= len;
+  ptr += len;
 #endif
 #ifdef USE_WIN32_IDN
   len = snprintf(ptr, left, " WinIDN");
@@ -151,6 +174,7 @@ char *curl_version(void)
   }
 #endif
 
+  initialized = true;
   return version;
 }
 
@@ -297,6 +321,12 @@ static curl_version_info_data version_info = {
 #if defined(USE_UNIX_SOCKETS)
   | CURL_VERSION_UNIX_SOCKETS
 #endif
+#if defined(USE_LIBPSL)
+  | CURL_VERSION_PSL
+#endif
+#if defined(HTTPS_PROXY_SUPPORT)
+  | CURL_VERSION_HTTPS_PROXY
+#endif
   ,
   NULL, /* ssl_version */
   0,    /* ssl_version_num, this is kept at zero */
@@ -311,12 +341,18 @@ static curl_version_info_data version_info = {
 
 curl_version_info_data *curl_version_info(CURLversion stamp)
 {
+  static bool initialized;
 #ifdef USE_LIBSSH2
   static char ssh_buffer[80];
 #endif
-
 #ifdef USE_SSL
   static char ssl_buffer[80];
+#endif
+
+  if(initialized)
+    return &version_info;
+
+#ifdef USE_SSL
   Curl_ssl_version(ssl_buffer, sizeof(ssl_buffer));
   version_info.ssl_version = ssl_buffer;
 #endif
@@ -332,10 +368,10 @@ curl_version_info_data *curl_version_info(CURLversion stamp)
     version_info.ares_num = aresnum;
   }
 #endif
-#ifdef USE_LIBIDN
+#ifdef USE_LIBIDN2
   /* This returns a version string if we use the given version or later,
      otherwise it returns NULL */
-  version_info.libidn = stringprep_check_version(LIBIDN_REQUIRED_VERSION);
+  version_info.libidn = idn2_check_version(IDN2_VERSION);
   if(version_info.libidn)
     version_info.features |= CURL_VERSION_IDN;
 #elif defined(USE_WIN32_IDN)
@@ -358,5 +394,6 @@ curl_version_info_data *curl_version_info(CURLversion stamp)
 
   (void)stamp; /* avoid compiler warnings, we don't use this */
 
+  initialized = true;
   return &version_info;
 }
