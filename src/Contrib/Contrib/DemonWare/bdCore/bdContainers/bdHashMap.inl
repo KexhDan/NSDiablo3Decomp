@@ -240,13 +240,13 @@ inline bdBool bdHashMap<KEY_TYPE, VALUE_TYPE, HASHING_CLASS>::remove(
 
     Iterator& iterator)
 {
-    // DWARF form (bdQoSProbe CU abstract DIE: iterator 241, iter 246, n 248, result 255; no guard;
-    // remove(key) out of line at 255:19, only next() inlined). h17 check over 129 includers: no match lost;
-    // sizes ours->new (original): bdQoSProbe::handleReply 708->720 (720), bdSocketRouter::disconnect 544->512 (520),
+    // DWARF locals: iterator 241, iter 246, n 248, result 255; remove(key) is called at 255:19.
+    // The copy moves on and the caller's iterator names the node. Advancing the caller's iterator
+    // instead splits it across two registers in the bdSocketRouter loops.
     Iterator iter = iterator;
-    next(iterator);
-    Node* n = (Node*)iter;
-    // onNATAddrDiscovery 1540->1576 (1536), bdRemoteTaskManager::cleanUpAsyncState 876->908 (848); none was matching. handleReply then matched.
+    next(iter);
+    Node* n = (Node*)iterator;
+    iterator = iter;
 
 
 

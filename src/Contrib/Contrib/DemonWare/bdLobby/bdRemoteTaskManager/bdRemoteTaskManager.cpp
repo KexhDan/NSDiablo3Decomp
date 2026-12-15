@@ -173,8 +173,8 @@ void bdRemoteTaskManager::handleAsyncResult(const bdByteBufferRef buffer)
         bdUseVAArgs();
 }
 #line 350
-// NON_MATCHING: 896 vs 848 bytes (908 before the DWARF-line re-lay with the != test, 876 before h17's remove form); iterator advancement and removal share control
-// flow differently: the iterator is kept in two registers (mov at the loop head), using an extra saved register.
+
+
 void bdRemoteTaskManager::cleanUpAsyncState()
 {
     bdHashMap<bdUInt64, bdRemoteTaskRef, bdHashingClass>::Iterator i = m_asyncTasks.getIterator();
