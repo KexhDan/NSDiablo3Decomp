@@ -8,6 +8,8 @@
 #include "../../Common/OnlineService/OnlineServiceErrorCodes.h"
 #include <ctype.h>
 #include <stdlib.h>
+#include <stddef.h>
+#include <string.h>
 
 
 
@@ -965,15 +967,13 @@ BOOL StringToTimeRec(const blz::string & originalTimeString, blz::string & errMs
 
 
 License::License()
-
-    : id(0), expireTime(0), transactionId(0), consumed(false), has_consumed(false), revoked(false)
-    // instanceId's store is attributed to line 974 (line table 0x71006d58a0); lines 970-973 hold no code.
-
-
-
-    , instanceId(0)
+    : id(0), expireTime(0), transactionId(0), consumed(false), has_consumed(false), revoked(false), instanceId(0)
 {
-
+    // The original clears a word: three flag bytes and the first padding byte.
+    static_assert(sizeof(bool) == 1 && offsetof(License, consumed) == 0x18 &&
+                  offsetof(License, has_consumed) == 0x19 && offsetof(License, revoked) == 0x1a &&
+                  offsetof(License, instanceId) == 0x20, "License flag layout");
+    memset(reinterpret_cast<unsigned char *>(this) + offsetof(License, consumed), 0, sizeof(uint32));
 }
 
 
