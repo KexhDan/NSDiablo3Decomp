@@ -1940,7 +1940,13 @@ Task::Status GetProfileNamesBatchTask::GetStatus()
 
 
 
-}}  namespace { using namespace Console::Online;  // NON_MATCHING sOnGetProfileNamesBatch: 704 vs 688; the original reloads the GetProfileNamesTaskCallback temporary from the stack and null-checks it after the task ctor, and keeps bSuccess as a live argument (ours drops it, so call_callback is 180 vs 192)
+}}  namespace { using namespace Console::Online;
+// NON_MATCHING: the handler still differs in its task callback lifetime.
+// Preserve the original third argument in the callback ABI, even though
+// the handler reads the batch results rather than bSuccess.
+#if defined(MATCHING_HACK_NX_CLANG)
+__attribute__((used))
+#endif
 void sOnGetProfileNamesBatch(PresenceManagerInternal * ptPresenceManager, blz::shared_ptr<GetProfileNamesBatchHandler> ptBatchHandler, BOOL bSuccess)
 {
     // (1951)
@@ -1965,7 +1971,8 @@ void sOnGetProfileNamesBatch(PresenceManagerInternal * ptPresenceManager, blz::s
     }
 }
 }  namespace Console { namespace Online {
-void PresenceManagerInternal::GetProfileNames(const blz::vector<OnlineUserId> & idUsers, PresenceGetProfileNamesCallback pfnCallback)  //NON_MATCHING: 1728 vs 1732; only difference: the original passes TRUE in w2 to sOnGetProfileNamesBatch (ours drops the unused argument via dead-argument elimination)
+// NON_MATCHING: strict verification of all GOT references is still pending.
+void PresenceManagerInternal::GetProfileNames(const blz::vector<OnlineUserId> & idUsers, PresenceGetProfileNamesCallback pfnCallback)
 {
     // (1974)
     blz::shared_ptr<GetProfileNamesBatchHandler> ptBatchHandler = blz::make_shared<GetProfileNamesBatchHandler>();
