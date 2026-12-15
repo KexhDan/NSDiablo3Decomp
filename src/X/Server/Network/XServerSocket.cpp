@@ -1,11 +1,11 @@
 // Original file: X/Server/Network/XServerSocket.cpp
 // The trace output of the bandwidth statistics (sServerSocketPrintBandwidthStats, XServerDisposeForApp)
 // and the keep-alive/timeout code that read the XVars below are not in this build.
+#include "../../Common/Game.h"
 #include "XServerSocket.h"
 #include "../../../BlizzardCore/Include/Blizzard/Types.h"
 #include "../../Common/CommonTypes.h"
 #include "../../Common/Console/Networking/Connection.h"
-#include "../../Common/Game.h"
 #include "../../Common/OnlineService/OnlineService.h"
 #include "../../Sigma/DataStructures/DataArraysTemplated.h"
 #include "../../Sigma/DataStructures/XChainedFixedBlockAllocator.h"
