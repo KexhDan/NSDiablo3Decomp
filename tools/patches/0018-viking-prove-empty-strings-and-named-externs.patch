@@ -1,0 +1,125 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index 63d3266..585bd05 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -31,6 +31,8 @@ struct DataSymbol {
+ struct KnownDataSymbolMap {
+     /// Symbols. Must be sorted by address.
+     symbols: Vec<DataSymbol>,
++    /// Names by original address that the rebuilt image does not define.
++    undefined: FxHashMap<u64, String>,
+ }
+ 
+ impl KnownDataSymbolMap {
+@@ -55,8 +57,9 @@ impl KnownDataSymbolMap {
+             let name = &record[1];
+ 
+             let symbol = decomp_symtab.get(name);
+-            // Ignore missing symbols.
++            // Ignore missing symbols, except that one may be named by a GOT slot.
+             if symbol.is_none() {
++                self.undefined.insert(addr, name.to_string());
+                 continue;
+             }
+             let symbol = symbol.unwrap();
+@@ -1132,11 +1135,17 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+             let Some(symbol) = candidates.next() else {
+                 let before = state.unverified_data.len();
+                 if rebuilt.imported {
+-                    // Our source leaves this data undefined. No original name
+-                    // confirms or contradicts the one it asks for.
++                    // Our source leaves this data undefined, but asks for it by
++                    // name. A known original name confirms or contradicts that.
+                     if self.orig_image.got_has_header {
+                         return Err("rebuilt undefined GOT target symbol".into());
+                     }
++                    if let Some(name) = self.known_data_symbols.undefined.get(&original.address) {
++                        if rebuilt.symbol_name.as_ref() == Some(name) && rebuilt.address == 0 {
++                            return Ok(());
++                        }
++                        return Err(format!("rebuilt undefined GOT target is not {name}"));
++                    }
+                     state.unverified_data.insert(original.address);
+                     return Ok(());
+                 }
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+index dbe93f9..20829da 100644
+--- a/viking/src/data_references.rs
++++ b/viking/src/data_references.rs
+@@ -124,6 +124,19 @@ impl<'e> Image<'e> {
+         let end = bytes.iter().position(|&b| b == 0)?;
+         Some(bytes[..end].to_vec())
+     }
++
++    /// Whether this NUL is a string literal "" of its own in a pool of strings,
++    /// between two texts. The end of another string does not count: it is what
++    /// a slightly wrong address reaches.
++    fn is_empty_literal(&self, addr: u64) -> bool {
++        let Some(section) = self.section(addr) else { return false; };
++        let size = section.range.end - section.range.start;
++        let at = (addr - section.range.start) as usize;
++        let Ok(bytes) = elf::get_elf_bytes(self.elf, section.range.start, size) else {
++            return false;
++        };
++        in_string_pool(bytes, at)
++    }
+ }
+ 
+ /// Compare initial contents. Pointers must sit at the same places; what they
+@@ -150,6 +163,16 @@ fn same_contents(original: &Image, at1: u64, rebuilt: &Image, at2: u64, size: u6
+     }
+ }
+ 
++fn in_string_pool(bytes: &[u8], at: usize) -> bool {
++    if at == 0 || bytes[at] != 0 || bytes[at - 1] != 0 {
++        return false;
++    }
++    let start = bytes[..at - 1].iter().rposition(|&b| b == 0).map_or(0, |i| i + 1);
++    let (previous, rest) = (&bytes[start..at - 1], &bytes[at + 1..]);
++    let next = &rest[..rest.iter().position(|&b| b == 0).unwrap_or(0)];
++    is_text(previous) && is_text(next) && previous.len().max(next.len()) >= 3
++}
++
+ fn is_text(bytes: &[u8]) -> bool {
+     !bytes.is_empty()
+         && std::str::from_utf8(bytes)
+@@ -192,6 +215,11 @@ pub(super) fn compare(
+                 }
+             }
+             match same_contents(original, at1, rebuilt, at2, 1) {
++                Evidence::Proven
++                    if original.is_empty_literal(at1) && rebuilt.is_empty_literal(at2) =>
++                {
++                    Evidence::Proven
++                }
+                 Evidence::Proven => Evidence::Unverified,
+                 other => other,
+             }
+@@ -210,7 +238,7 @@ pub(super) fn memory_width(word: u32) -> u64 {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{is_text, memory_width};
++    use super::{in_string_pool, is_text, memory_width};
+ 
+     #[test]
+     fn reads_access_widths() {
+@@ -226,6 +254,18 @@ mod tests {
+         assert_eq!(memory_width(0x3980_0000), 1); // ldrsb x
+     }
+ 
++    #[test]
++    fn finds_empty_literals_only_among_strings() {
++        assert!(in_string_pool(b"first\0\0second\0", 6)); // between two strings
++        assert!(!in_string_pool(b"first\0\0second\0", 5)); // the end of another string
++        assert!(in_string_pool(b"a\0\0second\0", 2));
++        assert!(!in_string_pool(b"first\0\0second\0", 7)); // not empty
++        assert!(!in_string_pool(b"first\0\0\0\0\0", 6)); // zero data after a string
++        assert!(!in_string_pool(b"first\0\0\x01\x02\0", 6)); // a table after a string
++        assert!(!in_string_pool(b"\x01\0\0second\0", 2));
++        assert!(!in_string_pool(b"\0second\0", 0));
++    }
++
+     #[test]
+     fn text_is_not_arbitrary_bytes() {
+         assert!(is_text(b"%s: %d\n"));

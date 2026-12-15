@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Asset-free tests for checker patch 0017: wrong data addresses are rejected.
+"""Asset-free tests for checker patches 0017 and 0018: wrong data addresses are rejected.
 
 Each case pairs a correct rebuilt reference with wrong ones. The original image
 is stripped like 2.7.7's: it has .got.plt but no .got section header.
@@ -36,7 +36,14 @@ def image_elf(path, functions, objects, *, contents, slots, got_header):
         names += name.encode() + b'\0'
     sections[4][4], sections[4][5] = len(data), len(names)
     data.extend(names)
-    relocations = b''.join(struct.pack('<QQq', slot, 1027, target) for slot, target in slots.items())
+    # A slot holds a plain address, or (name, addend) for a symbol the image leaves undefined.
+    relocations = b''
+    for slot, target in slots.items():
+        if isinstance(target, tuple):
+            index = undefine(data, sections, target[0])
+            relocations += struct.pack('<QQq', slot, index << 32 | 1025, target[1])
+        else:
+            relocations += struct.pack('<QQq', slot, 1027, target)
     sections[5][4], sections[5][5] = len(data), len(relocations)
     data.extend(relocations)
     shoff = len(data)
@@ -46,6 +53,18 @@ def image_elf(path, functions, objects, *, contents, slots, got_header):
     struct.pack_into('<H', data, 60, len(sections))
     struct.pack_into('<QQ', data, 64 + 32, len(data), len(data))
     path.write_bytes(data)
+
+
+def undefine(data, sections, symbol):
+    """Make a symbol undefined and return its index."""
+    table, strings = sections[2], sections[3]
+    for index in range(1, table[5] // 24):
+        at = table[4] + index * 24
+        begin = strings[4] + struct.unpack_from('<I', data, at)[0]
+        if data[begin:data.find(0, begin)].decode() == symbol:
+            struct.pack_into('<HQQ', data, at + 6, 0, 0, 0)
+            return index
+    raise AssertionError(symbol)
 
 
 def access(at, target, instruction, width):
@@ -102,6 +121,34 @@ class DataReferenceTests(unittest.TestCase):
         self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
         self.assert_wrong(self.check(code, fixtures.data_address(0x2000, RODATA + 0x40),
                                      contents=contents), 'hold different strings')
+
+    def test_empty_string_literal(self):
+        contents = ({RODATA: b'first\0\0second\0'},
+                    {RODATA + 0x20: b'a\0\0other\0', RODATA + 0x40: b'\1\2\0\0\0\0'})
+        code = fixtures.data_address(0x1000, RODATA + 6)
+        good = self.check(code, fixtures.data_address(0x2000, RODATA + 0x22), contents=contents)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(self.check(code, fixtures.data_address(0x2000, RODATA + 0x23),
+                                     contents=contents), 'hold different values')
+        # Neither is the end of another string, which a wrong address can reach.
+        end = self.check(code, fixtures.data_address(0x2000, RODATA + 0x21), contents=contents)
+        self.assertEqual((end['status'], len(end['unverified_data'])), ('ok', 1))
+        # A zero among other data is not known to be an empty string.
+        unsure = self.check(code, fixtures.data_address(0x2000, RODATA + 0x43), contents=contents)
+        self.assertEqual((unsure['status'], len(unsure['unverified_data'])), ('ok', 1))
+
+    def test_undefined_global_is_matched_by_name(self):
+        objects = [('right', BSS + 0x40, 8), ('wrong', BSS + 0x48, 8)]
+        code = access(0x1000, GOT, LDR_X, 8), access(0x2000, GOT, LDR_X, 8)
+
+        def check(target, data=(('right', BSS),)):
+            return self.check(*code, slots=({GOT: BSS}, {GOT: target}), objects=objects, data=data)
+
+        good = check(('right', 0))
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(check(('wrong', 0)), 'rebuilt undefined GOT target')
+        self.assert_wrong(check(('right', 8)), 'rebuilt undefined GOT target')
+        self.assertEqual(len(check(('right', 0), data=())['unverified_data']), 1)
 
     def test_unnamed_constant_object_is_compared_whole(self):
         table = bytes(range(1, 17))
