@@ -98,6 +98,11 @@ struct Flippy
 
 
 
+#if defined(MATCHING_HACK_NX_CLANG)
+// All three disposal paths in 2.7.7 call the same out-of-line instantiation.
+template __attribute__((noinline)) void TChainedDataArray<Flippy, int>::ElementDelete(Flippy*, BOOL);
+#endif
+
 struct FlippyGlobals
 {
     TChainedDataArray<Flippy, int> * paFlippies;
@@ -217,7 +222,13 @@ void FlippiesDisposeForGame(
             ptFlippy->idACDExistingLoot = ACDID_INVALID;
         }
 
+#if defined(MATCHING_HACK_NX_CLANG)
+        // Existing loot is already invalid on both paths. Use just the
+        // final step of sFlippyDispose after the shutdown-specific delete.
+        SGameManager::GameGet().ptFlippyGlobals->paFlippies->ElementDeleteByID(ptFlippy->id);
+#else
         sFlippyDispose(*ptFlippy);
+#endif
     }
 
     TChainedDataArrayDispose(tSGame.ptFlippyGlobals->paFlippies);
