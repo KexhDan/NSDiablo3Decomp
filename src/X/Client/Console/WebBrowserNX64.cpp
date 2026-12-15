@@ -23,9 +23,14 @@ BOOL NavigateTo(
     int32 nControllerIndex)
 {
     nn::web::ShowWebPageArg tWebPageArg(sUri.str());
-    nn::web::WebPageReturnValue tWebPageReturn;
+    // Preserve the 2.7.7 stack footprint without changing the typed result.
+    struct WebPageResultStorage
+    {
+        nn::web::WebPageReturnValue value;
+        unsigned char reserved[sizeof(nn::web::ShowWebPageArg) - sizeof(nn::web::WebPageReturnValue)];
+    } tWebPageReturn;
 
-    const nn::Result tResult = nn::web::ShowWebPage(&tWebPageReturn, tWebPageArg);
+    const nn::Result tResult = nn::web::ShowWebPage(&tWebPageReturn.value, tWebPageArg);
 
     return tResult.IsSuccess();
 }
