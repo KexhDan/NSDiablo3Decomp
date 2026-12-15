@@ -1022,6 +1022,30 @@ BOOL ShouldIncludeUpgradeableJewelItem(
 
 
 
+extern "C" BOOL sub_71004f88d0(const ActorCommonData * ptACDItem);
+extern "C" BOOL sub_71004f7280(const ActorCommonData & tACDItem);
+
+// 2.7.7: rank-up targets must be below their item's rank cap.
+extern "C" BOOL sub_71001f1600(const ActorCommonData &, ACDID idACDItem, UIFilterType)
+{
+    ActorCommonData *ptACDItem = ACDTryToGet(idACDItem);
+    if (!ptACDItem || !sub_71004f88d0(ptACDItem))
+        return FALSE;
+
+    ScopedItemDefinitionLockR pdefItem(ptACDItem->hGB.gbid);
+    if (!pdefItem)
+        return FALSE;
+    const int32 nMaxRank = pdefItem->nJewelMaxRank;
+    return ptACDItem->AttributesGetInt(ATTRIBUTE_JEWEL_RANK) < nMaxRank;
+}
+
+// 2.7.7: use the same eligibility check as server-side sanctification.
+extern "C" BOOL sub_71001f1720(const ActorCommonData &, ACDID idACDItem, UIFilterType)
+{
+    ActorCommonData *ptACDItem = ACDTryToGet(idACDItem);
+    return ptACDItem && sub_71004f7280(*ptACDItem);
+}
+
 BOOL ShouldIncludeBagItem(
     const ActorCommonData &tACDOwner,
     ACDID idACDItem,
