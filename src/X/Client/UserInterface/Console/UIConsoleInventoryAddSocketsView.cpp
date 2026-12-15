@@ -231,6 +231,8 @@ void UIInventoryAddSocketsView::UpdateUI()
     UI_GetWindowFromID(idArrowGlow).SetActive(idSelectedItem != ACDID_INVALID && IsFinishedAddingSockets());
 }
 
+UISocketAddingView::~UISocketAddingView() = default;
+
 void UISoulShardRankView::StartAddingSockets()
 {
     const ActorCommonData & tItem = ACDGet(GetSelectedItem());
