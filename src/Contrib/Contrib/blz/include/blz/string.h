@@ -594,8 +594,12 @@ public:
     {
         size_type length1 = traits_type::length(s1);
         size_type length2 = traits_type::length(s2);
-        for (size_type pos = 0; (pos = find(s1, pos)) <= m_size; pos += length2)
+        size_type pos = find(s1);
+        while (pos <= m_size)
+        {
             replace(pos, length1, s2);
+            pos = find(s1, pos + length2);
+        }
         return *this;
     }
 
