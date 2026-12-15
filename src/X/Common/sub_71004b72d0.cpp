@@ -30,6 +30,23 @@ struct Unk4b1f10
 static_assert(sizeof(Unk4b1d80) == 0x48, "item requirement");
 static_assert(sizeof(Unk4b1f10) == 0x30, "sacrifice recipe");
 
+template <>
+blz::vector<Unk4b1f10>::vector(std::initializer_list<Unk4b1f10> recipes,
+                              const blz::allocator<Unk4b1f10> & alloc)
+    : allocator_type(alloc)
+{
+    _init();
+    const Unk4b1f10 * first = recipes.begin();
+    const Unk4b1f10 * last = recipes.end();
+    size_type count = blz::distance(first, last);
+    Unk4b1f10 * elements = this->allocate(count);
+    _set_elements(elements);
+    m_capacity = count;
+    for (Unk4b1f10 * dest = elements; first != last; ++dest, ++first)
+        ::new (blz::placement_t(), dest) Unk4b1f10{first->unk_00, first->unk_18};
+    m_size = count;
+}
+
 // Recipe data from the global initializers at 0x71004b4c50 and 0x71004b21c0.
 static blz::vector<blz::string> unk_71019010f0 = {
     "Unique_Helm_009_x1", "P69_Unique_Helm_Set_06", "Unique_Helm_Set_14_x1",
