@@ -498,3 +498,6 @@ bool ContentLicense::IsExpired() const  // line 1621
 }
 
 }  // namespace OnlineService
+
+// Emit the rvalue overload in the game instead of the legacy middleware object.
+template void blz::vector<blz::string>::push_back(blz::string&&);
