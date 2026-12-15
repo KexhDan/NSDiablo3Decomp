@@ -1613,8 +1613,8 @@ bool Open(FileParms * parms)
         const int length = static_cast<int>(Blizzard::String::Length(szAbsolutePath));
         stream = Blizzard::Memory::Allocate(sizeof(Blizzard::File::StreamRecord) + length + 1,
                                             Blizzard::Memory::ZEROFILL, "", 0, NULL);
-        stream->mode = nnMode;
         stream->pathname = reinterpret_cast<char *>(stream + 1);
+        stream->mode = nnMode;
         Blizzard::String::Copy(stream->pathname, szAbsolutePath, length + 1);
     }
     stream->fileHandle = handle;
