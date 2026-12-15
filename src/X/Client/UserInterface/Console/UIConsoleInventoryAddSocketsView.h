@@ -22,10 +22,11 @@ public:
     ACDID GetAddSocketsItem() const { return m_idAddSocketsItem; }  // line 33
     void SetAddSocketsRecipient(const ACDID idAddSocketsRecipient);
     ACDID GetAddSocketsRecipient() const { return m_idAddSocketsRecipient; }  // line 44
-    void Reset();
-    void StartAddingSockets();
+    virtual void Reset();  // vtable slot 14
+    virtual void StartAddingSockets();  // vtable slot 15
     BOOL IsFinishedAddingSockets() const;
 protected:
+    virtual BOOL IsAddingSocketsComplete();  // vtable slot 16
     virtual void OnShow(const BOOL bShow);  // vtable slot 6
     virtual void OnUpdate();  // vtable slot 12
     virtual void OnSelectedItemChanged();  // vtable slot 10
