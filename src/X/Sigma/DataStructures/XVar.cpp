@@ -1083,7 +1083,7 @@ void XVarRegistry::_ApplyRegisteredCommandLines(XVarBase& tVar) {
 
 
 
-// NON_MATCHING: the original calls blz::vector<blz::string>::emplace_back<const char*&> out of line (204 vs 72 bytes). -Rpass-missed=inline shows clang defers inlining basic_string::assign(const T*, size_type) into _assign_rv ("increases the cost of inlining _assign_rv in other contexts"), so the still-small move constructor inlines into _uninitialized_move, vector::_transfer grows to cost 480 (> 250) and stays out of line, and emplace_back inlines here. In the original CU the move constructor C2EOS5_ is emitted out of line with _assign_rv and assign inlined (DWARF cu_075414e9), and no second caller of either exists, so the cost difference is in the blz string.h/vector.h bodies; fixing it needs a shared-header change with an includer check.
+
 void XVarRegistry::RegisterCmdLine(
     const char* pszCmdLine)
 {
@@ -1455,3 +1455,7 @@ void XVarScopeInternal::DestroyExternalInterface(bool bRecurseChildren) {
         m_ptExternalScope = NULL;
     }
 }
+
+// This unit emits the string move constructor out of line during command-line
+// vector growth. Keep that call in emplace_back rather than expanding the move.
+template blz::string::basic_string(blz::string &&);
