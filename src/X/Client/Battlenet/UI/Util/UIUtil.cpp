@@ -1681,11 +1681,6 @@ SNO GetActBackgroundSNO(Act eAct)
     GlobalSNO eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_MAINSCREEN;
     if (SNOPackChunkLoadAct(eAct))
     {
-
-
-
-
-
         switch (eAct)
         {
         case ACT_1:
@@ -1694,23 +1689,19 @@ SNO GetActBackgroundSNO(Act eAct)
         case ACT_2:
             eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_ACT2SCREEN;
             break;
-        case ACT_3:
-            eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_ACT3SCREEN;
-            break;
-        case ACT_4:
-            eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_ACT4SCREEN;
-            break;
-        case ACT_5:
-            eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_ACT5SCREEN;
-            break;
         default:
-            eGlobalSNO = GLOBALSNO_WORLD_BATTLENET_MAINSCREEN;
+            switch (eAct)
+            {
+            case ACT_5:
+                return GlobalSNOGet(GLOBALSNO_WORLD_BATTLENET_ACT5SCREEN);
+            case ACT_4:
+                return GlobalSNOGet(GLOBALSNO_WORLD_BATTLENET_ACT4SCREEN);
+            case ACT_3:
+                return GlobalSNOGet(GLOBALSNO_WORLD_BATTLENET_ACT3SCREEN);
+            case ACT_OPEN_WORLD:
+                return GetActBackgroundSNO(ActGetOpenWorldDefaultAct());
+            }
             break;
-        case ACT_OPEN_WORLD:
-
-
-
-            return GetActBackgroundSNO(ActGetOpenWorldDefaultAct());
         }
     }
 
