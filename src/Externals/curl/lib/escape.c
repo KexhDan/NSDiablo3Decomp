@@ -1,165 +1,168 @@
-/*
- * COPYRIGHT AND PERMISSION NOTICE
+/***************************************************************************
+ *                                  _   _ ____  _
+ *  Project                     ___| | | |  _ \| |
+ *                             / __| | | | |_) | |
+ *                            | (__| |_| |  _ <| |___
+ *                             \___|\___/|_| \_\_____|
  *
- * Copyright (c) 1996 - 2016, Daniel Stenberg, <daniel@haxx.se>, and many
- * contributors, see the THANKS file.
+ * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
- * All rights reserved.
+ * This software is licensed as described in the file COPYING, which
+ * you should have received as part of this distribution. The terms
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
- * Permission to use, copy, modify, and distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright
- * notice and this permission notice appear in all copies.
+ * You may opt to use, copy, modify, merge, publish, distribute and/or sell
+ * copies of the Software, and permit persons to whom the Software is
+ * furnished to do so, under the terms of the COPYING file.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
- * OR OTHER DEALINGS IN THE SOFTWARE.
+ * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
+ * KIND, either express or implied.
  *
- * Except as contained in this notice, the name of a copyright holder shall not
- * be used in advertising or otherwise to promote the sale, use or other dealings
- * in this Software without prior written authorization of the copyright holder.
- */
+ ***************************************************************************/
 
-/* Reconstructed from original instructions and DWARF; only retained functions.
- * Local declarations preserve the original Nintendo CURLcode values. */
-#include <stddef.h>
-#include <stdbool.h>
+/* Escape and unescape URL encoding in strings. The functions return a new
+ * allocated string or NULL if an error occurred.  */
 
-typedef void CURL;
-struct SessionHandle;
+#include "curl_setup.h"
 
-typedef enum {
-  CURLE_OK = 0, CURLE_UNSUPPORTED_PROTOCOL = 1,
-  CURLE_FAILED_INIT = 2, CURLE_URL_MALFORMAT = 3,
-  CURLE_NOT_BUILT_IN = 4, CURLE_COULDNT_RESOLVE_PROXY = 5,
-  CURLE_COULDNT_RESOLVE_HOST = 6, CURLE_COULDNT_CONNECT = 7,
-  CURLE_FTP_WEIRD_SERVER_REPLY = 8, CURLE_REMOTE_ACCESS_DENIED = 9,
-  CURLE_FTP_ACCEPT_FAILED = 10, CURLE_FTP_WEIRD_PASS_REPLY = 11,
-  CURLE_FTP_ACCEPT_TIMEOUT = 12, CURLE_FTP_WEIRD_PASV_REPLY = 13,
-  CURLE_FTP_WEIRD_227_FORMAT = 14, CURLE_FTP_CANT_GET_HOST = 15,
-  CURLE_HTTP2 = 16, CURLE_FTP_COULDNT_SET_TYPE = 17,
-  CURLE_PARTIAL_FILE = 18, CURLE_FTP_COULDNT_RETR_FILE = 19,
-  CURLE_OBSOLETE20 = 20, CURLE_QUOTE_ERROR = 21,
-  CURLE_HTTP_RETURNED_ERROR = 22, CURLE_WRITE_ERROR = 23,
-  CURLE_OBSOLETE24 = 24, CURLE_UPLOAD_FAILED = 25,
-  CURLE_READ_ERROR = 26, CURLE_OUT_OF_MEMORY = 27,
-  CURLE_OPERATION_TIMEDOUT = 28, CURLE_OBSOLETE29 = 29,
-  CURLE_FTP_PORT_FAILED = 30, CURLE_FTP_COULDNT_USE_REST = 31,
-  CURLE_OBSOLETE32 = 32, CURLE_RANGE_ERROR = 33,
-  CURLE_HTTP_POST_ERROR = 34, CURLE_SSL_CONNECT_ERROR = 35,
-  CURLE_BAD_DOWNLOAD_RESUME = 36, CURLE_FILE_COULDNT_READ_FILE = 37,
-  CURLE_LDAP_CANNOT_BIND = 38, CURLE_LDAP_SEARCH_FAILED = 39,
-  CURLE_OBSOLETE40 = 40, CURLE_FUNCTION_NOT_FOUND = 41,
-  CURLE_ABORTED_BY_CALLBACK = 42, CURLE_BAD_FUNCTION_ARGUMENT = 43,
-  CURLE_OBSOLETE44 = 44, CURLE_INTERFACE_FAILED = 45,
-  CURLE_OBSOLETE46 = 46, CURLE_TOO_MANY_REDIRECTS = 47,
-  CURLE_UNKNOWN_OPTION = 48, CURLE_TELNET_OPTION_SYNTAX = 49,
-  CURLE_OBSOLETE50 = 50, CURLE_PEER_FAILED_VERIFICATION = 51,
-  CURLE_GOT_NOTHING = 52, CURLE_SSL_ENGINE_NOTFOUND = 53,
-  CURLE_SSL_ENGINE_SETFAILED = 54, CURLE_SEND_ERROR = 55,
-  CURLE_RECV_ERROR = 56, CURLE_OBSOLETE57 = 57,
-  CURLE_SSL_CERTPROBLEM = 58, CURLE_SSL_CIPHER = 59,
-  CURLE_SSL_CACERT = 60, CURLE_BAD_CONTENT_ENCODING = 61,
-  CURLE_LDAP_INVALID_URL = 62, CURLE_FILESIZE_EXCEEDED = 63,
-  CURLE_USE_SSL_FAILED = 64, CURLE_SEND_FAIL_REWIND = 65,
-  CURLE_SSL_ENGINE_INITFAILED = 66, CURLE_LOGIN_DENIED = 67,
-  CURLE_TFTP_NOTFOUND = 68, CURLE_TFTP_PERM = 69,
-  CURLE_REMOTE_DISK_FULL = 70, CURLE_TFTP_ILLEGAL = 71,
-  CURLE_TFTP_UNKNOWNID = 72, CURLE_REMOTE_FILE_EXISTS = 73,
-  CURLE_TFTP_NOSUCHUSER = 74, CURLE_CONV_FAILED = 75,
-  CURLE_CONV_REQD = 76, CURLE_SSL_CACERT_BADFILE = 77,
-  CURLE_REMOTE_FILE_NOT_FOUND = 78, CURLE_SSH = 79,
-  CURLE_SSL_SHUTDOWN_FAILED = 80, CURLE_AGAIN = 81,
-  CURLE_SSL_CRL_BADFILE = 82, CURLE_SSL_ISSUER_ERROR = 83,
-  CURLE_FTP_PRET_FAILED = 84, CURLE_RTSP_CSEQ_ERROR = 85,
-  CURLE_RTSP_SESSION_ERROR = 86, CURLE_FTP_BAD_FILE_LIST = 87,
-  CURLE_CHUNK_FAILED = 88, CURLE_NO_CONNECTION_AVAILABLE = 89,
-  CURLE_SSL_PINNEDPUBKEYNOTMATCH = 90, CURLE_SSL_INVALIDCERTSTATUS = 91,
-  CURLE_SSL_CTX_FUNCTION_NOT_SET = 92, CURLE_SSL_CTX_INVALID = 93,
-  CURLE_SSL_CTX_FATAL = 94, CURLE_SSL_ALREADY_CONNECTED = 95,
-  CURLE_SSL_INVALID_REFERENCE = 96, CURL_LAST = 97
-} CURLcode;
+#include <curl/curl.h>
 
-extern void *Curl_SigloMalloc(size_t sizeToAllocate);
-extern void Curl_SigloFree(void *pointer);
-extern unsigned char curlx_ultouc(unsigned long ulnum);
-extern int curlx_uztosi(size_t uznum);
+#include "urldata.h"
+#include "warnless.h"
+#include "non-ascii.h"
+#include "escape.h"
+#include "strdup.h"
+/* The last 3 #include files should be in this order */
+#include "curl_printf.h"
+#include "curl_memory.h"
+#include "memdebug.h"
 
-/* Local externs retain the original libc calls, without host ctype macros. */
-extern size_t strlen(const char *);
-extern int isxdigit(int);
-extern unsigned long strtoul(const char *, char **, int);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-CURLcode Curl_urldecode(struct SessionHandle *data,
-                       const char *string, size_t length,
-                       char **ostring, size_t *olen,
-                       _Bool reject_ctrl)
+/* Portable character check (remember EBCDIC). Do not use isalnum() because
+   its behavior is altered by the current locale.
+   See https://tools.ietf.org/html/rfc3986#section-2.3
+*/
+static bool Curl_isunreserved(unsigned char in)
 {
-  size_t alloc = (length ? length : strlen(string)) + 1;
-  char *ns = Curl_SigloMalloc(alloc);
+  switch(in) {
+    case '0': case '1': case '2': case '3': case '4':
+    case '5': case '6': case '7': case '8': case '9':
+    case 'a': case 'b': case 'c': case 'd': case 'e':
+    case 'f': case 'g': case 'h': case 'i': case 'j':
+    case 'k': case 'l': case 'm': case 'n': case 'o':
+    case 'p': case 'q': case 'r': case 's': case 't':
+    case 'u': case 'v': case 'w': case 'x': case 'y': case 'z':
+    case 'A': case 'B': case 'C': case 'D': case 'E':
+    case 'F': case 'G': case 'H': case 'I': case 'J':
+    case 'K': case 'L': case 'M': case 'N': case 'O':
+    case 'P': case 'Q': case 'R': case 'S': case 'T':
+    case 'U': case 'V': case 'W': case 'X': case 'Y': case 'Z':
+    case '-': case '.': case '_': case '~':
+      return TRUE;
+    default:
+      break;
+  }
+  return FALSE;
+}
+
+/* for ABI-compatibility with previous versions */
+char *curl_escape(const char *string, int inlength)
+{
+  return curl_easy_escape(NULL, string, inlength);
+}
+
+/* for ABI-compatibility with previous versions */
+char *curl_unescape(const char *string, int length)
+{
+  return curl_easy_unescape(NULL, string, length, NULL);
+}
+
+char *curl_easy_escape(struct Curl_easy *data, const char *string,
+                       int inlength)
+{
+  size_t alloc;
+  char *ns;
+  char *testing_ptr = NULL;
+  unsigned char in; /* we need to treat the characters unsigned */
+  size_t newlen;
+  size_t strindex=0;
+  size_t length;
+  CURLcode result;
+
+  if(inlength < 0)
+    return NULL;
+
+  alloc = (inlength?(size_t)inlength:strlen(string))+1;
+  newlen = alloc;
+
+  ns = malloc(alloc);
+  if(!ns)
+    return NULL;
+
+  length = alloc-1;
+  while(length--) {
+    in = *string;
+
+    if(Curl_isunreserved(in))
+      /* just copy this */
+      ns[strindex++]=in;
+    else {
+      /* encode it */
+      newlen += 2; /* the size grows with two, since this'll become a %XX */
+      if(newlen > alloc) {
+        alloc *= 2;
+        testing_ptr = Curl_saferealloc(ns, alloc);
+        if(!testing_ptr)
+          return NULL;
+        ns = testing_ptr;
+      }
+
+      result = Curl_convert_to_network(data, &in, 1);
+      if(result) {
+        /* Curl_convert_to_network calls failf if unsuccessful */
+        free(ns);
+        return NULL;
+      }
+
+      snprintf(&ns[strindex], 4, "%%%02X", in);
+
+      strindex+=3;
+    }
+    string++;
+  }
+  ns[strindex]=0; /* terminate it */
+  return ns;
+}
+
+/*
+ * Curl_urldecode() URL decodes the given string.
+ *
+ * Optionally detects control characters (byte codes lower than 32) in the
+ * data and rejects such data.
+ *
+ * Returns a pointer to a malloced string in *ostring with length given in
+ * *olen. If length == 0, the length is assumed to be strlen(string).
+ *
+ */
+CURLcode Curl_urldecode(struct Curl_easy *data,
+                        const char *string, size_t length,
+                        char **ostring, size_t *olen,
+                        bool reject_ctrl)
+{
+  size_t alloc = (length?length:strlen(string))+1;
+  char *ns = malloc(alloc);
   unsigned char in;
-  size_t strindex = 0;
+  size_t strindex=0;
   unsigned long hex;
-  CURLcode result = CURLE_OK;
+  CURLcode result;
 
   if(!ns)
     return CURLE_OUT_OF_MEMORY;
 
   while(--alloc > 0) {
-    in = (unsigned char)*string;
+    in = *string;
     if(('%' == in) && (alloc > 2) &&
-       isxdigit((unsigned char)string[1]) && isxdigit((unsigned char)string[2])) {
-
+       ISXDIGIT(string[1]) && ISXDIGIT(string[2])) {
+      /* this is two hexadecimal digits following a '%' */
       char hexstr[3];
       char *ptr;
       hexstr[0] = string[1];
@@ -168,56 +171,72 @@ CURLcode Curl_urldecode(struct SessionHandle *data,
 
       hex = strtoul(hexstr, &ptr, 16);
 
-      in = curlx_ultouc(hex);
+      in = curlx_ultouc(hex); /* this long is never bigger than 255 anyway */
 
+      result = Curl_convert_from_network(data, &in, 1);
+      if(result) {
+        /* Curl_convert_from_network calls failf if unsuccessful */
+        free(ns);
+        return result;
+      }
 
-
-
-
-
-
-
-      string += 2;
-      alloc -= 2;
+      string+=2;
+      alloc-=2;
     }
 
     if(reject_ctrl && (in < 0x20)) {
-      Curl_SigloFree(ns);
+      free(ns);
       return CURLE_URL_MALFORMAT;
     }
 
     ns[strindex++] = in;
     string++;
   }
-  ns[strindex] = 0;
+  ns[strindex]=0; /* terminate it */
 
-  if(olen) {
-
+  if(olen)
+    /* store output size */
     *olen = strindex;
-  }
 
+  /* store output string */
   *ostring = ns;
 
-  return result;
+  return CURLE_OK;
 }
 
-
-
-
-
-
-
-char *curl_easy_unescape(CURL *handle, const char *string, int length,
-                         int *olen)
+/*
+ * Unescapes the given URL escaped string of given length. Returns a
+ * pointer to a malloced string with length given in *olen.
+ * If length == 0, the length is assumed to be strlen(string).
+ * If olen == NULL, no output length is stored.
+ */
+char *curl_easy_unescape(struct Curl_easy *data, const char *string,
+                         int length, int *olen)
 {
   char *str = NULL;
-  size_t inputlen = (size_t)length;
-  size_t outputlen;
-  CURLcode res = Curl_urldecode(handle, string, inputlen, &str, &outputlen, false);
+  if(length >= 0) {
+    size_t inputlen = length;
+    size_t outputlen;
+    CURLcode res = Curl_urldecode(data, string, inputlen, &str, &outputlen,
+                                  FALSE);
+    if(res)
+      return NULL;
 
-  if(res)
-    return NULL;
-  if(olen)
-    *olen = curlx_uztosi(outputlen);
+    if(olen) {
+      if(outputlen <= (size_t) INT_MAX)
+        *olen = curlx_uztosi(outputlen);
+      else
+        /* too large to return in an int, fail! */
+        Curl_safefree(str);
+    }
+  }
   return str;
+}
+
+/* For operating systems/environments that use different malloc/free
+   systems for the app and for this library, we provide a free that uses
+   the library's memory system */
+void curl_free(void *p)
+{
+  free(p);
 }

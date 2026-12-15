@@ -7,25 +7,25 @@
  *
  * Copyright (C) 1998 - 2007, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
- * This software is licensed as described in the permission notice below.
- * The terms are also available at https://curl.se/docs/copyright.html.
+ * This software is licensed as described in the file COPYING, which
+ * you should have received as part of this distribution. The terms
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
- * furnished to do so, under the terms of the permission notice.
+ * furnished to do so, under the terms of the COPYING file.
  *
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
  ***************************************************************************/
+
+#include "curl_setup.h"
+
+#ifndef HAVE_STRTOK_R
 #include <stddef.h>
-#include <string.h>
 
-/* curl-7_44_0/lib/strtok.c; this owner uses the SDK's unsigned-char ABI.
- * Explicit byte conversions preserve that ABI with the project C flags.
- * https://github.com/curl/curl/blob/curl-7_44_0/lib/strtok.c
- */
-
+#include "strtok.h"
 
 char *
 Curl_strtok_r(char *ptr, const char *sep, char **end)
@@ -35,7 +35,7 @@ Curl_strtok_r(char *ptr, const char *sep, char **end)
     ptr = *end;
 
   /* pass all letters that are including in the separator string */
-  while(*ptr && strchr(sep, (unsigned char)*ptr))
+  while(*ptr && strchr(sep, *ptr))
     ++ptr;
 
   if(*ptr) {
@@ -47,7 +47,7 @@ Curl_strtok_r(char *ptr, const char *sep, char **end)
 
     /* scan through the string to find where it ends, it ends on a
        null byte or a character that exists in the separator string */
-    while(**end && !strchr(sep, (unsigned char)**end))
+    while(**end && !strchr(sep, **end))
       ++*end;
 
     if(**end) {
@@ -58,27 +58,9 @@ Curl_strtok_r(char *ptr, const char *sep, char **end)
 
     return start; /* return the position where the string starts */
   }
+
   /* we ended up on a null byte, there are no more strings to find! */
   return NULL;
-
 }
 
-/* COPYRIGHT AND PERMISSION NOTICE
- *
- * Copyright (c) 1996 - 2015, Daniel Stenberg, <daniel@haxx.se>.
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software for any purpose
- * with or without fee is hereby granted, provided that the above copyright
- * notice and this permission notice appear in all copies.
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
- * OR OTHER DEALINGS IN THE SOFTWARE.
- * Except as contained in this notice, the name of a copyright holder shall not
- * be used in advertising or otherwise to promote the sale, use or other dealings
- * in this Software without prior written authorization of the copyright holder.
- */
+#endif /* this was only compiled if strtok_r wasn't present */

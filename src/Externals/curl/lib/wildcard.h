@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_WILDCARD_H
+#define HEADER_CURL_WILDCARD_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 2010 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,50 +22,40 @@
  *
  ***************************************************************************/
 
+#include <curl/curl.h>
 
-/* Original DWARF declarations consumed by conncache.c (struct SessionHandle
- * closure). Complete definitions for every by-value type; pointer-only types
- * are forward declarations. No synthetic padding, hidden body or API stub.
- */
-#ifndef D3_RECOVERED_EXTERNALS_CURL_LIB_WILDCARD_H
-#define D3_RECOVERED_EXTERNALS_CURL_LIB_WILDCARD_H
+#include "llist.h"
 
-#include <stddef.h>
-
-struct curl_llist;
-
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/wildcard.h:38 */
+/* list of wildcard process states */
 typedef enum {
-  CURLWC_INIT = 0,
-  CURLWC_MATCHING = 1,
-  CURLWC_DOWNLOADING = 2,
-  CURLWC_CLEAN = 3,
-  CURLWC_SKIP = 4,
-  CURLWC_ERROR = 5,
-  CURLWC_DONE = 6
+  CURLWC_CLEAR = 0,
+  CURLWC_INIT = 1,
+  CURLWC_MATCHING, /* library is trying to get list of addresses for
+                      downloading */
+  CURLWC_DOWNLOADING,
+  CURLWC_CLEAN, /* deallocate resources and reset settings */
+  CURLWC_SKIP,  /* skip over concrete file */
+  CURLWC_ERROR, /* error cases */
+  CURLWC_DONE   /* if is wildcard->state == CURLWC_DONE wildcard loop
+                   will end */
 } curl_wildcard_states;
 
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/wildcard.h:40 */
-typedef void (*curl_wildcard_tmp_dtor)(void *);
+typedef void (*curl_wildcard_tmp_dtor)(void *ptr);
 
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/wildcard.h:43 */
+/* struct keeping information about wildcard download process */
 struct WildcardData {
-  curl_wildcard_states state; /* 0x0 */
-  char *path; /* 0x8 */
-  char *pattern; /* 0x10 */
-  struct curl_llist *filelist; /* 0x18 */
-  void *tmp; /* 0x20 */
-  curl_wildcard_tmp_dtor tmp_dtor; /* 0x28 */
-  void *customptr; /* 0x30 */
+  curl_wildcard_states state;
+  char *path; /* path to the directory, where we trying wildcard-match */
+  char *pattern; /* wildcard pattern */
+  struct curl_llist filelist; /* llist with struct Curl_fileinfo */
+  void *tmp; /* pointer to protocol specific temporary data */
+  curl_wildcard_tmp_dtor tmp_dtor;
+  void *customptr;  /* for CURLOPT_CHUNK_DATA pointer */
 };
 
-_Static_assert(sizeof(struct WildcardData) == 56, "WildcardData size");
-_Static_assert(offsetof(struct WildcardData, state) == 0, "WildcardData.state");
-_Static_assert(offsetof(struct WildcardData, path) == 8, "WildcardData.path");
-_Static_assert(offsetof(struct WildcardData, pattern) == 16, "WildcardData.pattern");
-_Static_assert(offsetof(struct WildcardData, filelist) == 24, "WildcardData.filelist");
-_Static_assert(offsetof(struct WildcardData, tmp) == 32, "WildcardData.tmp");
-_Static_assert(offsetof(struct WildcardData, tmp_dtor) == 40, "WildcardData.tmp_dtor");
-_Static_assert(offsetof(struct WildcardData, customptr) == 48, "WildcardData.customptr");
+CURLcode Curl_wildcard_init(struct WildcardData *wc);
+void Curl_wildcard_dtor(struct WildcardData *wc);
 
-#endif /* D3_RECOVERED_EXTERNALS_CURL_LIB_WILDCARD_H */
+struct Curl_easy;
+
+#endif /* HEADER_CURL_WILDCARD_H */

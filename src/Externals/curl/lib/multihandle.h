@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_MULTIHANDLE_H
+#define HEADER_CURL_MULTIHANDLE_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,85 +22,134 @@
  *
  ***************************************************************************/
 
+#include "conncache.h"
 
-/* Original DWARF declarations consumed by conncache.c (struct SessionHandle
- * closure). Complete definitions for every by-value type; pointer-only types
- * are forward declarations. No synthetic padding, hidden body or API stub.
- */
-#ifndef D3_RECOVERED_EXTERNALS_CURL_LIB_MULTIHANDLE_H
-#define D3_RECOVERED_EXTERNALS_CURL_LIB_MULTIHANDLE_H
+struct Curl_message {
+  struct curl_llist_element list;
+  /* the 'CURLMsg' is the part that is visible to the external user */
+  struct CURLMsg extmsg;
+};
 
-#include <stddef.h>
-#include "Programs/Eris/Outputs/Include/curl/multi.h"
-
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/multihandle.h:55 */
+/* NOTE: if you add a state here, add the name to the statename[] array as
+   well!
+*/
 typedef enum {
-  CURLM_STATE_INIT = 0,
-  CURLM_STATE_CONNECT_PEND = 1,
-  CURLM_STATE_CONNECT = 2,
-  CURLM_STATE_WAITRESOLVE = 3,
-  CURLM_STATE_WAITCONNECT = 4,
-  CURLM_STATE_WAITPROXYCONNECT = 5,
-  CURLM_STATE_SENDPROTOCONNECT = 6,
-  CURLM_STATE_PROTOCONNECT = 7,
-  CURLM_STATE_WAITDO = 8,
-  CURLM_STATE_DO = 9,
-  CURLM_STATE_DOING = 10,
-  CURLM_STATE_DO_MORE = 11,
-  CURLM_STATE_DO_DONE = 12,
-  CURLM_STATE_WAITPERFORM = 13,
-  CURLM_STATE_PERFORM = 14,
-  CURLM_STATE_TOOFAST = 15,
-  CURLM_STATE_DONE = 16,
-  CURLM_STATE_COMPLETED = 17,
-  CURLM_STATE_MSGSENT = 18,
-  CURLM_STATE_LAST = 19
+  CURLM_STATE_INIT,         /* 0 - start in this state */
+  CURLM_STATE_CONNECT_PEND, /* 1 - no connections, waiting for one */
+  CURLM_STATE_CONNECT,      /* 2 - resolve/connect has been sent off */
+  CURLM_STATE_WAITRESOLVE,  /* 3 - awaiting the resolve to finalize */
+  CURLM_STATE_WAITCONNECT,  /* 4 - awaiting the TCP connect to finalize */
+  CURLM_STATE_WAITPROXYCONNECT, /* 5 - awaiting HTTPS proxy SSL initialization
+                                   to complete and/or proxy CONNECT to
+                                   finalize */
+  CURLM_STATE_SENDPROTOCONNECT, /* 6 - initiate protocol connect procedure */
+  CURLM_STATE_PROTOCONNECT, /* 7 - completing the protocol-specific connect
+                                   phase */
+  CURLM_STATE_WAITDO,       /* 8 - wait for our turn to send the request */
+  CURLM_STATE_DO,           /* 9 - start send off the request (part 1) */
+  CURLM_STATE_DOING,        /* 10 - sending off the request (part 1) */
+  CURLM_STATE_DO_MORE,      /* 11 - send off the request (part 2) */
+  CURLM_STATE_DO_DONE,      /* 12 - done sending off request */
+  CURLM_STATE_WAITPERFORM,  /* 13 - wait for our turn to read the response */
+  CURLM_STATE_PERFORM,      /* 14 - transfer data */
+  CURLM_STATE_TOOFAST,      /* 15 - wait because limit-rate exceeded */
+  CURLM_STATE_DONE,         /* 16 - post data transfer operation */
+  CURLM_STATE_COMPLETED,    /* 17 - operation complete */
+  CURLM_STATE_MSGSENT,      /* 18 - the operation complete message is sent */
+  CURLM_STATE_LAST          /* 19 - not a true state, never use this */
 } CURLMstate;
 
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/multihandle.h:25 */
-struct Curl_message {
-  struct CURLMsg extmsg; /* 0x0 */
-};
+/* we support N sockets per easy handle. Set the corresponding bit to what
+   action we should wait for */
+#define MAX_SOCKSPEREASYHANDLE 5
+#define GETSOCK_READABLE (0x00ff)
+#define GETSOCK_WRITABLE (0xff00)
 
-_Static_assert(sizeof(struct Curl_message) == 24, "Curl_message size");
-_Static_assert(offsetof(struct Curl_message, extmsg) == 0, "Curl_message.extmsg");
+#define CURLPIPE_ANY (CURLPIPE_HTTP1 | CURLPIPE_MULTIPLEX)
 
-/* Added for url.c (ConnectionDone reads maxconnects/num_easy):
- * D:/home/teamcity2/work/sdk/Externals/curl/lib/multihandle.h:64 */
-struct SessionHandle;
-struct curl_llist;
-struct curl_hash;
-struct Curl_tree;
-struct conncache;
+/* This is the struct known as CURLM on the outside */
 struct Curl_multi {
-  long type; /* 0x0 */
-  struct SessionHandle *easyp; /* 0x8 */
-  struct SessionHandle *easylp; /* 0x10 */
-  int num_easy; /* 0x18 */
-  int num_alive; /* 0x1c */
-  struct curl_llist *msglist; /* 0x20 */
-  struct curl_llist *pending; /* 0x28 */
-  int (*socket_cb)(CURL *, curl_socket_t, int, void *, void *); /* 0x30 */
-  void *socket_userp; /* 0x38 */
-  struct curl_hash *hostcache; /* 0x40 */
-  struct Curl_tree *timetree; /* 0x48 */
-  struct curl_hash *sockhash; /* 0x50 */
-  _Bool pipelining_enabled; /* 0x58 */
-  struct conncache *conn_cache; /* 0x60 */
-  struct SessionHandle *closure_handle; /* 0x68 */
-  long maxconnects; /* 0x70 */
-  long max_host_connections; /* 0x78 */
-  long max_total_connections; /* 0x80 */
-  long max_pipeline_length; /* 0x88 */
-  long content_length_penalty_size; /* 0x90 */
-  long chunk_length_penalty_size; /* 0x98 */
-  struct curl_llist *pipelining_site_bl; /* 0xa0 */
-  struct curl_llist *pipelining_server_bl; /* 0xa8 */
-  int (*timer_cb)(void *, long, void *); /* 0xb0 */
-  void *timer_userp; /* 0xb8 */
-  struct timeval timer_lastcall; /* 0xc0 */
+  /* First a simple identifier to easier detect if a user mix up
+     this multi handle with an easy handle. Set this to CURL_MULTI_HANDLE. */
+  long type;
+
+  /* We have a doubly-linked circular list with easy handles */
+  struct Curl_easy *easyp;
+  struct Curl_easy *easylp; /* last node */
+
+  int num_easy; /* amount of entries in the linked list above. */
+  int num_alive; /* amount of easy handles that are added but have not yet
+                    reached COMPLETE state */
+
+  struct curl_llist msglist; /* a list of messages from completed transfers */
+
+  struct curl_llist pending; /* Curl_easys that are in the
+                                CURLM_STATE_CONNECT_PEND state */
+
+  /* callback function and user data pointer for the *socket() API */
+  curl_socket_callback socket_cb;
+  void *socket_userp;
+
+  /* callback function and user data pointer for server push */
+  curl_push_callback push_cb;
+  void *push_userp;
+
+  /* Hostname cache */
+  struct curl_hash hostcache;
+
+  /* timetree points to the splay-tree of time nodes to figure out expire
+     times of all currently set timers */
+  struct Curl_tree *timetree;
+
+  /* 'sockhash' is the lookup hash for socket descriptor => easy handles (note
+     the pluralis form, there can be more than one easy handle waiting on the
+     same actual socket) */
+  struct curl_hash sockhash;
+
+  /* pipelining wanted bits (CURLPIPE*) */
+  long pipelining;
+
+  bool recheckstate; /* see Curl_multi_connchanged */
+
+  /* Shared connection cache (bundles)*/
+  struct conncache conn_cache;
+
+  /* This handle will be used for closing the cached connections in
+     curl_multi_cleanup() */
+  struct Curl_easy *closure_handle;
+
+  long maxconnects; /* if >0, a fixed limit of the maximum number of entries
+                       we're allowed to grow the connection cache to */
+
+  long max_host_connections; /* if >0, a fixed limit of the maximum number
+                                of connections per host */
+
+  long max_total_connections; /* if >0, a fixed limit of the maximum number
+                                 of connections in total */
+
+  long max_pipeline_length; /* if >0, maximum number of requests in a
+                               pipeline */
+
+  long content_length_penalty_size; /* a connection with a
+                                       content-length bigger than
+                                       this is not considered
+                                       for pipelining */
+
+  long chunk_length_penalty_size; /* a connection with a chunk length
+                                     bigger than this is not
+                                     considered for pipelining */
+
+  struct curl_llist pipelining_site_bl; /* List of sites that are blacklisted
+                                           from pipelining */
+
+  struct curl_llist pipelining_server_bl; /* List of server types that are
+                                             blacklisted from pipelining */
+
+  /* timer callback and user data pointer for the *socket() API */
+  curl_multi_timer_callback timer_cb;
+  void *timer_userp;
+  struct curltime timer_lastcall; /* the fixed time for the timeout for the
+                                    previous callback */
 };
 
-_Static_assert(sizeof(struct Curl_multi) == 208, "Curl_multi size");
-
-#endif /* D3_RECOVERED_EXTERNALS_CURL_LIB_MULTIHANDLE_H */
+#endif /* HEADER_CURL_MULTIHANDLE_H */

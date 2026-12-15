@@ -15,10 +15,8 @@ void nndetailDiagAbortFormatImpl(const char *condition, const char *function,
 
 /* NNC_ABORT-style macro (name invented); the file name is the one the
  * original build recorded. */
-#define CURL_SIGLO_ABORT(message)                                            \
-  nndetailDiagAbortFormatImpl("NNC_ABORT", __func__,                         \
-    "D:\\home\\teamcity2\\work\\sdk\\Externals\\curl\\siglo\\curl_nintendo_allocator.c", \
-    __LINE__, message)
+/* The 2.7.7 SDK build compiles the abort text out: every argument is "". */
+#define CURL_SIGLO_ABORT(...) nndetailDiagAbortFormatImpl("", "", "", 0, "")
 
 typedef struct Curl_SigloAllocatorTable
 {
