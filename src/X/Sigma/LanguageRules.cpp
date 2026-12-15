@@ -1030,7 +1030,7 @@ CRefString LanguageRules::BuildItemName(const CRefString& sPrefix, const CRefStr
         break;
 
     default:
-        DisplayInternalError(NULL, "", 1586, ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 1588, ERROR_INTERNAL_FATAL);
         ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
