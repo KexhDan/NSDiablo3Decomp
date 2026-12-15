@@ -644,11 +644,6 @@ void LoadoutSavedData::Import(
 
 
 
-
-
-
-
-
 CalloutEventType CalloutEventFromKillCounter(const KillCounterType eKillCounterType)
 {
     CalloutEventType eCalloutEventType;
@@ -670,6 +665,11 @@ CalloutEventType CalloutEventFromKillCounter(const KillCounterType eKillCounterT
 
     DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
 }
+
+
+
+
+
 
 
 

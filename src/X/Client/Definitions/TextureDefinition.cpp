@@ -723,7 +723,7 @@ static void sReplaceTextureWithMipMapLevelColor(uint32 dwLevel, void * ptBuf, ui
                 break;
             }
             default:
-                DisplayInternalError(NULL, "", 1903, ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 1911, ERROR_INTERNAL_FATAL);
                 ExitProgram(ERROR_INTERNAL_FATAL);
         }
     }

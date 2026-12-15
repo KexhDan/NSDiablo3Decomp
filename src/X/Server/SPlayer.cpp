@@ -3093,7 +3093,6 @@ void SPlayerUnlockAdventureMode(
 
 
 
-
 int32 SPlayerAddPet(
     ACDID idACDPlayer,
     PetType eType,
@@ -3112,6 +3111,7 @@ int32 SPlayerAddPet(
 
     return SPlayerAddPet(*ptPlayer, eType, idACDPet, fSendNow, nMaxCount, pCompareFunc, FALSE);
 }
+
 
 
 int32 SPlayerAddPet(
