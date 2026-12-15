@@ -293,16 +293,32 @@ targets for each case without game files.
   the name `data_symbols.csv` gives the original address, with no addend. Another name is a
   mismatch. Images with a `.got` header still reject every undefined target.
 
+### Patch 0019: local names, linker symbols and unique constants
+
+- `data_symbols.csv` accepts `name@File.cpp`, as `functions.csv` does, for file-local data whose
+  name several files define. The link map picks the copy. A name that fits no file, or more than
+  one, proves nothing.
+- A listed symbol that the linker itself defines in the rebuilt image, such as `__dso_handle`, is
+  compared with the address the linker gave it.
+- A constant without a symbol is proven when the same 16 bytes, free of pointers, are at both
+  addresses and appear exactly once in the read-only data of each image.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
-function being graded. The rows added with patch 0018 each pair one original address with one
+function being graded. The rows added with patches 0018 and 0019 each pair one original address with one
 rebuilt address in every function that passes, and also have at least one of:
 
 - the same contents, with the same functions, strings or named data behind every pointer;
 - named neighbours on both sides, in the same order and within 16 bytes of the same distance;
 - at least two named neighbours within 2 KiB at exactly the same distance, and none that
-  disagrees.
+  disagrees;
+- writable data that at least two matched functions use, always as the same pair. Swapping two
+  such variables everywhere would only rename them;
+- zero-filled, file-local data that only its own file's start-up function refers to in the
+  original.
 
-Tried on addresses that already had a name, this gave the recorded variable 5,659 times out of
-5,659.
+Tried on addresses that already had a name, the first three gave the recorded variable 5,659
+times out of 5,659. The fourth agreed 3,252 times out of 3,259. Five of the seven others were
+another spelling of the same name and one is `__dso_handle`. The last was an error in the table:
+`0x10aa834` was listed as `nScrollSpeed`, which starts at 1, but the original holds -1 there.

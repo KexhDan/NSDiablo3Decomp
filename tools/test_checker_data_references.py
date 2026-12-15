@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Asset-free tests for checker patches 0017 and 0018: wrong data addresses are rejected.
+"""Asset-free tests for checker patches 0017 to 0019: wrong data addresses are rejected.
 
 Each case pairs a correct rebuilt reference with wrong ones. The original image
 is stripped like 2.7.7's: it has .got.plt but no .got section header.
@@ -12,6 +12,7 @@ import test_checker as fixtures
 
 BASE_WRITER = fixtures.write_elf
 RODATA, DATA, GOT_PLT, GOT, INIT_ARRAY, BSS = 0x3000, 0x3800, 0x3C00, 0x3C40, 0x3D00, 0x3E00
+LINKER_SYMBOL = '__dso_handle'
 LDR_S, LDR_X, STR_W = 0xBD400000, 0xF9400000, 0xB9000000
 
 
@@ -36,6 +37,8 @@ def image_elf(path, functions, objects, *, contents, slots, got_header):
         names += name.encode() + b'\0'
     sections[4][4], sections[4][5] = len(data), len(names)
     data.extend(names)
+    if any(name == LINKER_SYMBOL for name, _, _ in objects):
+        data[symbol_entry(data, sections, LINKER_SYMBOL)[1] + 4] = 0  # local, no type
     # A slot holds a plain address, or (name, addend) for a symbol the image leaves undefined.
     relocations = b''
     for slot, target in slots.items():
@@ -55,16 +58,22 @@ def image_elf(path, functions, objects, *, contents, slots, got_header):
     path.write_bytes(data)
 
 
-def undefine(data, sections, symbol):
-    """Make a symbol undefined and return its index."""
+def symbol_entry(data, sections, symbol):
+    """Index and file offset of a symbol."""
     table, strings = sections[2], sections[3]
     for index in range(1, table[5] // 24):
         at = table[4] + index * 24
         begin = strings[4] + struct.unpack_from('<I', data, at)[0]
         if data[begin:data.find(0, begin)].decode() == symbol:
-            struct.pack_into('<HQQ', data, at + 6, 0, 0, 0)
-            return index
+            return index, at
     raise AssertionError(symbol)
+
+
+def undefine(data, sections, symbol):
+    """Make a symbol undefined and return its index."""
+    index, at = symbol_entry(data, sections, symbol)
+    struct.pack_into('<HQQ', data, at + 6, 0, 0, 0)
+    return index
 
 
 def access(at, target, instruction, width):
@@ -75,7 +84,7 @@ def access(at, target, instruction, width):
 
 class DataReferenceTests(unittest.TestCase):
     def check(self, original, rebuilt, *, contents=({}, {}), slots=({}, {}), objects=(), data=(),
-              helpers=(), got_header=False):
+              helpers=(), got_header=False, owners=()):
         test = fixtures.CheckerTests(methodName='runTest')
         test.setUp()
         self.addCleanup(test.doCleanups)
@@ -88,7 +97,7 @@ class DataReferenceTests(unittest.TestCase):
         with patch.object(fixtures, 'write_elf', writer):
             return test.check([('reader', 0x1000, original), *[(n, a, c) for n, a, _, c in helpers]],
                               [('reader', 0x2000, rebuilt), *[(n, b, c) for n, _, b, c in helpers]],
-                              objects=objects, data=data)
+                              objects=objects, data=data, owners=owners)
 
     def assert_wrong(self, result, reason):
         self.assertEqual(result['status'], 'mismatch', result)
@@ -149,6 +158,55 @@ class DataReferenceTests(unittest.TestCase):
         self.assert_wrong(check(('wrong', 0)), 'rebuilt undefined GOT target')
         self.assert_wrong(check(('right', 8)), 'rebuilt undefined GOT target')
         self.assertEqual(len(check(('right', 0), data=())['unverified_data']), 1)
+
+    def test_local_name_shared_by_two_files(self):
+        here, there = BSS + 0x40, BSS + 0x60
+        objects = [('local', here, 8), ('local', there, 8)]
+        owners = [('local', here, '/w/src/A/One.cpp.obj', 8), ('local', there, '/w/src/A/Two.cpp.obj', 8)]
+        code = access(0x1000, BSS, LDR_X, 8)
+
+        def check(target, name):
+            return self.check(code, access(0x2000, target, LDR_X, 8), objects=objects,
+                              data=[(name, BSS)], owners=owners)
+
+        good = check(here, 'local@One.cpp')
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(check(there, 'local@One.cpp'), 'wrong data reference')
+        self.assert_wrong(check(here, 'local@Two.cpp'), 'wrong data reference')
+        # A name that does not say which file, or names an unknown one, proves nothing.
+        for name in ('local', 'local@Three.cpp'):
+            with self.subTest(name=name):
+                self.assertEqual(len(check(here, name)['unverified_data']), 1)
+
+    def test_symbol_the_linker_defines(self):
+        objects = [(LINKER_SYMBOL, 0, 0), ('other', BSS + 0x40, 8)]
+        named, other = fixtures.data_address(0x1000, DATA), fixtures.data_address(0x1000, BSS)
+
+        def check(code, target):
+            return self.check(code, fixtures.data_address(0x2000, target), objects=objects,
+                              data=[(LINKER_SYMBOL, DATA)])
+
+        good = check(named, 0)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(check(named, BSS + 0x40), 'the linker defines')
+        self.assert_wrong(check(other, 0), 'the linker defines')
+
+    def test_constant_without_a_symbol(self):
+        table = bytes(range(1, 17))
+        code = fixtures.data_address(0x1000, RODATA)
+
+        def check(rebuilt, original=table):
+            return self.check(code, fixtures.data_address(0x2000, RODATA + 0x20),
+                              contents=({RODATA: original}, {RODATA + 0x20: rebuilt}))
+
+        good = check(table + bytes(16))
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        # Equal first bytes do not prove it, and neither does a table with a twin.
+        for rebuilt, original in ((table[:15] + b'\0', table), (table + b'\0' + table, table),
+                                  (table, table + b'\0' + table)):
+            with self.subTest(rebuilt=rebuilt, original=original):
+                self.assertEqual(len(check(rebuilt, original)['unverified_data']), 1)
+        self.assert_wrong(check(b'\7' + table[1:]), 'hold different values')
 
     def test_unnamed_constant_object_is_compared_whole(self):
         table = bytes(range(1, 17))
