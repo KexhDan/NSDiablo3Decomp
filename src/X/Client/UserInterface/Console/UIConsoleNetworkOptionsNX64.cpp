@@ -24,7 +24,7 @@
 #include "../../../../NintendoSDK/Include/nn/ldn/ldn_Types.h"
 // Declared here until their headers carry them (signatures from the DWARF).
 void UI_SetControllerFocus( const UIID & idFocus );  // UI.cpp:599
-namespace Console { namespace Online { BOOL PartySwitchWillForceDisconnect( PartyOnlineState eState ); void PartySwitchOnlineState( PartyOnlineState eState ); } }  // Online.cpp:4709, 4738
+namespace Console { namespace Online { BOOL PartyIsInGame(); BOOL PartySwitchWillForceDisconnect( PartyOnlineState eState ); void PartySwitchOnlineState( PartyOnlineState eState ); } }  // Online.cpp:4709, 4738
 namespace UIUtils { namespace Console { CRefString DisplayPartyOnlineStateIcon( ::Console::Online::PartyOnlineState eState, BOOL bEnabled, float flScale ); } }  // UIConsoleUtils.cpp:246
 namespace UIPartyDisplay { namespace Console { void RefreshFriendsDisplay(); } }  // UIConsolePartyDisplay.cpp:703
 namespace UINetworkOptions {
@@ -111,6 +111,19 @@ public:
 
 
         tText.SetTextColor( tListBox.GetSelectedIndex() == nIndex ? crgbaWhite : crgbaGold );
+    }
+
+    // 2.7.7: every row is disabled in a party game with this flag, except in challenge rifts.
+    virtual BOOL IsItemEnabled( const UIConsoleListBox & tListBox, const int32 nIndex )
+    {
+        if ( ::Console::Online::PartyIsInGame() )
+        {
+            ::Console::Online::GameParams tParams;
+            ::Console::Online::PartyGetGameParams( tParams );
+            if ( tParams.unk_14 && tParams.m_eGameType != GT_CHALLENGE_RIFTS )
+                return FALSE;
+        }
+        return TRUE;
     }
 };
 
