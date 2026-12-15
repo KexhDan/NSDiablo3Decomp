@@ -231,5 +231,24 @@ void UIInventoryAddSocketsView::UpdateUI()
     UI_GetWindowFromID(idArrowGlow).SetActive(idSelectedItem != ACDID_INVALID && IsFinishedAddingSockets());
 }
 
+void UISoulShardRankView::StartAddingSockets()
+{
+    const ActorCommonData & tItem = ACDGet(GetSelectedItem());
+    m_nExpectedRank = tItem.AttributesGetInt(FastAttribKey(ATTRIBUTE_JEWEL_RANK)) + 1;
+    sub_7100374590(this);
+}
+
+BOOL UISoulShardRankView::IsAddingSocketsComplete()
+{
+    const ActorCommonData * ptRecipient = ACDTryToGet(GetAddSocketsRecipient());
+    return ptRecipient == NULL ||
+           ptRecipient->AttributesGetInt(FastAttribKey(ATTRIBUTE_JEWEL_RANK)) == m_nExpectedRank;
+}
+
+BOOL UISanctificationView::IsAddingSocketsComplete()
+{
+    return ACDTryToGet(GetAddSocketsRecipient()) == NULL;
+}
+
 }  // namespace Console
 }  // namespace UIInventory

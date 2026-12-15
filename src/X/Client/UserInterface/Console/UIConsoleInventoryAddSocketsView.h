@@ -18,6 +18,7 @@ namespace Console {
 class UIInventoryAddSocketsView : public UIInventory::Console::UIInventoryView {  // size 0x70
 public:
     UIInventoryAddSocketsView(const UIID &);
+    ~UIInventoryAddSocketsView() override;
     // Clear both sides of a targeted item use when leaving the picker.
     void ClearTargeting();
     void SetAddSocketsItem(const ACDID idAddSocketsItem);
@@ -46,6 +47,29 @@ private:
     friend void ::sub_7100374590(UIInventoryAddSocketsView *);
 };
 static_assert(sizeof(UIInventoryAddSocketsView) == 0x70, "UIInventoryAddSocketsView");
+
+// Reconstructed 2.7.7 view names. Neither seasonal operation plays the
+// socket storyboard. The screen chooses the view before setting a recipient.
+class UISoulShardRankView : public UIInventoryAddSocketsView {
+public:
+    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
+    void Reset() override { sub_7100374540(this); }
+    void StartAddingSockets() override;
+protected:
+    BOOL IsAddingSocketsComplete() override;
+private:
+    int32 m_nExpectedRank = INT32_MAX;  // 0x6c
+};
+static_assert(sizeof(UISoulShardRankView) == 0x70, "UISoulShardRankView");
+
+class UISanctificationView : public UIInventoryAddSocketsView {
+public:
+    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
+    void Reset() override { sub_7100374540(this); }
+    void StartAddingSockets() override { sub_7100374590(this); }
+protected:
+    BOOL IsAddingSocketsComplete() override;
+};
 
 }  // namespace Console
 }  // namespace UIInventory

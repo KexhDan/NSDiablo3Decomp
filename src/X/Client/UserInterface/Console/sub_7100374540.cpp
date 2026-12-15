@@ -16,3 +16,7 @@ extern "C" void sub_7100374590(UIInventory::Console::UIInventoryAddSocketsView *
 {
     ptView->m_eState = UIInventory::Console::UIInventoryAddSocketsView::ADDING_SOCKETS_STATE;
 }
+
+namespace UIInventory { namespace Console {
+UIInventoryAddSocketsView::~UIInventoryAddSocketsView() = default;
+} }
