@@ -497,7 +497,7 @@ static void sBlitPixel32(Pixel32 * pDst, const uint32 dwWidth, const uint32 dwHe
     {
         for (uint32 y = 0; y < dwHeight; ++y)
         {
-            for (uint32 x = 0; x < dwWidth; ++x)
+            for (uint32 x = 0; x != dwWidth; ++x)
             {
                 *pDst++ = *pSrc++;
             }
@@ -508,6 +508,8 @@ static void sBlitPixel32(Pixel32 * pDst, const uint32 dwWidth, const uint32 dwHe
 }
 
 
+
+static constexpr char sSaturationValueTextureName[] = "ColorPickerSaturationValueTexture";
 
 void UIColorPicker::CreateSaturationValueTexture()
 {
@@ -524,7 +526,7 @@ void UIColorPicker::CreateSaturationValueTexture()
 
 
 
-    m_snoSaturationValueTexture = TextureDefinitionCreateTexture("ColorPickerSaturationValueTexture", TEXTUREFORMAT_ARGB8888, eTextureFormat, nSVWidth, nSVHeight, RESOURCEUSAGE_STATIC, 0, 1, 0, 0);
+    m_snoSaturationValueTexture = TextureDefinitionCreateTexture(sSaturationValueTextureName, TEXTUREFORMAT_ARGB8888, eTextureFormat, nSVWidth, nSVHeight, RESOURCEUSAGE_STATIC, 0, 1, 0, 0);
 
 
 
