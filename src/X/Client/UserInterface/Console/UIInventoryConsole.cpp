@@ -3545,3 +3545,7 @@ void TargetedUseManager::Start()
 #include "../../Gfx/GfxVB.h"
 #include "../../../../NintendoSDK/Include/nn/ldn/ldn_Ipv4Address.h"
 #include "../../../../NintendoSDK/Include/nn/ldn/ldn_MacAddress.h"
+
+// Explicit emission of the targeted-use descriptor vector specialization.
+template void blz::vector<blz::shared_ptr<UIInventory::Console::TargetedUseDescriptor> >::push_back(
+    blz::shared_ptr<UIInventory::Console::TargetedUseDescriptor> &&);

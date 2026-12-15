@@ -9437,7 +9437,7 @@ Address,File,Compiler
 0x00000071003736c0,,
 0x0000007100373880,X/Common/Leaderboard.cpp,7.1.0
 0x00000071003739a0,,
-0x0000007100373bb0,,
+0x0000007100373bb0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x0000007100373d90,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x0000007100373f50,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x0000007100373f70,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
