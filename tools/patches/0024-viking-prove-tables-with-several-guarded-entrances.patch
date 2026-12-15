@@ -1,0 +1,118 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index d13e057..d0d7771 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -632,10 +632,13 @@ fn prove(
+     // Search CMP/B.HI or CMP/B.LS, where CMP may also be a SUBS that keeps its
+     // result. Up to eight scheduled instructions that keep the flags may
+     // stand in between; the values they overwrite are tracked below.
+-    for guard in (1..load).rev().take(128) {
++    let guarded = |guard: usize| -> Option<(usize, usize, u64)> {
++        if guard == 0 {
++            return None;
++        }
+         let condition = code[guard];
+         if incoming[guard] != [guard - 1] {
+-            continue;
++            return None;
+         }
+         let mut cmp_at = guard - 1;
+         let mut blocked = false;
+@@ -656,7 +659,7 @@ fn prove(
+             cmp_at -= 1;
+         }
+         if blocked {
+-            continue;
++            return None;
+         }
+         let cmp = code[cmp_at];
+         // CMP Xn,#imm proves the full index on the unsigned bounded edge.
+@@ -665,15 +668,15 @@ fn prove(
+         if !full_width && cmp & 0xffc0_0000 != 0x7100_0000
+             || condition & 0xff00_001f != 0x5400_0008 && condition & 0xff00_001f != 0x5400_0009
+         {
+-            continue;
++            return None;
+         }
+         let cmp_reg = ((cmp >> 5) & 31) as usize;
+         if cmp_reg == 31 {
+-            continue;
++            return None;
+         }
+         let count = ((cmp >> 10) & 0xfff) as usize + 1;
+         if count > 4096 {
+-            continue;
++            return None;
+         }
+         let destination = direct_branch_target(condition, function.addr + guard as u64 * 4)?;
+         let start = if condition & 15 == 8 {
+@@ -682,24 +685,27 @@ fn prove(
+             if !function.get_addr_range().contains(&destination)
+                 || (destination - function.addr) % 4 != 0
+             {
+-                continue;
++                return None;
+             }
+             ((destination - function.addr) / 4) as usize
+         };
+-        if start <= guard
+-            || start > load
++        // A taken edge may go back to an earlier start; the checks on the
++        // straight run from there to the branch keep the guard itself out.
++        if start > load
+             || (condition & 15 == 8 && destination == function.addr + start as u64 * 4)
+             || (condition & 15 == 9 && start == guard + 1)
+         {
+-            continue;
++            return None;
+         }
+-        // Every edge into the guarded suffix is either the proving edge itself
+-        // or its unique fallthrough predecessor. Recheck after adding tables.
+-        if incoming[start] != [guard] || (start + 1..=branch).any(|at| incoming[at] != [at - 1]) {
+-            continue;
++        // Every edge into the guarded suffix is either a proving edge or its
++        // unique fallthrough predecessor. Recheck after adding tables.
++        if !incoming[start].contains(&guard)
++            || (start + 1..=branch).any(|at| incoming[at] != [at - 1])
++        {
++            return None;
+         }
+         if (start..branch).any(|at| nodes[at].successors != [at + 1]) {
+-            continue;
++            return None;
+         }
+         let mut begin = cmp_at;
+         for _ in 0..128 {
+@@ -749,7 +755,7 @@ fn prove(
+             );
+         }
+         if !matches!(values[index], Value::Bounded(true)) && copies.regs[index] != bounded {
+-            continue;
++            return None;
+         }
+         // A loop-invariant base is materialised before the loop header; take it
+         // from the whole-function must-analysis instead of the local walk.
+@@ -763,8 +769,23 @@ fn prove(
+             }
+         }
+         let Value::Address(table) = values[base] else {
++            return None;
++        };
++        Some((start, count, table))
++    };
++    for guard in (1..load).rev().take(128) {
++        let Some(proven) = guarded(guard) else {
+             continue;
+         };
++        let (start, count, table) = proven;
++        // A rotated loop enters the dispatch from several places, each behind
++        // its own copy of the guard. Every entrance must prove the same thing.
++        if !incoming[start]
++            .iter()
++            .all(|&other| other == guard || guarded(other) == Some(proven))
++        {
++            continue;
++        }
+         if let Some(targets) = table_targets(function, table, count) {
+             return Some(Proof {
+                 targets,

@@ -1,0 +1,52 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index d050906..0a33b4b 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -436,7 +436,7 @@ fn global_entry(
+         return unknown;
+     }
+     let mut output: Vec<Option<[Value; 31]>> = vec![None; count];
+-    let entry_of = |n: usize, output: &Vec<Option<[Value; 31]>>| -> [Value; 31] {
++    let entry_of = |n: usize, output: &Vec<Option<[Value; 31]>>| -> Option<[Value; 31]> {
+         let mut result: Option<[Value; 31]> = if n == 0 { Some(unknown) } else { None };
+         for &p in &incoming[n] {
+             let incoming_values = if reached[p] {
+@@ -464,13 +464,15 @@ fn global_entry(
+                 }
+             });
+         }
+-        let mut values = result.unwrap_or(unknown);
++        // No predecessor has been computed yet. Claiming Unknown here would
++        // stick for good once it went round a loop.
++        let mut values = result?;
+         for v in values.iter_mut() {
+             if !matches!(v, Value::Page(_) | Value::Address(_)) {
+                 *v = Value::Unknown;
+             }
+         }
+-        values
++        Some(values)
+     };
+     let mut queue: std::collections::VecDeque<usize> = (0..count).filter(|&n| reached[n]).collect();
+     let mut rounds = 0usize;
+@@ -479,7 +481,10 @@ fn global_entry(
+         if rounds > count.saturating_mul(64).max(4096) {
+             return unknown;
+         }
+-        let mut values = entry_of(n, &output);
++        // Visited before its predecessors: it is queued again when one is done.
++        let Some(mut values) = entry_of(n, &output) else {
++            continue;
++        };
+         step(&mut values, code[n], function.addr + n as u64 * 4, &nodes[n]);
+         let changed = match &output[n] {
+             None => true,
+@@ -494,7 +499,7 @@ fn global_entry(
+             }
+         }
+     }
+-    entry_of(at, &output)
++    entry_of(at, &output).unwrap_or(unknown)
+ }
+ 
+ fn prove(

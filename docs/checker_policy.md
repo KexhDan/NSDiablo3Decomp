@@ -303,6 +303,36 @@ targets for each case without game files.
 - A constant without a symbol is proven when the same 16 bytes, free of pointers, are at both
   addresses and appear exactly once in the read-only data of each image.
 
+### Patch 0020: jumps through a checked callback
+
+`if (callback) callback(...)` at the end of a function compiles to a null check and `BR`. Patch
+0014 proves that such a jump leaves the function only when the load sits directly before it, so
+the null check in between left the whole function unproven. The register is now followed back
+along every path. Each path must end at a plain 64-bit load, or at a register move from an
+argument. Address arithmetic, other loads, a call that destroys the register, or a register the
+function never sets still refuse the proof. Patch 0014 looked at one path only and could miss a
+local address arriving on another; that is now refused too.
+`tools/test_checker_tail_calls.py` covers right and wrong cases without game files.
+
+### Patches 0021 to 0024: more jump-table proofs
+
+- 0021 fixes how patch 0013 finds a table address that is set once before a loop. It visited code
+  in address order and recorded "unknown" for a block whose predecessors it had not seen yet. In a
+  loop that answer then kept itself alive. Such a block now waits, as in the tail-call analysis. A
+  loop that changes the register is still refused.
+- 0022 follows copies of the table index. Unoptimised code (Lua, LibTomCrypt) copies the index,
+  stores the copy on the stack, compares with a `SUBS` that overwrites the original and reloads the
+  copy. A register or stack slot counts as the index only when it holds the same zero-extended value
+  within one straight run of code. A store that overlaps the slot, a store through another base, a
+  call or a moved stack pointer ends the proof.
+- 0023 allows up to eight scheduled instructions between the compare and its branch, instead of one
+  store. Only encodings that cannot change the flags are on the list (stores without writeback,
+  `ADRP`, `ADD`/`SUB` immediate, constants and register moves), and what they overwrite is tracked.
+- 0024 accepts a dispatch that a rotated loop enters from several places. Each entrance must pass
+  the whole guard proof by itself, with the same limit and the same table address.
+
+`tools/test_checker_switches.py` has right and wrong cases for each.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
@@ -322,3 +352,9 @@ Tried on addresses that already had a name, the first three gave the recorded va
 times out of 5,659. The fourth agreed 3,252 times out of 3,259. Five of the seven others were
 another spelling of the same name and one is `__dso_handle`. The last was an error in the table:
 `0x10aa834` was listed as `nScrollSpeed`, which starts at 1, but the original holds -1 there.
+
+Names carried over from 2.6.2 by position are not evidence either. 99 `DT_*_MESSAGE` pointers and
+the `D3::Items` offset tables were off by some entries because 2.7.7 added message types. The
+original settles the pointers itself: each one leads to a descriptor that a start-up function
+stores next to its type name, for example `"GBIDDataMessage"`. All 543 such rows that can be read
+this way now agree with both images.
