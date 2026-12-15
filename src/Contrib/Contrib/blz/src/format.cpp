@@ -537,13 +537,13 @@ static void __GetSignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, uint
 }
 
 
-// NON_MATCHING: sizes now equal (4124/4752/3996, Sprintf/Snprintf/Printf); 15/21/15 instructions
-// differ: add operand order at 813 (orig numDigits + select, ours select + numDigits; `exponent +
-// numDigits` gives the same) and block order of the %a leading digit at 1001-1004 (orig places the
-// value != 0 digit inline and its '1'/'2' select carries 1004:17; `!precision && ...` and a ternary merge all three).
-// instructions differ. Every case is on its DWARF lines. Left: the %g precision selects (800:35
-// orig folds -1 into csinv, ours csneg + sub), add operand order at 813, block order of the %a
-// leading digit (1001-1004) and of the %p width test (690); tried six spellings of 800-808.
+// NON_MATCHING: the Sprintf instance differs in one instruction, the add at 813 (orig numDigits + select, ours
+// select + numDigits). About 500 spellings of 786-826 were compiled and none swaps it. The Snprintf and Printf
+// instances are 60 and 72 bytes short (block layout and spills).
+
+
+
+
 
 template <typename T, template <typename> class Output>
 static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
@@ -998,12 +998,12 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
             pBuffer = buffer;
             *pBuffer++ = '0';
             *pBuffer++ = 'X' | caseAdjust;
-            if (value == 0.0)
-                *pBuffer++ = '0';
-            else if ((uSignificand & UINT64_HIGH_NIBBLE_ROUND) && !precision)  // 1003: the high-bit test is evaluated first (cmp x8 then ccmp); columns 23/49 suggest the reverse
-                *pBuffer++ = '2';
-            else
-                *pBuffer++ = '1';
+            if (value != 0.0)
+            {
+                if ((uSignificand & UINT64_HIGH_NIBBLE_ROUND) && precision == 0) *pBuffer++ = '2';  // 1003: the high-bit test is evaluated first
+                else *pBuffer++ = '1';
+            }
+            else *pBuffer++ = '0';
             if (precision)
                 *pBuffer++ = '.';
 

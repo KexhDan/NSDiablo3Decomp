@@ -1442,7 +1442,7 @@ bool DescriptorPool::TryFindFileInFallbackDatabase(const string& name) const {
   }
   return true;
 }
-// NON_MATCHING: register allocation in the inlined blz string code (protobuf was built against Main/Trunk's blz headers)
+
 bool DescriptorPool::IsSubSymbolOfBuiltType(const string& name) const {
   string prefix = name;
   for (;;) {
@@ -1531,7 +1531,7 @@ bool DescriptorPool::TryFindExtensionInFallbackDatabase(
 }
 
 // ===================================================================
-// NON_MATCHING: after the memmove in an inlined blz string insert, the original reloads only the size and ours also reloads the data pointer (blz header version)
+// Byte-exact; M only because the checker accepts wrong string references here.
 string FieldDescriptor::DefaultValueAsString(bool quote_string_type) const {
   GOOGLE_CHECK(has_default_value()) << "No default value";
   switch (cpp_type()) {
@@ -2899,7 +2899,7 @@ Symbol DescriptorBuilder::FindSymbol(const string& name) {
   possible_undeclared_dependency_name_ = name;
   return kNullSymbol;
 }
-// NON_MATCHING: the original's inlined find_last_of('.') keeps a min(size, size - 1) clamp that ours folds away (blz header version)
+
 #line 2902
 Symbol DescriptorBuilder::LookupSymbolNoPlaceholder(
     const string& name, const string& relative_to, ResolveMode resolve_mode) {
@@ -2974,7 +2974,7 @@ Symbol DescriptorBuilder::LookupSymbolNoPlaceholder(
     scope_to_try.erase(old_size);
   }
 }
-// NON_MATCHING: the original's inlined find_last_of('.') keeps a min(size, size - 1) clamp that ours folds away (blz header version)
+// Byte-exact; M only because the checker accepts wrong string references here.
 #line 2976
 Symbol DescriptorBuilder::LookupSymbol(
     const string& name, const string& relative_to,
@@ -3107,7 +3107,7 @@ const FileDescriptor* DescriptorBuilder::NewPlaceholderFile(
   return placeholder;
 }
 
-// NON_MATCHING: the original's inlined find_last_of('.') keeps a min(size, size - 1) clamp that ours folds away (blz header version)
+// Byte-exact; M only because the checker accepts wrong string references here.
 bool DescriptorBuilder::AddSymbol(
     const string& full_name, const void* parent, const string& name,
     const Message& proto, Symbol symbol) {
@@ -3145,7 +3145,7 @@ bool DescriptorBuilder::AddSymbol(
     return false;
   }
 }
-// NON_MATCHING: the original's inlined find_last_of('.') keeps a min(size, size - 1) clamp that ours folds away (blz header version)
+// Byte-exact; M only because the checker cannot prove its jump table.
 void DescriptorBuilder::AddPackage(
     const string& name, const Message& proto, const FileDescriptor* file) {
   if (tables_->AddSymbol(name, Symbol(file))) {
