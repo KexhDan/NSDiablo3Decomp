@@ -29,7 +29,8 @@ protected:
     virtual BOOL IsAddingSocketsComplete();  // vtable slot 16
     virtual void OnShow(const BOOL bShow);  // vtable slot 6
     virtual void OnUpdate();  // vtable slot 12
-    virtual void OnSelectedItemChanged();  // vtable slot 10
+    // Reconstructed name. All targeted views inherit the slot 10 selection hook.
+    virtual void RefreshItemDetails();  // vtable slot 17
     enum State {
         DEFAULT_STATE = 0,
         ADDING_SOCKETS_STATE = 1,
