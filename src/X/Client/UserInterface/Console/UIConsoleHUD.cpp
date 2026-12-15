@@ -2966,16 +2966,16 @@ void FlashPotionIcon(int32 nPlayerIndex) {
         ptTimer.Flash();
     }
 }
-
-
-
-
-
-
-
-
-
-
+extern "C" void sub_710041cca0(const Player * ptPlayer) {
+    if (ptPlayer != NULL && !PlayerIsLocal(ptPlayer)) {
+        const UIID & id = GetDisplayInfoForPlayer(ptPlayer).tOnline.unk_18;
+        if (UI_TestID(id)) {
+            UIBlinker & tBlinker = UI_GetBlinkerFromID(id);
+            tBlinker.SetDuration(300);
+            tBlinker.SetActive(TRUE);
+        }
+    }
+}
 BOOL CheckHadBonusXPFlag() {
     return sgbLostBonusXP;
 }
