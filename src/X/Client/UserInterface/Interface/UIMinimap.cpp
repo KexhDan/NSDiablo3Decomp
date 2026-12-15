@@ -1367,7 +1367,11 @@ inline void UIMinimap::sWorldToMapUIC(const Vector2D & pointWorld, Vector2D & po
 
 
 
-// NON_MATCHING: 312 vs 316; emitted through the real caller (sUpdateSceneVisibility) our build argument-promotes tMapScene (callers load pExploredData/nExploredDataWidth/nExploredDataHeight and pass them) while the original keeps the MapScene & and only drops the 3 constant-0 floats; with promotion blocked by a probe the body was 3 insns off (sign tests hoisted together; pTextureRow add operand order). Tried: 0.0f call arguments (DWARF const_value 0 on the float params), condition forms listed in build/try/draft/UIMinimap.txt
+// Preserve the standalone MapScene-reference ABI. Otherwise Clang promotes
+// the scene fields to separate scalar arguments at every call site.
+#if defined(__clang__)
+__attribute__((used))
+#endif
 static void sClearVisibilityLine(
     MapScene & tMapScene,
     Pixel8 * pTextureSurface,
@@ -1406,7 +1410,7 @@ static void sClearVisibilityLine(
 
     if (nLineY < 0 || nLineY >= tMapScene.nExploredDataHeight)
         return;
-    if (nLineEndX < 0 || nLineStartX >= tMapScene.nExploredDataWidth)
+    if (nLineStartX >= tMapScene.nExploredDataWidth || nLineEndX < 0)
         return;
 
 
@@ -1414,9 +1418,9 @@ static void sClearVisibilityLine(
 
 
     int32 nLineStartXClipped;
-    float flCircleX;
+
     int32 nLineEndXClipped;
-    if (nLineStartX >= 0) nLineStartXClipped = nLineStartX; else nLineStartXClipped = 0;
+    nLineStartXClipped = Math::Max(nLineStartX, 0);
 
 
 
@@ -1425,10 +1429,11 @@ static void sClearVisibilityLine(
 
     Pixel8 * pTextureRow = NULL;
     if (pTextureSurface)
-
-        pTextureRow = pTextureSurface + nLineY * dwSurfacePitch + nLineStartXClipped;
-
-
+    {
+        // The pitch and horizontal offset are bytes. Keep the row product 32-bit.
+        const uintptr row = reinterpret_cast<uintptr>(pTextureSurface) + nLineY * dwSurfacePitch;
+        pTextureRow = reinterpret_cast<Pixel8 *>(row + nLineStartXClipped);
+    }
 
     uint8 * pDataRow = tMapScene.pExploredData->pBits + (nLineY * tMapScene.nExploredDataWidth * EXPLORED_BITS_DEPTH) / 8;
 
@@ -1437,7 +1442,7 @@ static void sClearVisibilityLine(
 
     int32 nWidthToClear = nLineEndXClipped - nLineStartXClipped;
 
-    Pixel8 dwColor;
+
 
 
 
@@ -1470,10 +1475,11 @@ static void sClearVisibilityLine(
         {
             uint32 dwCurFlags = (pDataRow[dwByte] >> dwFraction) & 3;
             if (dwCurFlags & (1 << EXPLORED_SEEN_BIT))
-                dwColor = 0xff;
+                pTextureRow[x] = 0xff;
+            else if (dwCurFlags & (1 << EXPLORED_GHOST_BIT))
+                pTextureRow[x] = 0x80;
             else
-                dwColor = (dwCurFlags & (1 << EXPLORED_GHOST_BIT)) << 6;
-            pTextureRow[x] = dwColor;
+                pTextureRow[x] = 0;
         }
     }
 
@@ -1852,7 +1858,7 @@ static float sGetVisitedRatio(
 }
 
 
-// NON_MATCHING: 1188 vs 1176; control flow and call order agree, but the inlined sClearVisibilityCircle passes argument-promoted MapScene fields to sClearVisibilityLine (see the note on that function) instead of the MapScene &, which changes register allocation and the frame (0xd0 vs 0xc0)
+// NON_MATCHING: The caller still differs in instruction selection.
 static void sUpdateSceneVisibility(
     MapScene & tMapScene,
     const Vector2D & wpLocClear,
