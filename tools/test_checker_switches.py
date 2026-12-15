@@ -217,6 +217,43 @@ class SwitchTests(unittest.TestCase):
                     original_targets=targets, rebuilt_targets=targets,
                     original_code=code(0x1000, 0x3100), rebuilt_code=code(0x2000, 0x4200))['status'], expected)
 
+    def test_guard_by_conditional_compare(self):
+        # +8: cmp w1,#0; ccmp w0,#1,#2,ne; b.hi +44; mov w9,w0; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x7100003F, 0x7A411802, 0x540000E8, 0x2A0003E9,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (36, 40), (
+                ('flags say higher', {}, 'ok'),
+                ('flags say higher, N and V set', {3: 0x7A41180B}, 'ok'),
+                ('flags say lower', {3: 0x7A411800}, 'mismatch'),
+                ('flags say equal', {3: 0x7A411804}, 'mismatch'),
+                ('flags say equal with carry', {3: 0x7A411806}, 'mismatch'),
+                ('another register', {3: 0x7A411862}, 'mismatch'),
+                ('compared with a register', {3: 0x7A411002}, 'mismatch'),
+                ('conditional negative compare', {3: 0x3A411802}, 'mismatch'),
+                ('higher limit', {3: 0x7A421802}, 'mismatch')))
+
+    def test_code_between_the_compare_and_its_branch(self):
+        # +8: cmp w0,#1; <tested>; b.hi +44; mov w9,w0; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x34000101, 0x540000E8, 0x2A0003E9,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (36, 40), (
+                ('CBZ', {}, 'ok'),
+                ('TBZ', {3: 0x36000101}, 'ok'),
+                ('B.EQ', {3: 0x54000100}, 'ok'),
+                ('LSL', {3: 0x53103C21}, 'ok'),
+                ('BFI', {3: 0x331F1461}, 'ok'),
+                ('EOR', {3: 0x521A0021}, 'ok'),
+                ('STRB, register offset', {3: 0x3823685F}, 'ok'),
+                ('load of another register', {3: 0xB9400041}, 'mismatch'),
+                ('load of the index', {3: 0xB9400040}, 'mismatch'),
+                ('index replaced', {3: 0x2A0303E0}, 'mismatch'),
+                ('TST immediate', {3: 0x7200003F}, 'mismatch'),
+                ('TST register', {3: 0x6A01003F}, 'mismatch'),
+                ('CMN', {3: 0x3100043F}, 'mismatch'),
+                ('CMP of another register', {3: 0x7100047F}, 'mismatch'),
+                ('call', {3: 0xD63F0040}, 'mismatch'),
+                ('branch entered from elsewhere', {11: 0x17FFFFF9}, 'mismatch')))
+
     def test_index_extracted_again_after_the_guard(self):
         # +8: and w11,w0,#7; cmp w11,#1; b.hi +48; nop; and x9,x0,#7; ldrsw; add; br
         self.check_layouts(lambda at: [
