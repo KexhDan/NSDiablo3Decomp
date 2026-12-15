@@ -281,7 +281,6 @@ static BOOL sAABBAndCircle(
 
 
 
-// NON_MATCHING: 2288 bytes, 18 of 572 instructions differ: only register numbers (vNormal2DScoped x/y in s11/s10 vs s10/s11 from 436, vToProjPoint x/y at 452-453, their fmul/fadd operand order). Tried the 436 As2D copy, the 433 forms, DotProduct argument order, ternary vs if for flCosAngLimit, 452 operand order.
 SteerResult ActorSteer::SlideOBB(
     ACDID idACD,
     const WorldCollParams & tWorldCollParams,
@@ -454,8 +453,13 @@ SteerResult ActorSteer::SlideOBB(
 
                 if (vToProjPoint.MagnitudeSquared() > 0.000000000001f)
                 {
-                    vToProjPoint.Normalize();
-                    vToProjPoint *= flAccelMag;
+                    const float flMagnitude = vToProjPoint.Magnitude();
+                    if (!(flMagnitude <= EPSILON))
+                    {
+                        const float flReciprocal = 1.0f / flMagnitude;
+                        vToProjPoint = vToProjPoint * flReciprocal;
+                    }
+                    vToProjPoint = vToProjPoint * flAccelMag;
                 }
 
 
