@@ -2806,18 +2806,22 @@ void ACDInventoryIterateItems(
 
 
 
-static BOOL sTestTwoHandedSlotConflict(const ActorCommonData & tACDPlayer, const ActorCommonData & tACDItem, InventorySlotType eSlot)
+// Called from multiple pickup paths; keep its hand-slot dispatch separate
+// from their slot selection. Left-hand candidates are checked against the
+// existing right-hand item as the second argument, and the right-hand case
+// uses the inverse order expected by ACDInventoryDoItemsConflict.
+static __attribute__((noinline)) BOOL sTestTwoHandedSlotConflict(const ActorCommonData & tACDPlayer, const ActorCommonData & tACDItem, InventorySlotType eSlot)
 {
 
 
     InventorySlotType eOtherHand;
     switch (eSlot)
     {
-    case SLOT_PLAYER_RIGHT_HAND:
-        eOtherHand = SLOT_PLAYER_LEFT_HAND;
-        break;
     case SLOT_PLAYER_LEFT_HAND:
         eOtherHand = SLOT_PLAYER_RIGHT_HAND;
+        break;
+    case SLOT_PLAYER_RIGHT_HAND:
+        eOtherHand = SLOT_PLAYER_LEFT_HAND;
         break;
     case SLOT_HIRELING_RIGHT_HAND:
         eOtherHand = SLOT_HIRELING_LEFT_HAND;
@@ -2831,21 +2835,17 @@ static BOOL sTestTwoHandedSlotConflict(const ActorCommonData & tACDPlayer, const
 
     ACDID idACDOther = ACDInventoryGetSquareItem(tACDPlayer, eOtherHand, cgptNull);
     ActorCommonData * ptACDOther = ACDTryToGet(idACDOther);
-    if (!ptACDOther)
-        return FALSE;
-    if (eSlot == SLOT_PLAYER_LEFT_HAND || eSlot == SLOT_HIRELING_LEFT_HAND)
+    if (ptACDOther != NULL)
     {
-
-
-        return ACDInventoryDoItemsConflict(tACDPlayer, tACDItem, *ptACDOther);
+        if (eSlot == SLOT_PLAYER_LEFT_HAND || eSlot == SLOT_HIRELING_LEFT_HAND)
+        {
+            if (ACDInventoryDoItemsConflict(tACDPlayer, tACDItem, *ptACDOther))
+                return TRUE;
+        }
+        else if (ACDInventoryDoItemsConflict(tACDPlayer, *ptACDOther, tACDItem))
+            return TRUE;
     }
-
-
-
-
-
-
-    return ACDInventoryDoItemsConflict(tACDPlayer, *ptACDOther, tACDItem);
+    return FALSE;
 }
 
 
