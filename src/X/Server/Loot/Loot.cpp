@@ -4178,8 +4178,8 @@ static GBID sGetItemBasedOnItem(GBID gbidBaseItem, int32 nLooteeMLvl, uint32 dwI
     const ItemAppGlobals * ptItemAppGlobals = sgtAppGlobals.ptItemAppGlobals;
 
     int32 nMemberItems = ptItemAppGlobals->nItems;
-    int32 nMaxWeight = 0;
     int32 nNumWeights = 0;
+    int32 nMaxWeight = 0;
 
 
     for (int32 nItemIdx = 0; nItemIdx < nMemberItems; nItemIdx++)
@@ -4223,7 +4223,8 @@ static GBID sGetItemBasedOnItem(GBID gbidBaseItem, int32 nLooteeMLvl, uint32 dwI
         int32 nChosen = sChooseFromItemWeightArray(nNumWeights, nMaxWeight);
 
 
-        return ptItemAppGlobals->ptItems[tGCD.arItemWeights[nChosen].nItemIndex].gbid;
+        const int32 nItemIndex = tGCD.arItemWeights[nChosen].nItemIndex;
+        return ptItemAppGlobals->ptItems[nItemIndex].gbid;
     }
 
 
@@ -4356,7 +4357,6 @@ ACDID LootQuickCreateItem(const GBHandle & hGB, const BOOL fAutoIdentify)
 
 
 
-// NON_MATCHING: 2 of 663 insns: register choice x9/x10 for the ptItems base in the inlined ItemsChooseLevelAppropriateItemFromBaseItem / sChooseFromItemWeightArray tail.
 ACDID LootCreateItem(
     LootSpecifier & tSpecifier,
     const WorldPlace & tPlace,
@@ -4646,8 +4646,8 @@ ACDID LootCreateItem(
 
     switch (eIQLToUse)
     {
-    case IQL_MAGIC_1_AFFIX: case IQL_MAGIC_2_AFFIX: case IQL_MAGIC_3_AFFIX: fIdentified = TRUE; break;
     case IQL_LEGENDARY: fIdentified = FALSE; break;
+    case IQL_MAGIC_1_AFFIX: case IQL_MAGIC_2_AFFIX: case IQL_MAGIC_3_AFFIX: fIdentified = TRUE; break;
     case IQL_SPECIAL: fIdentified = TRUE; break;
     default:
 
