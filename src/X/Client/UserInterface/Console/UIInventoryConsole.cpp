@@ -6,6 +6,7 @@
 
 #include "UIInventoryConsole.h"
 #include "../../../../Contrib/Contrib/blz/include/blz/mem_shared_ptr.h"
+#include "../../../../Contrib/Contrib/blz/include/blz/string.h"
 
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
 #include "../../Console/ControllerUtils.h"
@@ -3387,6 +3388,124 @@ BOOL PlayerInventoryScreen::ShouldShowCosmeticUI()
 {
 
     return (m_eInventoryState == BROWSE_COSMETICS_STATE || m_eInventoryState == BROWSE_PORTRAIT_FRAMES_STATE);
+}
+
+// Reconstructed 2.7.7 targeted-use manager. The screen still uses its
+// socket-only adapter until all three descriptors can be constructed.
+struct TargetedUseDescriptor {
+    typedef BOOL (*Predicate)(const ActorCommonData &);
+    UIInventoryAddSocketsView * view;
+    Predicate acceptsSource;
+    Predicate acceptsTarget;
+    blz::string button;
+    blz::string confirmation;
+    blz::string error;
+    UIFilterType filter;
+};
+static_assert(sizeof(TargetedUseDescriptor) == 0x98, "TargetedUseDescriptor");
+
+class TargetedUseManager {
+    blz::vector<blz::shared_ptr<TargetedUseDescriptor> > views;
+    blz::shared_ptr<TargetedUseDescriptor> active;
+
+public:
+    UIInventoryAddSocketsView * GetActiveView() const;
+    const blz::string & GetButtonText() const;
+    const blz::string & GetConfirmationText() const;
+    const blz::string & GetErrorText() const;
+    ACDID GetSource() const;
+    ACDID GetSelection() const;
+    ACDID GetRecipient() const;
+    UIFilterType GetFilter() const;
+    BOOL AcceptsTarget(const ActorCommonData & item) const;
+    void Reset();
+    void ClearSelection();
+    void SelectItem(ACDID id);
+    void SetSource(ACDID id);
+    void SetRecipient(ACDID id);
+    BOOL IsFinished() const;
+    void Start();
+};
+static_assert(sizeof(TargetedUseManager) == 0x28, "TargetedUseManager");
+
+UIInventoryAddSocketsView * TargetedUseManager::GetActiveView() const
+{
+    return active ? active->view : nullptr;
+}
+
+const blz::string & TargetedUseManager::GetButtonText() const
+{
+    return active->button;
+}
+
+const blz::string & TargetedUseManager::GetConfirmationText() const
+{
+    return active->confirmation;
+}
+
+const blz::string & TargetedUseManager::GetErrorText() const
+{
+    return active->error;
+}
+
+ACDID TargetedUseManager::GetSource() const
+{
+    return active->view->GetAddSocketsItem();
+}
+
+ACDID TargetedUseManager::GetSelection() const
+{
+    return active->view->GetSelectedItem();
+}
+
+ACDID TargetedUseManager::GetRecipient() const
+{
+    return active->view->GetAddSocketsRecipient();
+}
+
+UIFilterType TargetedUseManager::GetFilter() const
+{
+    return active->filter;
+}
+
+BOOL TargetedUseManager::AcceptsTarget(const ActorCommonData & item) const
+{
+    return active->acceptsTarget(item);
+}
+
+void TargetedUseManager::Reset()
+{
+    active->view->Reset();
+}
+
+void TargetedUseManager::ClearSelection()
+{
+    active->view->SelectItem(ACDID_INVALID);
+}
+
+void TargetedUseManager::SelectItem(ACDID id)
+{
+    active->view->SelectItem(id);
+}
+
+void TargetedUseManager::SetSource(ACDID id)
+{
+    active->view->SetAddSocketsItem(id);
+}
+
+void TargetedUseManager::SetRecipient(ACDID id)
+{
+    active->view->SetAddSocketsRecipient(id);
+}
+
+BOOL TargetedUseManager::IsFinished() const
+{
+    return active->view->IsFinishedAddingSockets();
+}
+
+void TargetedUseManager::Start()
+{
+    active->view->StartAddingSockets();
 }
 } // namespace Console
 } // namespace UIInventory
