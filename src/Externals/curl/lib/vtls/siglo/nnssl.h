@@ -7,7 +7,7 @@
  */
 
 #include <stddef.h>
-#include "Externals/curl/lib/urldata.h"
+#include "urldata.h"
 
 int Curl_nnssl_init(void);
 void Curl_nnssl_cleanup(void);
@@ -16,7 +16,7 @@ CURLcode Curl_nnssl_connect_nonblocking(struct connectdata *conn,
 void Curl_nnssl_close(struct connectdata *conn, int sockindex);
 int Curl_nnssl_check_cxn(struct connectdata *conn);
 size_t Curl_nnssl_version(char *buffer, size_t size);
-int Curl_nnssl_random(struct SessionHandle *data, unsigned char *entropy,
+int Curl_nnssl_random(struct Curl_easy *data, unsigned char *entropy,
                       size_t length);
 _Bool Curl_nnssl_cert_status_request(void);
 _Bool Curl_nnssl_false_start(void);
@@ -25,9 +25,13 @@ _Bool Curl_nnssl_data_pending(const struct connectdata *conn,
 /* Linker-removed with its only caller, Curl_ssl_connect (both have DWARF). */
 CURLcode Curl_nnssl_connect(struct connectdata *conn, int sockindex);
 
-/* Set the API backend definition to nn::ssl (no curl_sslbackend value of
-   its own; CURLSSLBACKEND_NONE is used) */
-#define CURL_SSL_BACKEND CURLSSLBACKEND_NONE
+/* Set the API backend definition to nn::ssl */
+#define CURL_SSL_BACKEND CURLSSLBACKEND_NNSSL
+
+/* this backend supports CURLOPT_SSL_CTX_*, CURLOPT_CERTINFO and CAPATH */
+#define have_curlssl_ssl_ctx 1
+#define have_curlssl_certinfo 1
+#define have_curlssl_ca_path 1
 
 /* API setup for nn::ssl */
 #define curlssl_init Curl_nnssl_init

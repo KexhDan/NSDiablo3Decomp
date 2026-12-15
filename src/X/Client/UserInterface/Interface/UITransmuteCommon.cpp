@@ -157,6 +157,8 @@ static void sRemoveItemFromGridSlot( const IVector2D & vGridSlot )
         {
             sgptTransmuteGlobals->tGridItems[vGridSlot.x][vGridSlot.y + 1].Clear();
         }
+        sgptTransmuteGlobals->tGridItems[vGridSlot.x][vGridSlot.y].Clear();
+        return;
     }
     else
     {
@@ -535,7 +537,6 @@ BOOL UITransmute::AddItem( const ActorCommonData * ptACDItem, const IVector2D * 
 
 
 
-// NON_MATCHING: x20/x21 swapped (GOT address vs value of sgptTransmuteGlobals); fail paths of the inlined sRemoveItemFromGridSlot branch to the post-Clear reload instead of past it
 void UITransmute::RemoveItem( ACDID idACDItem )
 {
 

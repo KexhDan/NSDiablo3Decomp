@@ -19,32 +19,6 @@
  * KIND, either express or implied.
  *
  ***************************************************************************/
-
-#include <limits.h>
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
-#include "NintendoSDK/Compilers/NX/nx/aarch64/include/ctype.h"
-#include "Programs/Eris/Outputs/Include/curl/curl.h"
-/* Declarations from curl_setup.h, curl_setup_once.h, rawstr.h, warnless.h and parsedate.h; kept local like the other curl files. */
-#ifndef bool
-#define bool _Bool
-#endif
-#ifndef TRUE
-#define TRUE 1
-#endif
-#ifndef FALSE
-#define FALSE 0
-#endif
-#define ISALNUM(x)  (isalnum((int)  ((unsigned char)x)))
-#define ISALPHA(x)  (isalpha((int)  ((unsigned char)x)))
-#define ISDIGIT(x)  (isdigit((int)  ((unsigned char)x)))
-#define ERRNO         (errno)
-#define SET_ERRNO(x)  (errno = (x))
-#define errno (*__errno_location())
-int *__errno_location(void); int Curl_raw_equal(const char *first, const char *second); int curlx_sltosi(long slnum); long strtol(const char *nptr, char **endptr, int base);
-time_t curl_getdate(const char *p, const time_t *now); CURLcode Curl_gmtime(time_t intime, struct tm *store);
-
 /*
   A brief summary of the date string formats this parser groks:
 
@@ -98,6 +72,17 @@ time_t curl_getdate(const char *p, const time_t *now); CURLcode Curl_gmtime(time
   20040911 +0200
 
 */
+
+#include "curl_setup.h"
+
+#ifdef HAVE_LIMITS_H
+#include <limits.h>
+#endif
+
+#include <curl/curl.h>
+#include "strcase.h"
+#include "warnless.h"
+#include "parsedate.h"
 
 const char * const Curl_wkday[] =
 {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
@@ -182,29 +167,29 @@ static const struct tzinfo tz[]= {
      RFC 1123) had their signs wrong. Here we use the correct signs to match
      actual military usage.
    */
-  {"A", +1 * 60},         /* Alpha */
-  {"B", +2 * 60},         /* Bravo */
-  {"C", +3 * 60},         /* Charlie */
-  {"D", +4 * 60},         /* Delta */
-  {"E", +5 * 60},         /* Echo */
-  {"F", +6 * 60},         /* Foxtrot */
-  {"G", +7 * 60},         /* Golf */
-  {"H", +8 * 60},         /* Hotel */
-  {"I", +9 * 60},         /* India */
+  {"A",  +1 * 60},         /* Alpha */
+  {"B",  +2 * 60},         /* Bravo */
+  {"C",  +3 * 60},         /* Charlie */
+  {"D",  +4 * 60},         /* Delta */
+  {"E",  +5 * 60},         /* Echo */
+  {"F",  +6 * 60},         /* Foxtrot */
+  {"G",  +7 * 60},         /* Golf */
+  {"H",  +8 * 60},         /* Hotel */
+  {"I",  +9 * 60},         /* India */
   /* "J", Juliet is not used as a timezone, to indicate the observer's local
      time */
   {"K", +10 * 60},         /* Kilo */
   {"L", +11 * 60},         /* Lima */
   {"M", +12 * 60},         /* Mike */
-  {"N", -1 * 60},         /* November */
-  {"O", -2 * 60},         /* Oscar */
-  {"P", -3 * 60},         /* Papa */
-  {"Q", -4 * 60},         /* Quebec */
-  {"R", -5 * 60},         /* Romeo */
-  {"S", -6 * 60},         /* Sierra */
-  {"T", -7 * 60},         /* Tango */
-  {"U", -8 * 60},         /* Uniform */
-  {"V", -9 * 60},         /* Victor */
+  {"N",  -1 * 60},         /* November */
+  {"O",  -2 * 60},         /* Oscar */
+  {"P",  -3 * 60},         /* Papa */
+  {"Q",  -4 * 60},         /* Quebec */
+  {"R",  -5 * 60},         /* Romeo */
+  {"S",  -6 * 60},         /* Sierra */
+  {"T",  -7 * 60},         /* Tango */
+  {"U",  -8 * 60},         /* Uniform */
+  {"V",  -9 * 60},         /* Victor */
   {"W", -10 * 60},         /* Whiskey */
   {"X", -11 * 60},         /* X-ray */
   {"Y", -12 * 60},         /* Yankee */
@@ -226,7 +211,7 @@ static int checkday(const char *check, size_t len)
   else
     what = &Curl_wkday[0];
   for(i=0; i<7; i++) {
-    if(Curl_raw_equal(check, what[0])) {
+    if(strcasecompare(check, what[0])) {
       found=TRUE;
       break;
     }
@@ -243,7 +228,7 @@ static int checkmonth(const char *check)
 
   what = &Curl_month[0];
   for(i=0; i<12; i++) {
-    if(Curl_raw_equal(check, what[0])) {
+    if(strcasecompare(check, what[0])) {
       found=TRUE;
       break;
     }
@@ -263,7 +248,7 @@ static int checktz(const char *check)
 
   what = tz;
   for(i=0; i< sizeof(tz)/sizeof(tz[0]); i++) {
-    if(Curl_raw_equal(check, what->name)) {
+    if(strcasecompare(check, what->name)) {
       found=TRUE;
       break;
     }
@@ -401,15 +386,17 @@ static int parsedate(const char *date, time_t *output)
       /* a digit */
       int val;
       char *end;
+      int len=0;
       if((secnum == -1) &&
-         (3 == sscanf(date, "%02d:%02d:%02d", &hournum, &minnum, &secnum))) {
+         (3 == sscanf(date, "%02d:%02d:%02d%n",
+                      &hournum, &minnum, &secnum, &len))) {
         /* time stamp! */
-        date += 8;
+        date += len;
       }
       else if((secnum == -1) &&
-              (2 == sscanf(date, "%02d:%02d", &hournum, &minnum))) {
+              (2 == sscanf(date, "%02d:%02d%n", &hournum, &minnum, &len))) {
         /* time stamp without seconds */
-        date += 5;
+        date += len;
         secnum = 0;
       }
       else {
@@ -417,12 +404,12 @@ static int parsedate(const char *date, time_t *output)
         int error;
         int old_errno;
 
-        old_errno = ERRNO;
-        SET_ERRNO(0);
+        old_errno = errno;
+        errno = 0;
         lval = strtol(date, &end, 10);
-        error = ERRNO;
-        if(error != old_errno)
-          SET_ERRNO(old_errno);
+        error = errno;
+        if(errno != old_errno)
+          errno = old_errno;
 
         if(error)
           return PARSEDATE_FAIL;
@@ -506,13 +493,13 @@ static int parsedate(const char *date, time_t *output)
     /* lacks vital info, fail */
     return PARSEDATE_FAIL;
 
-  /* 32 bit time_t can only hold dates to the beginning of 2038. The image has
-     this check, so the SDK's curl configuration takes the SIZEOF_TIME_T < 5
-     branch. */
+#if SIZEOF_TIME_T < 5
+  /* 32 bit time_t can only hold dates to the beginning of 2038 */
   if(yearnum > 2037) {
     *output = 0x7fffffff;
     return PARSEDATE_LATER;
   }
+#endif
 
   if(yearnum < 1970) {
     *output = 0;
@@ -583,9 +570,14 @@ time_t curl_getdate(const char *p, const time_t *now)
 CURLcode Curl_gmtime(time_t intime, struct tm *store)
 {
   const struct tm *tm;
+#ifdef HAVE_GMTIME_R
+  /* thread-safe version */
+  tm = (struct tm *)gmtime_r(&intime, store);
+#else
   tm = gmtime(&intime);
   if(tm)
     *store = *tm; /* copy the pointed struct to the local copy */
+#endif
 
   if(!tm)
     return CURLE_BAD_FUNCTION_ARGUMENT;

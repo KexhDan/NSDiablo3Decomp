@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_SASL_H
+#define HEADER_CURL_SASL_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 2012 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,61 +22,122 @@
  *
  ***************************************************************************/
 
+#include <curl/curl.h>
 
-/* Original DWARF declarations consumed by bundles.c, CU DIE 0x07c8ece6.
- * Complete definitions for every by-value type; pointer-only types are forward
- * declarations. No synthetic padding, hidden implementation body or API stub.
- */
-#ifndef D3_RECOVERED_EXTERNALS_CURL_LIB_CURL_SASL_H
-#define D3_RECOVERED_EXTERNALS_CURL_LIB_CURL_SASL_H
+struct Curl_easy;
+struct connectdata;
 
-#include <stddef.h>
-#include <stdint.h>
+/* Authentication mechanism flags */
+#define SASL_MECH_LOGIN             (1 << 0)
+#define SASL_MECH_PLAIN             (1 << 1)
+#define SASL_MECH_CRAM_MD5          (1 << 2)
+#define SASL_MECH_DIGEST_MD5        (1 << 3)
+#define SASL_MECH_GSSAPI            (1 << 4)
+#define SASL_MECH_EXTERNAL          (1 << 5)
+#define SASL_MECH_NTLM              (1 << 6)
+#define SASL_MECH_XOAUTH2           (1 << 7)
+#define SASL_MECH_OAUTHBEARER       (1 << 8)
 
-struct SASLproto;
+/* Authentication mechanism values */
+#define SASL_AUTH_NONE          0
+#define SASL_AUTH_ANY           ~0U
+#define SASL_AUTH_DEFAULT       (SASL_AUTH_ANY & ~SASL_MECH_EXTERNAL)
 
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/curl_sasl.h:91; DIE 0x7c924f5 */
+/* Authentication mechanism strings */
+#define SASL_MECH_STRING_LOGIN        "LOGIN"
+#define SASL_MECH_STRING_PLAIN        "PLAIN"
+#define SASL_MECH_STRING_CRAM_MD5     "CRAM-MD5"
+#define SASL_MECH_STRING_DIGEST_MD5   "DIGEST-MD5"
+#define SASL_MECH_STRING_GSSAPI       "GSSAPI"
+#define SASL_MECH_STRING_EXTERNAL     "EXTERNAL"
+#define SASL_MECH_STRING_NTLM         "NTLM"
+#define SASL_MECH_STRING_XOAUTH2      "XOAUTH2"
+#define SASL_MECH_STRING_OAUTHBEARER  "OAUTHBEARER"
+
+/* SASL machine states */
 typedef enum {
-  SASL_STOP = 0,
-  SASL_PLAIN = 1,
-  SASL_LOGIN = 2,
-  SASL_LOGIN_PASSWD = 3,
-  SASL_EXTERNAL = 4,
-  SASL_CRAMMD5 = 5,
-  SASL_DIGESTMD5 = 6,
-  SASL_DIGESTMD5_RESP = 7,
-  SASL_NTLM = 8,
-  SASL_NTLM_TYPE2MSG = 9,
-  SASL_GSSAPI = 10,
-  SASL_GSSAPI_TOKEN = 11,
-  SASL_GSSAPI_NO_DATA = 12,
-  SASL_XOAUTH2 = 13,
-  SASL_CANCEL = 14,
-  SASL_FINAL = 15
+  SASL_STOP,
+  SASL_PLAIN,
+  SASL_LOGIN,
+  SASL_LOGIN_PASSWD,
+  SASL_EXTERNAL,
+  SASL_CRAMMD5,
+  SASL_DIGESTMD5,
+  SASL_DIGESTMD5_RESP,
+  SASL_NTLM,
+  SASL_NTLM_TYPE2MSG,
+  SASL_GSSAPI,
+  SASL_GSSAPI_TOKEN,
+  SASL_GSSAPI_NO_DATA,
+  SASL_OAUTH2,
+  SASL_OAUTH2_RESP,
+  SASL_CANCEL,
+  SASL_FINAL
 } saslstate;
 
-_Static_assert(sizeof(saslstate) == 4, "saslstate size");
+/* Progress indicator */
+typedef enum {
+  SASL_IDLE,
+  SASL_INPROGRESS,
+  SASL_DONE
+} saslprogress;
 
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/curl_sasl.h:116; DIE 0x7c923e5 */
-struct SASL {
-  const struct SASLproto *params; /* 0x0 */
-  saslstate state; /* 0x8 */
-  unsigned int authmechs; /* 0xc */
-  unsigned int prefmech; /* 0x10 */
-  unsigned int authused; /* 0x14 */
-  _Bool resetprefs; /* 0x18 */
-  _Bool mutual_auth; /* 0x19 */
-  _Bool force_ir; /* 0x1a */
+/* Protocol dependent SASL parameters */
+struct SASLproto {
+  const char *service;     /* The service name */
+  int contcode;            /* Code to receive when continuation is expected */
+  int finalcode;           /* Code to receive upon authentication success */
+  size_t maxirlen;         /* Maximum initial response length */
+  CURLcode (*sendauth)(struct connectdata *conn,
+                       const char *mech, const char *ir);
+                           /* Send authentication command */
+  CURLcode (*sendcont)(struct connectdata *conn, const char *contauth);
+                           /* Send authentication continuation */
+  void (*getmessage)(char *buffer, char **outptr);
+                           /* Get SASL response message */
 };
 
-_Static_assert(sizeof(struct SASL) == 32, "SASL size");
-_Static_assert(offsetof(struct SASL, params) == 0, "SASL.params");
-_Static_assert(offsetof(struct SASL, state) == 8, "SASL.state");
-_Static_assert(offsetof(struct SASL, authmechs) == 12, "SASL.authmechs");
-_Static_assert(offsetof(struct SASL, prefmech) == 16, "SASL.prefmech");
-_Static_assert(offsetof(struct SASL, authused) == 20, "SASL.authused");
-_Static_assert(offsetof(struct SASL, resetprefs) == 24, "SASL.resetprefs");
-_Static_assert(offsetof(struct SASL, mutual_auth) == 25, "SASL.mutual_auth");
-_Static_assert(offsetof(struct SASL, force_ir) == 26, "SASL.force_ir");
+/* Per-connection parameters */
+struct SASL {
+  const struct SASLproto *params; /* Protocol dependent parameters */
+  saslstate state;         /* Current machine state */
+  unsigned int authmechs;  /* Accepted authentication mechanisms */
+  unsigned int prefmech;   /* Preferred authentication mechanism */
+  unsigned int authused;   /* Auth mechanism used for the connection */
+  bool resetprefs;         /* For URL auth option parsing. */
+  bool mutual_auth;        /* Mutual authentication enabled (GSSAPI only) */
+  bool force_ir;           /* Protocol always supports initial response */
+};
 
-#endif /* D3_RECOVERED_EXTERNALS_CURL_LIB_CURL_SASL_H */
+/* This is used to test whether the line starts with the given mechanism */
+#define sasl_mech_equal(line, wordlen, mech) \
+  (wordlen == (sizeof(mech) - 1) / sizeof(char) && \
+   !memcmp(line, mech, wordlen))
+
+/* This is used to cleanup any libraries or curl modules used by the sasl
+   functions */
+void Curl_sasl_cleanup(struct connectdata *conn, unsigned int authused);
+
+/* Convert a mechanism name to a token */
+unsigned int Curl_sasl_decode_mech(const char *ptr,
+                                   size_t maxlen, size_t *len);
+
+/* Parse the URL login options */
+CURLcode Curl_sasl_parse_url_auth_option(struct SASL *sasl,
+                                         const char *value, size_t len);
+
+/* Initializes an SASL structure */
+void Curl_sasl_init(struct SASL *sasl, const struct SASLproto *params);
+
+/* Check if we have enough auth data and capabilities to authenticate */
+bool Curl_sasl_can_authenticate(struct SASL *sasl, struct connectdata *conn);
+
+/* Calculate the required login details for SASL authentication  */
+CURLcode Curl_sasl_start(struct SASL *sasl, struct connectdata *conn,
+                         bool force_ir, saslprogress *progress);
+
+/* Continue an SASL authentication  */
+CURLcode Curl_sasl_continue(struct SASL *sasl, struct connectdata *conn,
+                            int code, saslprogress *progress);
+
+#endif /* HEADER_CURL_SASL_H */

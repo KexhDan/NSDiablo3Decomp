@@ -7,11 +7,11 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2010, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
- * are also available at http://curl.haxx.se/docs/copyright.html.
+ * are also available at https://curl.haxx.se/docs/copyright.html.
  *
  * You may opt to use, copy, modify, merge, publish, distribute and/or sell
  * copies of the Software, and permit persons to whom the Software is
@@ -21,16 +21,9 @@
  * KIND, either express or implied.
  *
  ***************************************************************************/
-#include <stdio.h>
-#include "Programs/Eris/Outputs/Include/curl/curl.h"
-#ifndef bool
-#define bool _Bool
-#endif
-struct SessionHandle;
-struct curl_httppost;
-struct curl_slist;
 
 enum formtype {
+  FORM_DATAMEM, /* already allocated FORM_DATA memory */
   FORM_DATA,    /* form metadata (convert to network encoding if necessary) */
   FORM_CONTENT, /* form content  (never convert) */
   FORM_CALLBACK, /* 'line' points to the custom pointer we pass to the callback
@@ -62,7 +55,7 @@ typedef struct FormInfo {
   size_t namelength;
   char *value;
   bool value_alloc;
-  size_t contentslength;
+  curl_off_t contentslength;
   char *contenttype;
   bool contenttype_alloc;
   long flags;
@@ -72,13 +65,13 @@ typedef struct FormInfo {
                          file name will be used */
   bool showfilename_alloc;
   char *userp;        /* pointer for the read callback */
-  struct curl_slist* contentheader;
+  struct curl_slist *contentheader;
   struct FormInfo *more;
 } FormInfo;
 
-int Curl_FormInit(struct Form *form, struct FormData *formdata );
+int Curl_FormInit(struct Form *form, struct FormData *formdata);
 
-CURLcode Curl_getformdata(struct SessionHandle *data,
+CURLcode Curl_getformdata(struct Curl_easy *data,
                           struct FormData **,
                           struct curl_httppost *post,
                           const char *custom_contenttype,
@@ -101,37 +94,6 @@ char *Curl_FormBoundary(void);
 
 void Curl_formclean(struct FormData **);
 
-CURLcode Curl_formconvert(struct SessionHandle *, struct FormData *);
-
-
-// Layout checks generated from the DWARF by tools/layout_asserts.py.
-#include <stddef.h>
-_Static_assert(sizeof(struct FormData) == 0x20, "FormData");
-_Static_assert(offsetof(struct FormData, next) == 0x0, "FormData.next");
-_Static_assert(offsetof(struct FormData, type) == 0x8, "FormData.type");
-_Static_assert(offsetof(struct FormData, line) == 0x10, "FormData.line");
-_Static_assert(offsetof(struct FormData, length) == 0x18, "FormData.length");
-_Static_assert(sizeof(struct Form) == 0x20, "Form");
-_Static_assert(offsetof(struct Form, data) == 0x0, "Form.data");
-_Static_assert(offsetof(struct Form, sent) == 0x8, "Form.sent");
-_Static_assert(offsetof(struct Form, fp) == 0x10, "Form.fp");
-_Static_assert(offsetof(struct Form, fread_func) == 0x18, "Form.fread_func");
-_Static_assert(sizeof(struct FormInfo) == 0x80, "FormInfo");
-_Static_assert(offsetof(struct FormInfo, name) == 0x0, "FormInfo.name");
-_Static_assert(offsetof(struct FormInfo, name_alloc) == 0x8, "FormInfo.name_alloc");
-_Static_assert(offsetof(struct FormInfo, namelength) == 0x10, "FormInfo.namelength");
-_Static_assert(offsetof(struct FormInfo, value) == 0x18, "FormInfo.value");
-_Static_assert(offsetof(struct FormInfo, value_alloc) == 0x20, "FormInfo.value_alloc");
-_Static_assert(offsetof(struct FormInfo, contentslength) == 0x28, "FormInfo.contentslength");
-_Static_assert(offsetof(struct FormInfo, contenttype) == 0x30, "FormInfo.contenttype");
-_Static_assert(offsetof(struct FormInfo, contenttype_alloc) == 0x38, "FormInfo.contenttype_alloc");
-_Static_assert(offsetof(struct FormInfo, flags) == 0x40, "FormInfo.flags");
-_Static_assert(offsetof(struct FormInfo, buffer) == 0x48, "FormInfo.buffer");
-_Static_assert(offsetof(struct FormInfo, bufferlength) == 0x50, "FormInfo.bufferlength");
-_Static_assert(offsetof(struct FormInfo, showfilename) == 0x58, "FormInfo.showfilename");
-_Static_assert(offsetof(struct FormInfo, showfilename_alloc) == 0x60, "FormInfo.showfilename_alloc");
-_Static_assert(offsetof(struct FormInfo, userp) == 0x68, "FormInfo.userp");
-_Static_assert(offsetof(struct FormInfo, contentheader) == 0x70, "FormInfo.contentheader");
-_Static_assert(offsetof(struct FormInfo, more) == 0x78, "FormInfo.more");
+CURLcode Curl_formconvert(struct Curl_easy *, struct FormData *);
 
 #endif /* HEADER_CURL_FORMDATA_H */

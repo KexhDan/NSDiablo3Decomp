@@ -19,7 +19,6 @@
 #include "lzio.h"
 
 
-// NON_MATCHING: original retains extra parameter copies/spills; see docs/lzio_evidence.md.
 int luaZ_fill (ZIO *z) {
   size_t size;
   lua_State *L = z->L;
@@ -34,7 +33,6 @@ int luaZ_fill (ZIO *z) {
 }
 
 
-// NON_MATCHING: original retains extra parameter copies/spills; see docs/lzio_evidence.md.
 int luaZ_lookahead (ZIO *z) {
   if (z->n == 0) {
     if (luaZ_fill(z) == EOZ)
@@ -48,7 +46,6 @@ int luaZ_lookahead (ZIO *z) {
 }
 
 
-// NON_MATCHING: original retains extra parameter copies/spills; see docs/lzio_evidence.md.
 void luaZ_init (lua_State *L, ZIO *z, lua_Reader reader, void *data) {
   z->L = L;
   z->reader = reader;
@@ -59,7 +56,6 @@ void luaZ_init (lua_State *L, ZIO *z, lua_Reader reader, void *data) {
 
 
 /* --------------------------------------------------------------- read --- */
-// NON_MATCHING: original retains extra parameter copies/spills; see docs/lzio_evidence.md.
 size_t luaZ_read (ZIO *z, void *b, size_t n) {
   while (n) {
     size_t m;
@@ -76,7 +72,6 @@ size_t luaZ_read (ZIO *z, void *b, size_t n) {
 }
 
 /* ------------------------------------------------------------------------ */
-// NON_MATCHING: original retains extra parameter copies/spills; see docs/lzio_evidence.md.
 char *luaZ_openspace (lua_State *L, Mbuffer *buff, size_t n) {
   if (n > buff->buffsize) {
     if (n < LUA_MINBUFFER) n = LUA_MINBUFFER;

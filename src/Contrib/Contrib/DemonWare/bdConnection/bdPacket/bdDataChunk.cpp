@@ -81,7 +81,7 @@ bdBool bdDataChunk::deserialize(const bdUByte8* const data, const bdUInt size, b
     return ok;
 }
 bdBool bdDataChunk::deserialize(const bdUByte8* const data, const bdUInt size, bdUInt& offset,
-    const bdUByte8* const unencData, const bdUInt, bdUInt& unencOffset)
+    const bdUByte8* const unencData, const bdUInt unencSize, bdUInt& unencOffset)
 {
     bdUInt bytesRead = offset;
     bdUByte8 type8 = 0;
@@ -101,7 +101,7 @@ bdBool bdDataChunk::deserialize(const bdUByte8* const data, const bdUInt size, b
     bdUInt16 unencPayloadSize = 0;
     if (m_flags & BD_DC_UNENC_DATA) {
         ok = ok && bdBytePacker::removeEncodedUInt16(data, size, bytesRead, bytesRead, unencPayloadSize);
-        if (size - bytesRead < unencPayloadSize) { bdUseVAArgs(unencPayloadSize, size - bytesRead); return false; }
+        if (unencSize - unencBytesRead < unencPayloadSize) { bdUseVAArgs(unencPayloadSize, unencSize - unencBytesRead); return false; }
     }
     if (ok) {
         const bdMessageType type = (bdMessageType)type8;

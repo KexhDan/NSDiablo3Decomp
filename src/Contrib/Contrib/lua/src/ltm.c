@@ -29,7 +29,6 @@ const char *const luaT_typenames[] = {
 };
 
 
-// NON_MATCHING: 192 vs 200 bytes: original retains an additional parameter copy/spill.
 void luaT_init (lua_State *L) {
   static const char *const luaT_eventname[] = {  /* ORDER TM */
     "__index", "__newindex",
@@ -50,7 +49,6 @@ void luaT_init (lua_State *L) {
 ** function to be used with macro "fasttm": optimized for absence of
 ** tag methods
 */
-// NON_MATCHING: 132 vs 156 bytes: original retains three additional parameter copies/spills.
 const TValue *luaT_gettm (Table *events, TMS event, TString *ename) {
   const TValue *tm = luaH_getstr(events, ename);
   lua_assert(event <= TM_EQ);
@@ -62,7 +60,6 @@ const TValue *luaT_gettm (Table *events, TMS event, TString *ename) {
 }
 
 
-// NON_MATCHING: 232 vs 256 bytes: original retains three additional parameter copies/spills.
 const TValue *luaT_gettmbyobj (lua_State *L, const TValue *o, TMS event) {
   Table *mt;
   switch (ttype(o)) {

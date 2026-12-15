@@ -240,14 +240,12 @@ static void ll_unloadlib (void *lib) {
   (void)lib;  /* to avoid warnings */
 }
 
-// NON_MATCHING: the original reloads `path` for `(void)path` and spills it; this code generator drops the unused load
 static void *ll_load (lua_State *L, const char *path) {
   (void)path;  /* to avoid warnings */
   lua_pushliteral(L, DLMSG);
   return NULL;
 }
 
-// NON_MATCHING: the original reloads `lib` and `sym` for the `(void)` casts and spills them; this code generator drops the unused loads
 static lua_CFunction ll_sym (lua_State *L, void *lib, const char *sym) {
   (void)lib; (void)sym;  /* to avoid warnings */
   lua_pushliteral(L, DLMSG);

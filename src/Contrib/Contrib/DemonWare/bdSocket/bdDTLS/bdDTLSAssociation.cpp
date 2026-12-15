@@ -278,7 +278,6 @@ bdInt bdDTLSAssociation::handleInitAck(const bdAddr & addr, const void * data, c
     return -2;
 }
 
-// NON_MATCHING: 2512 bytes both; 9 of 628 instructions differ: at the setup-collision test (original line 551) ours hoists and w25,w24,#0xffff and reuses it for the log argument, the original compares cmp w1,w24,uxth first then tst w24; tried peerTag/m_peerTag operand order and m_peerTag == 0.
 bdInt bdDTLSAssociation::handleCookieEcho(const bdAddr & addr, const void * data, const bdUInt size)
 {
     bdBool result = false;
@@ -382,8 +381,8 @@ bdInt bdDTLSAssociation::handleCookieEcho(const bdAddr & addr, const void * data
                         }
                     }
                 }
-                // Columns at original line 551 (|| at col 64) show the parenthesised (a || b) form; the second operand is inferred from tst of the cookie peerTag.
-                else if (m_localTag == localTag && (m_peerTag != peerTag || peerTag == 0))
+                // The second operand is inferred from tst of the cookie peerTag; only this (a && b) || (a && c) spelling gives the original branches.
+                else if ((m_localTag == localTag && m_peerTag != peerTag) || (m_localTag == localTag && peerTag == 0))
                 {
                     if (m_addrHandle->getStatus() != bdAddrHandle::BD_ADDR_RESOLVED)
                     {
@@ -460,7 +459,7 @@ bdInt bdDTLSAssociation::handleCookieEcho(const bdAddr & addr, const void * data
                 }
                 else
                 {
-                    bdLogWarn("dtls", "Unexpected COOKIE ECHO.");
+                    bdLogWarn("dtls", "Unexpected COOKIE ECHO (localTag: %u, peerTag: %u)", m_localTag, m_peerTag);
                     result = false;
                 }
                 break;

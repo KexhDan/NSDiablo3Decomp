@@ -9,30 +9,9 @@
 #include "../../bdPlatform/bdPlatformString/bdPlatformString.inl"
 #include "../../bdPlatform/bdPlatformTiming/bdPlatformTiming.h"
 #include "../../../../../NintendoSDK/Include/nn/nn_Result.h"
-#define _Bool bool  // the recovered curl.h is a C header
+#define _Bool bool  // Nintendo's additions to curl.h use the C type
 #include "../../../../../Programs/Eris/Outputs/Include/curl/curl.h"
-#include "../../../../../Programs/Eris/Outputs/Include/curl/multi.h"
 #undef _Bool
-
-// curl API used here. The recovered curl.h carries types and option values only, so the
-// prototypes (upstream) and the few missing constants are declared here.
-typedef void *(*curl_malloc_callback)(size_t size); typedef void (*curl_free_callback)(void * ptr);
-typedef void *(*curl_realloc_callback)(void * ptr, size_t size); typedef char *(*curl_strdup_callback)(const char * str);
-typedef void *(*curl_calloc_callback)(size_t nmemb, size_t size);
-struct curl_version_info_data; enum { CURL_GLOBAL_SSL = 1 }; enum CURLMcode { CURLM_CALL_MULTI_PERFORM = -1, CURLM_OK = 0 };
-enum CURLversion { CURLVERSION_FIRST, CURLVERSION_SECOND, CURLVERSION_THIRD, CURLVERSION_FOURTH, CURLVERSION_NOW = CURLVERSION_FOURTH };
-enum CURLINFO { CURLINFO_RESPONSE_CODE = 0x200000 + 2, CURLINFO_CONTENT_LENGTH_DOWNLOAD = 0x300000 + 15 };
-extern "C" {
-CURLcode curl_global_init_mem(long flags, curl_malloc_callback m, curl_free_callback f, curl_realloc_callback r, curl_strdup_callback s, curl_calloc_callback c); void curl_global_cleanup(void);
-curl_version_info_data * curl_version_info(CURLversion);
-CURL * curl_easy_init(void); void curl_easy_cleanup(CURL * curl);
-CURLcode curl_easy_setopt(CURL * curl, CURLoption option, ...);
-CURLcode curl_easy_getinfo(CURL * curl, CURLINFO info, ...);
-const char * curl_easy_strerror(CURLcode); CURLM * curl_multi_init(void); CURLMcode curl_multi_cleanup(CURLM * multi);
-CURLMcode curl_multi_add_handle(CURLM * multi, CURL * curl); CURLMcode curl_multi_remove_handle(CURLM * multi, CURL * curl);
-CURLMcode curl_multi_perform(CURLM * multi, int * running_handles); CURLMsg * curl_multi_info_read(CURLM * multi, int * msgs_in_queue);
-struct curl_slist * curl_slist_append(struct curl_slist *, const char *); void curl_slist_free_all(struct curl_slist *);
-}
 
 // nn::ssl::Context (SDK import _ZN2nn3ssl7Context6CreateENS1_10SslVersionE); no DWARF for it.
 namespace nn { namespace ssl {

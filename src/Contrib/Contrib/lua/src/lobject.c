@@ -25,7 +25,6 @@
 
 
 /* Blizzard addition, recorded at original lobject.c:26. */
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 unsigned int twoto(unsigned int nPower) {
   return 1U << nPower;
 }
@@ -38,7 +37,6 @@ const TValue luaO_nilobject_ = {{NULL}, LUA_TNIL};
 ** (eeeeexxx), where the real value is (1xxx) * 2^(eeeee - 1) if
 ** eeeee != 0 and (xxx) otherwise.
 */
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 int luaO_int2fb (unsigned int x) {
   int e = 0;  /* expoent */
   while (x >= 16) {
@@ -51,7 +49,6 @@ int luaO_int2fb (unsigned int x) {
 
 
 /* converts back */
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 int luaO_fb2int (int x) {
   int e = (x >> 3) & 31;
   if (e == 0) return x;
@@ -59,7 +56,6 @@ int luaO_fb2int (int x) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 int luaO_log2 (unsigned int x) {
   static const lu_byte log_2[256] = {
     0,1,2,2,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
@@ -78,7 +74,6 @@ int luaO_log2 (unsigned int x) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 int luaO_rawequalObj (const TValue *t1, const TValue *t2) {
   if (ttype(t1) != ttype(t2)) return 0;
   else switch (ttype(t1)) {
@@ -97,7 +92,6 @@ int luaO_rawequalObj (const TValue *t1, const TValue *t2) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 int luaO_str2d (const char *s, lua_Number *result) {
   char *endptr;
   *result = lua_str2number(s, &endptr);
@@ -112,7 +106,6 @@ int luaO_str2d (const char *s, lua_Number *result) {
 
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 static void pushstr (lua_State *L, const char *str) {
   setsvalue2s(L, L->top, luaS_new(L, str));
   incr_top(L);
@@ -120,7 +113,6 @@ static void pushstr (lua_State *L, const char *str) {
 
 
 /* this function handles only `%d', `%c', %f, %p, and `%s' formats */
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 const char *luaO_pushvfstring (lua_State *L, const char *fmt, va_list argp) {
   int n = 1;
   pushstr(L, "");
@@ -182,7 +174,6 @@ const char *luaO_pushvfstring (lua_State *L, const char *fmt, va_list argp) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 const char *luaO_pushfstring (lua_State *L, const char *fmt, ...) {
   const char *msg;
   va_list argp;
@@ -193,7 +184,6 @@ const char *luaO_pushfstring (lua_State *L, const char *fmt, ...) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills and different frame allocation.
 void luaO_chunkid (char *out, const char *source, size_t bufflen) {
   if (*source == '=') {
     strncpy(out, source+1, bufflen);  /* remove first char */

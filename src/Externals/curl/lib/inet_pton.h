@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_INET_PTON_H
+#define HEADER_CURL_INET_PTON_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,20 +22,18 @@
  *
  ***************************************************************************/
 
+#include "curl_setup.h"
 
-/* Original DWARF declarations consumed by bundles.c, CU DIE 0x07c8ece6.
- * Complete definitions for every by-value type; pointer-only types are forward
- * declarations. No synthetic padding, hidden implementation body or API stub.
- */
-#ifndef D3_RECOVERED_PROGRAMS_ERIS_OUTPUTS_INCLUDE_CURL_CURLBUILD_H
-#define D3_RECOVERED_PROGRAMS_ERIS_OUTPUTS_INCLUDE_CURL_CURLBUILD_H
+int Curl_inet_pton(int, const char *, void *);
 
-#include <stddef.h>
-#include <stdint.h>
+#ifdef HAVE_INET_PTON
+#ifdef HAVE_ARPA_INET_H
+#include <arpa/inet.h>
+#elif defined(HAVE_WS2TCPIP_H)
+/* inet_pton() exists in Vista or later */
+#include <ws2tcpip.h>
+#endif
+#define Curl_inet_pton(x,y,z) inet_pton(x,y,z)
+#endif
 
-
-/* D:/home/teamcity2/work/sdk/Programs/Eris/Outputs/Include/curl/curlbuild.h:170; DIE 0x7c9001e */
-typedef long curl_off_t;
-
-
-#endif /* D3_RECOVERED_PROGRAMS_ERIS_OUTPUTS_INCLUDE_CURL_CURLBUILD_H */
+#endif /* HEADER_CURL_INET_PTON_H */

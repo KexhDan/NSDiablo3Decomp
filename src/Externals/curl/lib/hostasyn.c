@@ -5,7 +5,7 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 1998 - 2015, Daniel Stenberg, <daniel@haxx.se>, et al.
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,41 +20,41 @@
  *
  ***************************************************************************/
 
-#include <stdbool.h>
+#include "curl_setup.h"
 
-#include "Externals/curl/lib/urldata.h"
+#ifdef HAVE_NETINET_IN_H
+#include <netinet/in.h>
+#endif
+#ifdef HAVE_NETDB_H
+#include <netdb.h>
+#endif
+#ifdef HAVE_ARPA_INET_H
+#include <arpa/inet.h>
+#endif
+#ifdef __VMS
+#include <in.h>
+#include <inet.h>
+#endif
 
-/* Prototypes from hostip.h, share.h, url.h, curl_addrinfo.h and
- * asyn.h; the original CU carries no declarations for them. */
-struct Curl_dns_entry *Curl_cache_addr(struct SessionHandle *data,
-                                       Curl_addrinfo *addr,
-                                       const char *hostname, int port);
-void Curl_freeaddrinfo(Curl_addrinfo *cahead);
-CURLSHcode Curl_share_lock(struct SessionHandle *data, curl_lock_data type,
-                           curl_lock_access accesstype);
-CURLSHcode Curl_share_unlock(struct SessionHandle *data, curl_lock_data type);
-CURLcode Curl_setup_conn(struct connectdata *conn, bool *protocol_done);
-CURLcode Curl_disconnect(struct connectdata *conn, bool dead_connection);
-Curl_addrinfo *Curl_resolver_getaddrinfo(struct connectdata *conn,
-                                         const char *hostname,
-                                         int port,
-                                         int *waitp);
+#ifdef HAVE_PROCESS_H
+#include <process.h>
+#endif
 
-#define TRUE 1
-#define FALSE 0
-#define CURL_ASYNC_SUCCESS 0
+#include "urldata.h"
+#include "sendf.h"
+#include "hostip.h"
+#include "hash.h"
+#include "share.h"
+#include "strerror.h"
+#include "url.h"
+#include "curl_memory.h"
+/* The last #include file should be: */
+#include "memdebug.h"
 
 /***********************************************************************
  * Only for builds using asynchronous name resolves
  **********************************************************************/
-/*
- * The SDK build always resolves asynchronously through the threaded
- * resolver (asyn-thread.c): CURLRES_ASYNCH is always defined there, so
- * the upstream #ifdef CURLRES_ASYNCH wrapper around this whole file is
- * left out. The functions keep their upstream line numbers, which the
- * original DWARF line table confirms.
- */
-
+#ifdef CURLRES_ASYNCH
 
 /*
  * Curl_addrinfo_callback() gets called by ares, gethostbyname_thread()
@@ -77,7 +77,7 @@ CURLcode Curl_addrinfo_callback(struct connectdata *conn,
 
   if(CURL_ASYNC_SUCCESS == status) {
     if(ai) {
-      struct SessionHandle *data = conn->data;
+      struct Curl_easy *data = conn->data;
 
       if(data->share)
         Curl_share_lock(data, CURL_LOCK_DATA_DNS, CURL_LOCK_ACCESS_SINGLE);
@@ -149,3 +149,5 @@ Curl_addrinfo *Curl_getaddrinfo(struct connectdata *conn,
 {
   return Curl_resolver_getaddrinfo(conn, hostname, port, waitp);
 }
+
+#endif /* CURLRES_ASYNCH */

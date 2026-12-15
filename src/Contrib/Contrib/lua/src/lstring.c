@@ -19,7 +19,6 @@
 
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills; see docs/lua_lstring_evidence.
 void luaS_resize (lua_State *L, int newsize) {
   GCObject **newhash;
   stringtable *tb;
@@ -48,7 +47,6 @@ void luaS_resize (lua_State *L, int newsize) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills; see docs/lua_lstring_evidence.
 static TString *newlstr (lua_State *L, const char *str, size_t l,
                                        unsigned int h) {
   TString *ts;
@@ -74,7 +72,6 @@ static TString *newlstr (lua_State *L, const char *str, size_t l,
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills; see docs/lua_lstring_evidence.
 TString *luaS_newlstr (lua_State *L, const char *str, size_t l) {
   GCObject *o;
   unsigned int h = cast(unsigned int, l);  /* seed */
@@ -96,7 +93,6 @@ TString *luaS_newlstr (lua_State *L, const char *str, size_t l) {
 }
 
 
-// NON_MATCHING: original O0 compiler retains extra parameter copies/spills; see docs/lua_lstring_evidence.
 Udata *luaS_newudata (lua_State *L, size_t s, Table *e) {
   Udata *u;
   if (s > MAX_SIZET - sizeof(Udata))

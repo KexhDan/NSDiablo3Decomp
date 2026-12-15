@@ -492,17 +492,18 @@ public:
         size_type offset = s - m_elements;
         size_type new_len = m_size + n;
         reserve(new_len);
+        T* data = m_elements;
 
-        traits_type::move(m_elements + pos + n, m_elements + pos, m_size - pos);
+        traits_type::move(data + pos + n, data + pos, m_size - pos);
         if (offset < m_size)
         {
             if (offset > pos)
                 offset += n;
-            traits_type::move(m_elements + pos, m_elements + offset, n);
+            traits_type::move(data + pos, data + offset, n);
         }
         else
         {
-            traits_type::copy(m_elements + pos, s, n);
+            traits_type::copy(data + pos, s, n);
         }
         _set_size(new_len);
         return *this;

@@ -1,3 +1,5 @@
+#ifndef HEADER_CURL_CONNCACHE_H
+#define HEADER_CURL_CONNCACHE_H
 /***************************************************************************
  *                                  _   _ ____  _
  *  Project                     ___| | | |  _ \| |
@@ -5,7 +7,8 @@
  *                            | (__| |_| |  _ <| |___
  *                             \___|\___/|_| \_\_____|
  *
- * Copyright (C) 1998 - 2016, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 2015 - 2017, Daniel Stenberg, <daniel@haxx.se>, et al.
+ * Copyright (C) 2012 - 2014, Linus Nielsen Feltzing, <linus@haxx.se>
  *
  * This software is licensed as described in the file COPYING, which
  * you should have received as part of this distribution. The terms
@@ -20,49 +23,46 @@
  *
  ***************************************************************************/
 
-
-/* Original DWARF declarations consumed by conncache.c (struct SessionHandle
- * closure). Complete definitions for every by-value type; pointer-only types
- * are forward declarations. No synthetic padding, hidden body or API stub.
- */
-#ifndef D3_RECOVERED_EXTERNALS_CURL_LIB_CONNCACHE_H
-#define D3_RECOVERED_EXTERNALS_CURL_LIB_CONNCACHE_H
-
-#include <stddef.h>
-#include "NintendoSDK/Compilers/NX/nx/aarch64/include/bits/alltypes.h"
-#include "Programs/Eris/Outputs/Include/curl/curl.h"
-
-struct curl_hash;
-struct connectbundle;
-struct connectdata;
-
-/* D:/home/teamcity2/work/sdk/Externals/curl/lib/conncache.h:26 */
 struct conncache {
-  struct curl_hash *hash; /* 0x0 */
-  size_t num_connections; /* 0x8 */
-  long int next_connection_id; /* 0x10 */
-  struct timeval last_cleanup; /* 0x18 */
+  struct curl_hash hash;
+  size_t num_connections;
+  long next_connection_id;
+  struct curltime last_cleanup;
 };
 
-_Static_assert(sizeof(struct conncache) == 40, "conncache size");
-_Static_assert(offsetof(struct conncache, hash) == 0, "conncache.hash");
-_Static_assert(offsetof(struct conncache, num_connections) == 8, "conncache.num_connections");
-_Static_assert(offsetof(struct conncache, next_connection_id) == 16, "conncache.next_connection_id");
-_Static_assert(offsetof(struct conncache, last_cleanup) == 24, "conncache.last_cleanup");
+#define BUNDLE_NO_MULTIUSE -1
+#define BUNDLE_UNKNOWN     0  /* initial value */
+#define BUNDLE_PIPELINING  1
+#define BUNDLE_MULTIPLEX   2
 
-struct conncache *Curl_conncache_init(int size);
+struct connectbundle {
+  int multiuse;                 /* supports multi-use */
+  size_t num_connections;       /* Number of connections in the bundle */
+  struct curl_llist conn_list;  /* The connectdata members of the bundle */
+};
+
+int Curl_conncache_init(struct conncache *, int size);
+
 void Curl_conncache_destroy(struct conncache *connc);
+
+/* return the correct bundle, to a host or a proxy */
 struct connectbundle *Curl_conncache_find_bundle(struct connectdata *conn,
                                                  struct conncache *connc);
+
 CURLcode Curl_conncache_add_conn(struct conncache *connc,
                                  struct connectdata *conn);
+
 void Curl_conncache_remove_conn(struct conncache *connc,
                                 struct connectdata *conn);
+
 void Curl_conncache_foreach(struct conncache *connc,
                             void *param,
                             int (*func)(struct connectdata *conn,
                                         void *param));
+
 struct connectdata *
 Curl_conncache_find_first_connection(struct conncache *connc);
 
-#endif /* D3_RECOVERED_EXTERNALS_CURL_LIB_CONNCACHE_H */
+void Curl_conncache_print(struct conncache *connc);
+
+#endif /* HEADER_CURL_CONNCACHE_H */

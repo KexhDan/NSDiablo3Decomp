@@ -53,7 +53,7 @@ reproduces the tracked declarations. Other implementations still need source rec
 
 | Component | Notice or source record |
 | --- | --- |
-| curl | [COPYING](../src/Externals/curl/COPYING), transcribed from the notice retained in `lib/warnless.c`. Individual files also carry notices from other authors. |
+| curl | [COPYING](../src/Externals/curl/COPYING) from the 7.55.1 release. Individual files also carry notices from other authors. [README.md](../src/Externals/curl/README.md) lists the changes. |
 | Lua | [lua.h](../src/Contrib/Contrib/lua/src/lua.h) contains the copyright and permission notice. |
 | zlib | The [upstream README](../src/Contrib/Contrib/Zlib/README) includes its license. |
 | PCRE | Source files such as [pcre_exec.c](../src/Contrib/Contrib/PCRE/pcre_exec.c) retain the copyright and redistribution terms. |

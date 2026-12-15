@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "Externals/curl/lib/llist.h"
+#include "llist.h"
 
 /* From nnc/nn_Result.h, nnc/os, nnc/socket and nn/nn_Abort.h. */
 typedef uint32_t nnResultInnerType;
@@ -18,6 +18,8 @@ _Bool nnResultIsFailure(nnResult result);
 nnResult nnosCreateThread(nnosThreadType *thread, void (*function)(void *), void *argument, void *stack, size_t stackSize, int priority);
 void nnosDestroyThread(nnosThreadType *thread); void nnosStartThread(nnosThreadType *thread); void nnosWaitThread(nnosThreadType *thread);
 nnosThreadType *nnosGetCurrentThread(void); int nnosGetThreadPriority(const nnosThreadType *thread); void nnosSetThreadNamePointer(nnosThreadType *thread, const char *name);
+void nnosGetThreadCoreMask(int *outIdealCore, uint64_t *outAffinityMask, const nnosThreadType *thread);
+void nnosSetThreadCoreMask(nnosThreadType *thread, int idealCore, uint64_t affinityMask);
 void nnosInitializeMutex(nnosMutexType *mutex, _Bool recursive, int lockLevel); void nnosFinalizeMutex(nnosMutexType *mutex);
 void nnosLockMutex(nnosMutexType *mutex); void nnosUnlockMutex(nnosMutexType *mutex);
 void nnosInitializeEvent(nnosEventType *event, _Bool signaled, int clearMode); void nnosFinalizeEvent(nnosEventType *event);
@@ -26,9 +28,8 @@ void nnsocketSetLastErrno(int error); size_t Curl_llist_count(struct curl_llist 
 void *Curl_SigloMalloc(size_t sizeToAllocate); void Curl_SigloFree(void *pointer);
 void *Curl_SigloAllocAligned(size_t alignment, size_t size); void Curl_SigloFreeAligned(void *pointer);
 void nndetailDiagAbortFormatImpl(const char *condition, const char *function, const char *fileName, int lineNumber, const char *format, ...) __attribute__((noreturn));
-#define NNC_ABORT(...) nndetailDiagAbortFormatImpl("NNC_ABORT", __func__, \
-  "D:\\home\\teamcity2\\work\\sdk\\Externals\\curl\\siglo\\curl_nintendo_threads.c", \
-  __LINE__, __VA_ARGS__)
+/* The 2.7.7 SDK build compiles the abort text out: every argument is "". */
+#define NNC_ABORT(...) nndetailDiagAbortFormatImpl("", "", "", 0, "")
 #define EAGAIN 11 /* errno.h */
 #define nnosEventClearMode_AutoClear 1
 
@@ -46,16 +47,15 @@ typedef struct Curl_SigloThreadContext
 
     /* the thread's stack */
     void *m_stackAligned;
+
+    /* its place in the active or inactive list */
+    struct curl_llist_element m_listElement;
 } Curl_SigloThreadContext;
 
 /* The garbage collector: a thread that waits for finished resolver
    threads, so that a resolver can give up on a thread without joining it.
    Threads move from the active list to the inactive list when their
    function returns; the collector then waits for them and frees them. */
-
-
-
-
 
 typedef struct Curl_SigloThreadGC
 {
@@ -115,10 +115,7 @@ inline int Curl_GetTotalThreadCount(void)
 void Curl_SigloThreadEntryThunk(void *arg); unsigned int Curl_SigloThreadGCRunLoop(void *argument);
 inline void Curl_SigloThreadContextDestructor(Curl_SigloThreadContext *context);
 
-
-
 Curl_SigloThreadContext *Curl_SigloThreadContextConstructor(size_t stackSize, unsigned int (*function)(void *), void *functionArgument)
-
 
 {
     Curl_SigloThreadContext *context;
@@ -128,17 +125,13 @@ Curl_SigloThreadContext *Curl_SigloThreadContextConstructor(size_t stackSize, un
     if (context != NULL)
     {
 
-
         memset(context, 0, sizeof(Curl_SigloThreadContext));
 
         /* the stack must be page aligned */
 
-
         context->m_stackAligned = Curl_SigloAllocAligned(4096, stackSize);
         if (context->m_stackAligned == NULL)
         {
-
-
 
             Curl_SigloFree(context);
             context = NULL;
@@ -153,8 +146,12 @@ Curl_SigloThreadContext *Curl_SigloThreadContextConstructor(size_t stackSize, un
                                       nnosGetThreadPriority(nnosGetCurrentThread()));
             if (!nnResultIsFailure(result))
             {
+                int idealCore = -1;
+                uint64_t affinityMask = 0;
 
-
+                /* run where the calling thread runs */
+                nnosGetThreadCoreMask(&idealCore, &affinityMask, nnosGetCurrentThread());
+                nnosSetThreadCoreMask(&context->m_thread, idealCore, affinityMask);
 
                 nnosSetThreadNamePointer(&context->m_thread, "LibcurlResolver");
                 context->m_function = function;
@@ -175,7 +172,6 @@ inline void Curl_SigloThreadContextDestructor(Curl_SigloThreadContext *context)
     if (context != NULL)
     {
         /* the thread must have been waited for already (or never started) */
-
 
         nnosDestroyThread(&context->m_thread);
 
@@ -217,7 +213,6 @@ inline void Curl_SigloThreadGCZero(void)
     g_garbageCollectorThread.m_state = UNINITIALIZED;
     memset(&g_garbageCollectorThread.m_event, 0, offsetof(Curl_SigloThreadGC, m_parentThreadEvent) - offsetof(Curl_SigloThreadGC, m_event));
 
-
 }
 
 Curl_SigloThreadGC *Curl_SigloThreadGCInitialize(void)
@@ -230,17 +225,9 @@ Curl_SigloThreadGC *Curl_SigloThreadGCInitialize(void)
      * Curl_SigloThreadGCFinalize.
      */
 
-
-
-
-
-
     if (instance->m_state == UNINITIALIZED)
     {
         /* claim it */
-
-
-
 
         instance->m_state = INITIALIZING;
         instance->m_isFinalCount++;
@@ -251,19 +238,17 @@ Curl_SigloThreadGC *Curl_SigloThreadGCInitialize(void)
             /* the active list does not own the contexts, the inactive list
                does */
 
-
-            instance->m_activeThreadList = Curl_llist_alloc(Curl_SigloThreadContextLListNoopDtor);
+            instance->m_activeThreadList = Curl_SigloMalloc(sizeof(struct curl_llist));
             if (instance->m_activeThreadList != NULL)
             {
+                Curl_llist_init(instance->m_activeThreadList, Curl_SigloThreadContextLListNoopDtor);
 
-
-                instance->m_inactiveThreadList = Curl_llist_alloc(Curl_SigloThreadContextLListDtor);
+                instance->m_inactiveThreadList = Curl_SigloMalloc(sizeof(struct curl_llist));
                 if (instance->m_inactiveThreadList != NULL)
                 {
+                    Curl_llist_init(instance->m_inactiveThreadList, Curl_SigloThreadContextLListDtor);
+
                     /* the lock is taken recursively by the list destructors */
-
-
-
 
                     nnosInitializeMutex(&instance->m_accessLock, 1, 0);
 
@@ -355,7 +340,6 @@ unsigned int Curl_SigloThreadGCRunLoop(void *argument)
         nnosUnlockMutex(&instance->m_accessLock);
     }
 
-
     return 0;
 }
 
@@ -370,16 +354,8 @@ inline int Curl_SigloThreadGCSetActive(Curl_SigloThreadContext *activeThreadCont
 
     nnosLockMutex(&instance->m_accessLock);
 
-    if (Curl_llist_insert_next(instance->m_activeThreadList,
-                               instance->m_activeThreadList->tail, activeThreadContext) == 0)
-    {
-        rc = -1;
-    }
-
-
-
-
-
+    Curl_llist_insert_next(instance->m_activeThreadList, instance->m_activeThreadList->tail,
+                           activeThreadContext, &activeThreadContext->m_listElement);
 
     nnosUnlockMutex(&instance->m_accessLock);
 
@@ -404,8 +380,6 @@ inline int Curl_removeThreadContextFromList(struct curl_llist *list, Curl_SigloT
 
     return rc;
 }
-
-
 
 int Curl_SigloThreadGCSetInactive(Curl_SigloThreadContext *inactiveThreadContext)
 {
@@ -434,12 +408,8 @@ int Curl_SigloThreadGCSetInactive(Curl_SigloThreadContext *inactiveThreadContext
                   inactiveThreadContext);
     }
 
-    rc = Curl_llist_insert_next(instance->m_inactiveThreadList,
-                                instance->m_inactiveThreadList->tail, inactiveThreadContext);
-    if (rc == 0)
-    {
-        NNC_ABORT("unable to add an inactive thread context to the inactive thread list");
-    }
+    Curl_llist_insert_next(instance->m_inactiveThreadList, instance->m_inactiveThreadList->tail,
+                           inactiveThreadContext, &inactiveThreadContext->m_listElement);
 
     /* wake the collector */
     nnosSignalEvent(&instance->m_event);
@@ -474,16 +444,17 @@ void Curl_SigloThreadGCFinalize(void)
     /* the collector exits once every thread is collected */
     nnosWaitThread(&instance->m_gcThreadContext->m_thread);
 
-
     if (instance->m_inactiveThreadList != NULL)
     {
         Curl_llist_destroy(instance->m_inactiveThreadList, NULL);
+        Curl_SigloFree(instance->m_inactiveThreadList);
         instance->m_inactiveThreadList = NULL;
     }
 
     if (instance->m_activeThreadList != NULL)
     {
         Curl_llist_destroy(instance->m_activeThreadList, NULL);
+        Curl_SigloFree(instance->m_activeThreadList);
         instance->m_activeThreadList = NULL;
     }
 
@@ -499,9 +470,6 @@ void Curl_SigloThreadGCFinalize(void)
 
     Curl_SigloThreadGCZero();
 }
-
-
-
 
 void Curl_SigloThreadEntryThunk(void *arg)
 {
@@ -522,8 +490,6 @@ void Curl_SigloThreadEntryThunk(void *arg)
 
 }
 
-
-
 Curl_SigloThreadContext *Curl_thread_create(unsigned int (*function)(void *), void *argument)
 {
     int threadCount;
@@ -543,7 +509,6 @@ Curl_SigloThreadContext *Curl_thread_create(unsigned int (*function)(void *), vo
         {
             context = Curl_SigloThreadContextConstructor(4 * 1024, function, argument);
 
-
             if (context != NULL)
             {
 
@@ -552,7 +517,6 @@ Curl_SigloThreadContext *Curl_thread_create(unsigned int (*function)(void *), vo
             }
         }
     }
-
 
     return context;
 }

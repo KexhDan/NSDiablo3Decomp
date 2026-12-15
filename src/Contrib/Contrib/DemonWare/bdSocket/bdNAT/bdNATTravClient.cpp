@@ -318,15 +318,13 @@ void bdNATTravClient::cancelConnect(bdCommonAddrRef remote) {
   } else
     bdUseVAArgs();
 }
-// NON_MATCHING: register allocation differs (original keeps result live in w21 from
-// entry and data/size/packet in x22-x24; ours reuses the size register).
 #line 580
 bdBool bdNATTravClient::acceptPacket(bdDefaultSocket *, bdAddr addr, void *data, const bdUInt size, const bdUByte8 type)
 {
   bdBool result = false;
 
 
-  if (type >= 10 && type < 20 && m_status != BD_NAT_TRAV_UNINITIALIZED) {
+  if (m_status != BD_NAT_TRAV_UNINITIALIZED && type >= 10 && type < 20) {
 
 
 
