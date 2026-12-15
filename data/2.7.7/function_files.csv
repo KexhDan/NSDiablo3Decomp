@@ -818,7 +818,7 @@ Address,File,Compiler
 0x000000710005e8d0,X/Client/Console/GamerProfileInternal.cpp,7.1.0
 0x000000710005e960,X/Client/Console/GamerProfileInternal.cpp,7.1.0
 0x000000710005e9f0,X/Client/Console/GamerProfileInternal.cpp,7.1.0
-0x000000710005ea80,,
+0x000000710005ea80,X/Client/Console/GamerProfileInternal.cpp,7.1.0
 0x000000710005ed40,,
 0x000000710005f000,X/Client/RActors/RActors.cpp,7.1.0
 0x000000710005f170,X/Client/Network/ClientMessageReceive.cpp,7.1.0
@@ -5221,8 +5221,8 @@ Address,File,Compiler
 0x00000071001f1330,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1420,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1560,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
-0x00000071001f1600,,
-0x00000071001f1720,,
+0x00000071001f1600,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
+0x00000071001f1720,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1800,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1920,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1930,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
@@ -9472,7 +9472,7 @@ Address,File,Compiler
 0x0000007100374500,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374520,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374540,X/Client/UserInterface/Console/sub_7100374540.cpp,7.1.0
-0x0000007100374550,,
+0x0000007100374550,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374590,X/Client/UserInterface/Console/sub_7100374540.cpp,7.1.0
 0x00000071003745a0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x00000071003745b0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
@@ -12930,7 +12930,7 @@ Address,File,Compiler
 0x00000071004b21c0,,
 0x00000071004b4c50,,
 0x00000071004b65c0,X/Common/sub_71004b72d0.cpp,7.1.0
-0x00000071004b6720,,
+0x00000071004b6720,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b6790,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b6800,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b6e40,X/Common/sub_71004b72d0.cpp,7.1.0
@@ -12953,7 +12953,7 @@ Address,File,Compiler
 0x00000071004b8900,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b8980,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b89f0,X/Common/sub_71004b72d0.cpp,7.1.0
-0x00000071004b8a70,,
+0x00000071004b8a70,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b8ae0,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b8b50,X/Common/sub_71004b72d0.cpp,7.1.0
 0x00000071004b8b80,X/Common/sub_71004b72d0.cpp,7.1.0
@@ -13648,8 +13648,8 @@ Address,File,Compiler
 0x0000007100504860,X/Common/Items.cpp,7.1.0
 0x00000071005048e0,X/Common/Items.cpp,7.1.0
 0x00000071005048f0,X/Common/Items.cpp,7.1.0
-0x0000007100504970,,
-0x00000071005049f0,,
+0x0000007100504970,X/Common/Items.cpp,7.1.0
+0x00000071005049f0,X/Common/Items.cpp,7.1.0
 0x0000007100504a70,X/Common/Items.cpp,7.1.0
 0x0000007100504cc0,X/Common/Items.cpp,7.1.0
 0x0000007100504d20,X/Common/Items.cpp,7.1.0
@@ -24124,10 +24124,10 @@ Address,File,Compiler
 0x00000071007ffe00,X/Server/SPlayer.cpp,7.1.0
 0x00000071008001b0,X/Server/SPlayer.cpp,7.1.0
 0x00000071008002c0,X/Server/SPlayer.cpp,7.1.0
-0x0000007100800320,,
+0x0000007100800320,X/Server/SPlayer.cpp,7.1.0
 0x0000007100800430,X/Server/SPlayer.cpp,7.1.0
 0x00000071008005c0,X/Server/SPlayer.cpp,7.1.0
-0x0000007100800700,,
+0x0000007100800700,X/Server/SPlayer.cpp,7.1.0
 0x0000007100800dd0,X/Server/SPlayer.cpp,7.1.0
 0x0000007100800ea0,X/Server/SPlayer.cpp,7.1.0
 0x00000071008011d0,X/Server/SPlayer.cpp,7.1.0
@@ -27716,7 +27716,7 @@ Address,File,Compiler
 0x000000710096b4a0,X/Server/Network/ServerMessageReceive.cpp,7.1.0
 0x000000710096b4b0,X/Server/ItemMail.cpp,7.1.0
 0x000000710096b4c0,,
-0x000000710096be00,,
+0x000000710096be00,X/Server/Network/ServerMessageReceive.cpp,7.1.0
 0x000000710096c010,,
 0x000000710096c220,,
 0x000000710096c2e0,,

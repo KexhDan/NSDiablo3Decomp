@@ -508,6 +508,16 @@ extern "C" float sub_71004b89f0(const ActorCommonData * ptACDPlayer, float flVal
     return flValue;
 }
 
+// 2.7.7: tests the final Dark Alchemy node's buff or permanent unlock bit.
+extern "C" BOOL sub_71004b8a70(const ActorCommonData * ptACD)
+{
+    if (ptACD == NULL)
+        return FALSE;
+    if (PowerAPI_BuffFindOnACD(unk_7101901218[29], -1, *ptACD, ACDID_INVALID, FALSE) != BUFFID_INVALID)
+        return TRUE;
+    return (ptACD->AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) >> 29) & 1;
+}
+
 // Probably: dark alchemy node 1 active on the actor (Experience.cpp: rest XP refill).
 extern "C" BOOL sub_71004b8ae0(const ActorCommonData * ptACD)
 {

@@ -122,6 +122,116 @@ class SwitchTests(unittest.TestCase):
         self.assertEqual(self.check_switch(original_code=hoisted(0x1000, 0x3100),
                                            rebuilt_code=hoisted(0x2000, 0x4200))['status'], 'ok')
 
+    def test_table_base_set_once_before_a_loop(self):
+        # The loop's first block (+12) comes before the code that reaches it, so an
+        # analysis in address order meets it before it knows the base.
+        def loop(at, table, start=common.NOP):
+            code = dispatch(at, table)
+            code[:7] = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                        common.branch(at + 8, at + 16, False), start,
+                        0x7100041F, 0x54000128, 0x2A0003E9]  # cmp w0,#1; b.hi default; mov w9,w0
+            return code
+
+        for name, start, expected in (('kept', common.NOP, 'ok'),
+                                      ('moved on', common.add_immediate(8, 8, 4), 'mismatch'),
+                                      ('replaced', 0xAA0103E8, 'mismatch')):  # mov x8,x1
+            with self.subTest(base=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(12, 40), rebuilt_targets=(12, 40),
+                    original_code=loop(0x1000, 0x3100, start),
+                    rebuilt_code=loop(0x2000, 0x4200, start))['status'], expected)
+        self.assertEqual(self.check_switch(
+            original_targets=(12, 40), rebuilt_targets=(12, 44),
+            original_code=loop(0x1000, 0x3100), rebuilt_code=loop(0x2000, 0x4200))['status'], 'mismatch')
+
+    def test_index_kept_on_the_stack(self):
+        # Unoptimised code: copy the index, compare with a SUBS that overwrites it,
+        # park the copy on the stack and reload it for the dispatch.
+        copy, park, spill = 0x2A0003E9, 0xF90007E9, 0xB90007E0  # mov w9,w0; str x9,[sp,#8]; str w0,[sp,#4]
+        reload = 0xF94007E9  # ldr x9,[sp,#8]
+
+        def unoptimised(at, table, changes):
+            code = [copy, 0x71000400, park, spill, 0x54000168,  # subs w0,w0,#1; b.hi default
+                    common.adrp(at + 20, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                    reload] + dispatch(at, table)[7:]
+            for position, word in changes.items():
+                code[position] = word
+            return code
+
+        for name, changes, expected in (
+                ('as compiled', {}, 'ok'),
+                ('copy left in its register', {7: common.NOP}, 'ok'),
+                ('slot overwritten', {3: 0xF90007E0}, 'mismatch'),           # str x0,[sp,#8]
+                ('slot half overwritten', {3: 0xB9000FE0}, 'mismatch'),      # str w0,[sp,#12]
+                ('store through another base', {3: 0xF9000060}, 'mismatch'), # str x0,[x3]
+                ('parked before the compare', {1: park, 2: 0x2A0303E2, 3: 0x71000400}, 'ok'),  # mov w2,w3
+                ('stack pointer moved', {1: park, 2: 0x910043FF, 3: 0x71000400}, 'mismatch'),  # add sp,sp,#16
+                ('call in between', {1: park, 2: common.branch(0x1008, 0x1100, True), 3: 0x71000400}, 'mismatch'),
+                ('another slot', {7: 0xF9400BE9}, 'mismatch'),               # ldr x9,[sp,#16]
+                ('low half only', {7: 0xB9400FE9}, 'mismatch'),              # ldr w9,[sp,#12]
+                ('copy of another register', {0: 0x2A0103E9}, 'mismatch'),   # mov w9,w1
+                ('high half not cleared', {0: 0xAA0003E9}, 'mismatch'),      # mov x9,x0
+                ('result of the subtraction', {7: 0x2A0003E9}, 'mismatch'),  # mov w9,w0
+                ('flags changed after the compare', {3: 0x7100045F}, 'mismatch')):  # cmp w2,#1
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(44, 52), rebuilt_targets=(44, 52),
+                    original_code=unoptimised(0x1000, 0x3100, changes),
+                    rebuilt_code=unoptimised(0x2000, 0x4200, changes))['status'], expected)
+
+    def test_scheduled_instructions_between_compare_and_branch(self):
+        def scheduled(at, table, words):
+            # cmp w0,#1; <words>; b.hi default; mov w9,w0; ldrsw; add; br x10
+            code = [0x7100041F, *words]
+            code += [0x54000000 | (9 - len(words) + 1) << 5 | 8] + [common.NOP] * (3 - len(words))
+            return (code + [common.adrp(at + 20, table, 8), common.add_immediate(8, 8, table & 0xFFF)]
+                    + dispatch(at, table)[5:6] + dispatch(at, table)[7:])
+
+        stp, movz, mov, orr = 0xA9017FE2, 0x52800063, 0x2A0403E3, 0x320003E3
+        for name, words, expected in (
+                ('paired store, constant, move', (stp, movz, mov), 'ok'),
+                ('byte store, ORR constant, SUB', (0x39000064, orr, 0xD1000463), 'ok'),
+                ('index replaced', (stp, 0x528000A0), 'mismatch'),        # mov w0,#5
+                ('index moved over', (stp, 0x2A0403E0), 'mismatch'),      # mov w0,w4
+                ('flags replaced by SUBS', (stp, 0x71000463), 'mismatch'),
+                ('flags replaced by ANDS', (0x6A04007F,), 'mismatch'),    # tst w3,w4
+                ('flags replaced by CCMP', (0x7A401864,), 'mismatch'),
+                ('flags replaced by FCMP', (0x1E212000,), 'mismatch'),
+                ('paired store with writeback', (0xA9BF7FE2,), 'mismatch'),
+                ('load', (0xB9400063,), 'mismatch')):
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(44, 52), rebuilt_targets=(44, 52),
+                    original_code=scheduled(0x1000, 0x3100, words),
+                    rebuilt_code=scheduled(0x2000, 0x4200, words))['status'], expected)
+
+    def test_rotated_loop_with_a_guard_at_each_entrance(self):
+        def rotated(at, table, changes):
+            code = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                    0x7100041F, 0x54000128,                       # cmp w0,#1; b.hi +48
+                    0x2A0003E9, 0xB8A9790A, 0x8B08014A, 0xD61F0140,  # +16: mov w9,w0; ldrsw; add; br
+                    0x2A0103E0, 0x7100041F, 0x54FFFF49,           # +32: mov w0,w1; cmp w0,#1; b.ls +16
+                    common.RET, common.RET]
+            for position, word in changes.items():
+                code[position] = word
+            return code
+
+        for name, changes, expected in (
+                ('same guard', {}, 'ok'),
+                ('higher limit', {9: 0x7100081F}, 'mismatch'),
+                ('lower limit', {9: 0x7100001F}, 'mismatch'),
+                ('another register', {9: 0x7100045F}, 'mismatch'),
+                ('signed condition', {10: 0x54FFFF4D}, 'mismatch'),
+                ('opposite condition', {10: 0x54FFFF48}, 'mismatch'),
+                ('no guard', {10: common.branch(0x1028, 0x1010, False)}, 'mismatch'),
+                ('index replaced after the compare', {8: 0x7100041F, 9: 0x2A0103E0}, 'mismatch'),
+                ('table address moved', {8: common.add_immediate(8, 8, 4)}, 'mismatch')):
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(32, 48), rebuilt_targets=(32, 48),
+                    original_code=rotated(0x1000, 0x3100, changes),
+                    rebuilt_code=rotated(0x2000, 0x4200, changes))['status'], expected)
+
     def test_cycle_cannot_supply_its_own_guard_or_base(self):
         for bypass in (12, 20, 28):
             with self.subTest(bypass=bypass):

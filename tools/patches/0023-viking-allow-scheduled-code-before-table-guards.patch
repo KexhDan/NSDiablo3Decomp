@@ -1,0 +1,80 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 4522b0e..d13e057 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -601,6 +601,22 @@ fn global_entry(
+     entry_of(at, &output).unwrap_or(unknown)
+ }
+ 
++/// An instruction the compiler may schedule between a compare and its branch:
++/// it changes neither the flags nor the control flow. Listed by encoding, so
++/// anything unknown is refused. What it writes is tracked by the caller.
++fn keeps_flags(word: u32) -> bool {
++    let vector = word & (1 << 26) != 0;
++    let opc = (word >> 22) & 3;
++    let single = word & 0x3b00_0000 == 0x3900_0000 || word & 0x3b20_0c00 == 0x3800_0000;
++    single && (opc == 0 || vector && opc == 2) // STR, STUR without writeback
++        || word & 0x3bc0_0000 == 0x2900_0000 // STP, signed offset
++        || word & 0x9f00_0000 == 0x9000_0000 // ADRP
++        || word & 0x3f00_0000 == 0x1100_0000 // ADD, SUB immediate
++        || word & 0x1f80_0000 == 0x1280_0000 // MOVN, MOVZ, MOVK
++        || word & 0x7f80_0000 == 0x3200_0000 // ORR immediate
++        || word & 0x7fe0_ffe0 == 0x2a00_03e0 // MOV register
++}
++
+ fn prove(
+     function: &elf::Function,
+     code: &[u32],
+@@ -614,8 +630,8 @@ fn prove(
+         return None;
+     }
+     // Search CMP/B.HI or CMP/B.LS, where CMP may also be a SUBS that keeps its
+-    // result. The only allowed gap is up to four STR/STUR Wt/Xt without
+-    // writeback: they preserve NZCV, the index and all base registers.
++    // result. Up to eight scheduled instructions that keep the flags may
++    // stand in between; the values they overwrite are tracked below.
+     for guard in (1..load).rev().take(128) {
+         let condition = code[guard];
+         if incoming[guard] != [guard - 1] {
+@@ -623,10 +639,8 @@ fn prove(
+         }
+         let mut cmp_at = guard - 1;
+         let mut blocked = false;
+-        for _ in 0..4 {
+-            let store = matches!(code[cmp_at] & 0xffc0_0000, 0xb900_0000 | 0xf900_0000)
+-                || matches!(code[cmp_at] & 0xffe0_0c00, 0xb800_0000 | 0xf800_0000);
+-            if !store {
++        for _ in 0..8 {
++            if !keeps_flags(code[cmp_at]) {
+                 break;
+             }
+             // Require the CMP on every entry to the store, including after
+@@ -635,7 +649,6 @@ fn prove(
+                 || incoming[cmp_at] != [cmp_at - 1]
+                 || nodes[cmp_at - 1].successors != [cmp_at]
+                 || nodes[cmp_at].successors != [cmp_at + 1]
+-                || !nodes[cmp_at].killed.is_empty()
+             {
+                 blocked = true;
+                 break;
+@@ -717,14 +730,14 @@ fn prove(
+             copies.zero_extended(copies.regs[cmp_reg])
+         };
+         // A SUBS that keeps its result may overwrite the register it compared.
+-        step(
+-            &mut values,
+-            cmp,
+-            function.addr + cmp_at as u64 * 4,
+-            &nodes[cmp_at],
+-        );
+         for at in cmp_at..guard {
+             copies.step(code[at], &nodes[at]);
++            step(
++                &mut values,
++                code[at],
++                function.addr + at as u64 * 4,
++                &nodes[at],
++            );
+         }
+         for at in start..load {
+             copies.step(code[at], &nodes[at]);
