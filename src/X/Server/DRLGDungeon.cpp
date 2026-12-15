@@ -3503,8 +3503,8 @@ BOOL DRLGDungeonGenerator::CheckHardConstraints(const DRLGTile * ptTile, DRLGExi
 }
 
 
-
-
+// The original inlines coordinate insertion in the recursive spoke search.
+template __attribute__((always_inline)) void blz::vector<DRLGCoord>::push_back(const DRLGCoord &);
 
 static BOOL CheckForSpokeFreeSpace(DRLGDungeonGenerator * ptDRLG, int32 x, int32 y, int32 nNumRooms,
     DRLGTileType nAllowedExits, DRLGCoordArray & aReserved)
