@@ -1139,17 +1139,17 @@ dmFixtureId dmBody_CreateFixture(dmBodyId id, const dmFixtureDef * pDef)
 
 
 
+// Keep the shared null return next to the first check, as in the original layout.
+#if defined(__clang__) && defined(__aarch64__) && __clang_major__ == 7
+#define DM_FIXTURE_NULL_PATH(test) __builtin_expect((test), 1)
+#else
+#define DM_FIXTURE_NULL_PATH(test) (test)
+#endif
 
-
-
-
-
-
-// NON_MATCHING: 188/188 bytes, same instructions; block layout only: the original places the shared dm_nullFixtureId return right after the first test. Re-laid on DWARF lines (cols match); combined/separate guard forms tried.
 dmFixtureId dmBody_GetFirstFixture(dmBodyId id)
 { // Inference: direct ID-validation expansion keeps pWorld on its DWARF line 1153.
-    if (id.worldIndex >= 65534) return dm_nullFixtureId; if (id.index == -1) return dm_nullFixtureId; if (dmWorld::s_aWorlds[id.worldIndex] == NULL || !dmWorld::s_aWorlds[id.worldIndex]->m_bodies.IsValid(id.index) || dmWorld::s_aWorlds[id.worldIndex]->m_bodies[id.index].m_revision != id.revision) return dm_nullFixtureId;
-
+    if (DM_FIXTURE_NULL_PATH(id.worldIndex >= 65534)) return dm_nullFixtureId;
+    if (id.index == -1) return dm_nullFixtureId; if (dmWorld::s_aWorlds[id.worldIndex] == NULL || !dmWorld::s_aWorlds[id.worldIndex]->m_bodies.IsValid(id.index) || dmWorld::s_aWorlds[id.worldIndex]->m_bodies[id.index].m_revision != id.revision) return dm_nullFixtureId;
     dmWorld * pWorld = dmWorld::s_aWorlds[id.worldIndex];
     dmBody * pBody = &pWorld->m_bodies[id.index];
     dm_int32 index = pBody->m_fixtureList;
@@ -1165,11 +1165,11 @@ dmFixtureId dmBody_GetFirstFixture(dmBodyId id)
     return fixtureId;
 }
 
-// NON_MATCHING: 180/180 bytes, same instructions; block layout only (shared dm_nullFixtureId return placed after the first test in the original). Re-laid on DWARF lines; guard forms tried.
+
 dmFixtureId dmBody_GetNextFixture(dmFixtureId id)
 { // Inference: direct ID-validation expansion keeps pWorld on its DWARF line 1173.
-    if (id.worldIndex >= 65534) return dm_nullFixtureId; if (id.index == -1) return dm_nullFixtureId; if (dmWorld::s_aWorlds[id.worldIndex] == NULL || !dmWorld::s_aWorlds[id.worldIndex]->m_fixtures.IsValid(id.index) || dmWorld::s_aWorlds[id.worldIndex]->m_fixtures[id.index].m_revision != id.revision) return dm_nullFixtureId;
-
+    if (DM_FIXTURE_NULL_PATH(id.worldIndex >= 65534)) return dm_nullFixtureId;
+    if (id.index == -1) return dm_nullFixtureId; if (dmWorld::s_aWorlds[id.worldIndex] == NULL || !dmWorld::s_aWorlds[id.worldIndex]->m_fixtures.IsValid(id.index) || dmWorld::s_aWorlds[id.worldIndex]->m_fixtures[id.index].m_revision != id.revision) return dm_nullFixtureId;
     dmWorld * pWorld = dmWorld::s_aWorlds[id.worldIndex];
     dmFixture * pFixture = &pWorld->m_fixtures[id.index];
 
@@ -1192,7 +1192,7 @@ dmFixtureId dmBody_GetNextFixture(dmFixtureId id)
     nextId.revision = pNext->m_revision;
     return nextId;
 }
-
+#undef DM_FIXTURE_NULL_PATH
 
 dmBodyType dmBody_GetType(dmBodyId id)
 {
