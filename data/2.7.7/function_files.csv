@@ -6310,7 +6310,7 @@ Address,File,Compiler
 0x000000710023d1c0,X/Client/UserInterface/Interface/UIBlizzconEnd.cpp,7.1.0
 0x000000710023d280,X/Client/UserInterface/Interface/UICraftingCommon.cpp,7.1.0
 0x000000710023d9c0,X/Client/UserInterface/Interface/UICraftingCommon.cpp,7.1.0
-0x000000710023dbd0,,
+0x000000710023dbd0,X/Client/UserInterface/Interface/sub_710023e8a0.cpp,7.1.0
 0x000000710023dc40,X/Client/UserInterface/Interface/sub_710023e8a0.cpp,7.1.0
 0x000000710023dcb0,X/Client/UserInterface/Interface/sub_710023e8a0.cpp,7.1.0
 0x000000710023e590,,
