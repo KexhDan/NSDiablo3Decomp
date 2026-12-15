@@ -1450,13 +1450,13 @@ static void sRGBAColorValueFromPaths(RGBAColorValue & rgbaval, const ColorPath &
     pathColor.GetInterpolatedValueByTime(flT, tInterpTime, rgbaColor);
     pathIntensity.GetInterpolatedValueByTime(flT, tInterpTime, flIntensity);
 
-    rgbaval.Set(rgbaColor);
-    rgbaval = rgbaval.Scale(flIntensity);
+    RGBAColorValue value;
+    value.Set(rgbaColor);
+    value.r *= flIntensity;
+    value.g *= flIntensity;
+    value.b *= flIntensity;
+    rgbaval = value;
 }
-
-
-
-
 
 
 static void sRandomizeLightPaths(Light * ptLight)
