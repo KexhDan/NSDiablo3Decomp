@@ -284,3 +284,25 @@ proof. Existing O rows with such a list keep their label and remain under P19-F0
 An image with a real `.got` header keeps the stricter rule of patch 0009: a GOT slot without
 known identity is rejected. `tools/test_checker_data_references.py` covers right and wrong
 targets for each case without game files.
+
+### Patch 0018: two more proofs
+
+- An address whose byte is NUL is the string literal `""` when, in both images, it stands
+  between two texts in a string pool. The end of another string and zero data stay unverified.
+- A GOT slot that the rebuilt image leaves undefined is proven when the symbol it asks for is
+  the name `data_symbols.csv` gives the original address, with no addend. Another name is a
+  mismatch. Images with a `.got` header still reject every undefined target.
+
+### Naming an unverified address
+
+`data_symbols.csv` may name an address from the linked build only with evidence beyond the
+function being graded. The rows added with patch 0018 each pair one original address with one
+rebuilt address in every function that passes, and also have at least one of:
+
+- the same contents, with the same functions, strings or named data behind every pointer;
+- named neighbours on both sides, in the same order and within 16 bytes of the same distance;
+- at least two named neighbours within 2 KiB at exactly the same distance, and none that
+  disagrees.
+
+Tried on addresses that already had a name, this gave the recorded variable 5,659 times out of
+5,659.
