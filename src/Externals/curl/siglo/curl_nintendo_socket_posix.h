@@ -96,6 +96,11 @@ static inline int setsockopt(int socket, int level, int optionName, const void *
 static inline ssize_t send(int socket, const void *buffer, size_t bufferLength, int flags) { return nnsocketSend(socket, buffer, bufferLength, flags); }
 static inline ssize_t recv(int socket, void *outBuffer, size_t outBufferLength, int flags) { return nnsocketRecv(socket, outBuffer, outBufferLength, flags); }
 static inline int poll(struct pollfd *pSocketDescriptors, nfds_t numberOfDescriptors, int timeoutMilliseconds) { return nnsocketPoll(pSocketDescriptors, numberOfDescriptors, timeoutMilliseconds); }
+/* some hosts define these as macros in <sys/types.h> */
+#undef htons
+#undef ntohs
+#undef htonl
+#undef ntohl
 static inline uint16_t htons(uint16_t hostValue) { return nnsocketInetHtons(hostValue); }
 static inline uint16_t ntohs(uint16_t networkValue) { return nnsocketInetNtohs(networkValue); }
 static inline uint32_t htonl(uint32_t hostValue) { return nnsocketInetHtonl(hostValue); }
