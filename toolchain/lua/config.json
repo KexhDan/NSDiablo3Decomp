@@ -1,7 +1,7 @@
 {
   "archive_key": "source",
-  "patch_sha256": "7ece069b114f645b339a32d177135bdbc43cd2ce5bc88c0b92724f46425fbdfd",
-  "flags": ["-O0", "-mcpu=cortex-a57", "-relocation-model=pic", "-verify-machineinstrs", "-fast-isel=true", "-aarch64-experiment-null-fast-isel=true", "-experiment-disable-o0-load-chain=true", "-experiment-disable-o0-indexed-loads=true", "-experiment-defer-o0-trunc-load-store=true", "-experiment-fold-o0-subreg-roundtrip=true", "-experiment-sign-extend-o0-byte-store=true"],
+  "patch_sha256": "a7241fb6763d631fa6c08773522639b64464ad2c49815d5be7479c202284ac98",
+  "flags": ["-O0", "-mcpu=cortex-a57", "-relocation-model=pic", "-verify-machineinstrs", "-fast-isel=true", "-aarch64-experiment-null-fast-isel=true", "-experiment-disable-o0-load-chain=true", "-experiment-disable-o0-indexed-loads=true", "-experiment-defer-o0-trunc-load-store=true", "-experiment-fold-o0-subreg-roundtrip=true", "-experiment-sign-extend-o0-byte-store=true", "-experiment-keep-o0-unused-loads=true"],
   "libtom_flags": ["-O0", "-mcpu=cortex-a57", "-relocation-model=pic", "-verify-machineinstrs", "-fast-isel=true", "-aarch64-experiment-null-fast-isel=true", "-aarch64-experiment-separate-csr-stack-bump=true", "-experiment-disable-o0-load-chain=true", "-experiment-disable-o0-indexed-loads=true", "-experiment-defer-o0-trunc-load-store=true", "-experiment-fold-o0-subreg-roundtrip=true", "-aarch64-experiment-mov-high-first=true", "-aarch64-experiment-reserve-lr=true", "-aarch64-experiment-packed-byte-allocas=true", "-experiment-defer-o0-trunc-store-depth=2", "-experiment-keep-o0-trunc-shl=true", "-experiment-keep-o0-select-constants=true", "-experiment-sign-extend-o0-byte-store=true", "-experiment-swap-o0-reassociation=true", "-experiment-keep-o0-byte-loads=true", "-aarch64-experiment-no-and-not-compare=true", "-aarch64-experiment-no-o0-widening-constant-mul=true"],
   "libtom_frontend": {
     "linux/arm64": {

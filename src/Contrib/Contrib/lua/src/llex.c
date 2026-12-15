@@ -217,7 +217,6 @@ static int skip_sep (LexState *ls) {
   return (ls->current == s) ? count : (-count) - 1;
 }
 
-// NON_MATCHING: the original reloads `cont` for `(void)(cont)` and spills it; this code generator drops the unused load
 static void read_long_string (LexState *ls, SemInfo *seminfo, int sep) {
   int cont = 0;
   (void)(cont);  /* avoid warnings when `cont' is not used */

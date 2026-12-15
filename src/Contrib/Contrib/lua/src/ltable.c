@@ -81,7 +81,6 @@ static const Node dummynode_ = {
 /*
 ** hash for lua_Numbers
 */
-// NON_MATCHING: 196 vs 212 bytes; original parameter-copy spills/frame differ.
 static Node *hashnum (const Table *t, lua_Number n) {
   unsigned int a[numints];
   int i;
@@ -98,7 +97,6 @@ static Node *hashnum (const Table *t, lua_Number n) {
 ** returns the `main' position of an element in a table (that is, the index
 ** of its hash value)
 */
-// NON_MATCHING: 400 vs 416 bytes; original parameter-copy spills/frame differ.
 static Node *mainposition (const Table *t, const TValue *key) {
   switch (ttype(key)) {
     case LUA_TNUMBER:
@@ -119,7 +117,6 @@ static Node *mainposition (const Table *t, const TValue *key) {
 ** returns the index for `key' if `key' is an appropriate key to live in
 ** the array part of the table, -1 otherwise.
 */
-// NON_MATCHING: 128 vs 140 bytes; original parameter-copy spills/frame differ.
 static int arrayindex (const TValue *key) {
   if (ttisnumber(key)) {
     lua_Number n = nvalue(key);
@@ -137,7 +134,6 @@ static int arrayindex (const TValue *key) {
 ** elements in the array part, then elements in the hash part. The
 ** beginning of a traversal is signalled by -1.
 */
-// NON_MATCHING: 396 vs 416 bytes; original parameter-copy spills/frame differ.
 static int findindex (lua_State *L, Table *t, StkId key) {
   int i;
   if (ttisnil(key)) return -1;  /* first iteration */
@@ -163,7 +159,6 @@ static int findindex (lua_State *L, Table *t, StkId key) {
 }
 
 
-// NON_MATCHING: 560 vs 584 bytes; original parameter-copy spills/frame differ.
 int luaH_next (lua_State *L, Table *t, StkId key) {
   int i = findindex(L, t, key);  /* find original element */
   for (i++; i < t->sizearray; i++) {  /* try first array part */
@@ -191,7 +186,6 @@ int luaH_next (lua_State *L, Table *t, StkId key) {
 */
 
 
-// NON_MATCHING: 288 vs 304 bytes; original parameter-copy spills/frame differ.
 static int computesizes (int nums[], int *narray) {
   int i;
   int twotoi;  /* 2^i */
@@ -214,7 +208,6 @@ static int computesizes (int nums[], int *narray) {
 }
 
 
-// NON_MATCHING: 164 vs 180 bytes; original parameter-copy spills/frame differ.
 static int countint (const TValue *key, int *nums) {
   int k = arrayindex(key);
   if (0 < k && k <= MAXASIZE) {  /* is `key' an appropriate array index? */
@@ -226,7 +219,6 @@ static int countint (const TValue *key, int *nums) {
 }
 
 
-// NON_MATCHING: 332 vs 348 bytes; original parameter-copy spills/frame differ.
 static int numusearray (const Table *t, int *nums) {
   int lg;
   int ttlg;  /* 2^lg */
@@ -252,7 +244,6 @@ static int numusearray (const Table *t, int *nums) {
 }
 
 
-// NON_MATCHING: 208 vs 232 bytes; original parameter-copy spills/frame differ.
 static int numusehash (const Table *t, int *nums, int *pnasize) {
   int totaluse = 0;  /* total number of elements */
   int ause = 0;  /* summation of `nums' */
@@ -269,7 +260,6 @@ static int numusehash (const Table *t, int *nums, int *pnasize) {
 }
 
 
-// NON_MATCHING: 228 vs 252 bytes; original parameter-copy spills/frame differ.
 static void setarrayvector (lua_State *L, Table *t, int size) {
   int i;
   luaM_reallocvector(L, t->array, t->sizearray, size, TValue);
@@ -279,7 +269,6 @@ static void setarrayvector (lua_State *L, Table *t, int size) {
 }
 
 
-// NON_MATCHING: 424 vs 448 bytes; original parameter-copy spills/frame differ.
 static void setnodevector (lua_State *L, Table *t, int size) {
   int lsize;
   if (size == 0) {  /* no elements to hash part? */
@@ -305,7 +294,6 @@ static void setnodevector (lua_State *L, Table *t, int size) {
 }
 
 
-// NON_MATCHING: 688 vs 732 bytes; original parameter-copy spills/frame differ.
 static void resize (lua_State *L, Table *t, int nasize, int nhsize) {
   int i;
   int oldasize = t->sizearray;
@@ -336,14 +324,12 @@ static void resize (lua_State *L, Table *t, int nasize, int nhsize) {
 }
 
 
-// NON_MATCHING: 128 vs 152 bytes; original parameter-copy spills/frame differ.
 void luaH_resizearray (lua_State *L, Table *t, int nasize) {
   int nsize = (t->node == dummynode) ? 0 : sizenode(t);
   resize(L, t, nasize, nsize);
 }
 
 
-// NON_MATCHING: 272 vs 296 bytes; original parameter-copy spills/frame differ.
 static void rehash (lua_State *L, Table *t, const TValue *ek) {
   int nasize, na;
   int nums[MAXBITS+1];  /* nums[i] = number of keys between 2^(i-1) and 2^i */
@@ -369,7 +355,6 @@ static void rehash (lua_State *L, Table *t, const TValue *ek) {
 */
 
 
-// NON_MATCHING: 192 vs 220 bytes; original parameter-copy spills/frame differ.
 Table *luaH_new (lua_State *L, int narray, int nhash) {
   Table *t = luaM_new(L, Table);
   luaC_link(L, obj2gco(t), LUA_TTABLE);
@@ -386,7 +371,6 @@ Table *luaH_new (lua_State *L, int narray, int nhash) {
 }
 
 
-// NON_MATCHING: 212 vs 228 bytes; original parameter-copy spills/frame differ.
 void luaH_free (lua_State *L, Table *t) {
   if (t->node != dummynode)
     luaM_freearray(L, t->node, sizenode(t), Node);
@@ -395,7 +379,6 @@ void luaH_free (lua_State *L, Table *t) {
 }
 
 
-// NON_MATCHING: 116 vs 124 bytes; original parameter-copy spills/frame differ.
 static Node *getfreepos (Table *t) {
   while (t->lastfree-- > t->node) {
     if (ttisnil(gkey(t->lastfree)))
@@ -413,7 +396,6 @@ static Node *getfreepos (Table *t) {
 ** put new key in its main position; otherwise (colliding node is in its main 
 ** position), new key goes to an empty position. 
 */
-// NON_MATCHING: 488 vs 512 bytes; original parameter-copy spills/frame differ.
 static TValue *newkey (lua_State *L, Table *t, const TValue *key) {
   Node *mp = mainposition(t, key);
   if (!ttisnil(gval(mp)) || mp == dummynode) {
@@ -450,7 +432,6 @@ static TValue *newkey (lua_State *L, Table *t, const TValue *key) {
 /*
 ** search function for integers
 */
-// NON_MATCHING: 248 vs 264 bytes; original parameter-copy spills/frame differ.
 const TValue *luaH_getnum (Table *t, int key) {
   /* (1 <= key && key <= t->sizearray) */
   if (cast(unsigned int, key-1) < cast(unsigned int, t->sizearray))
@@ -471,7 +452,6 @@ const TValue *luaH_getnum (Table *t, int key) {
 /*
 ** search function for strings
 */
-// NON_MATCHING: 212 vs 228 bytes; original parameter-copy spills/frame differ.
 const TValue *luaH_getstr (Table *t, TString *key) {
   Node *n = hashstr(t, key);
   do {  /* check whether `key' is somewhere in the chain */
@@ -486,7 +466,6 @@ const TValue *luaH_getstr (Table *t, TString *key) {
 /*
 ** main search function
 */
-// NON_MATCHING: 328 vs 348 bytes; original parameter-copy spills/frame differ.
 const TValue *luaH_get (Table *t, const TValue *key) {
   switch (ttype(key)) {
     case LUA_TNIL: return luaO_nilobject;
@@ -512,7 +491,6 @@ const TValue *luaH_get (Table *t, const TValue *key) {
 }
 
 
-// NON_MATCHING: 236 vs 260 bytes; original parameter-copy spills/frame differ.
 TValue *luaH_set (lua_State *L, Table *t, const TValue *key) {
   const TValue *p = luaH_get(t, key);
   t->flags = 0;
@@ -527,7 +505,6 @@ TValue *luaH_set (lua_State *L, Table *t, const TValue *key) {
 }
 
 
-// NON_MATCHING: 168 vs 192 bytes; original parameter-copy spills/frame differ.
 TValue *luaH_setnum (lua_State *L, Table *t, int key) {
   const TValue *p = luaH_getnum(t, key);
   if (p != luaO_nilobject)
@@ -540,7 +517,6 @@ TValue *luaH_setnum (lua_State *L, Table *t, int key) {
 }
 
 
-// NON_MATCHING: 152 vs 176 bytes; original parameter-copy spills/frame differ.
 TValue *luaH_setstr (lua_State *L, Table *t, TString *key) {
   const TValue *p = luaH_getstr(t, key);
   if (p != luaO_nilobject)
@@ -553,7 +529,6 @@ TValue *luaH_setstr (lua_State *L, Table *t, TString *key) {
 }
 
 
-// NON_MATCHING: 308 vs 332 bytes; original parameter-copy spills/frame differ.
 static int unbound_search (Table *t, unsigned int j) {
   unsigned int i = j;  /* i is zero or a present index */
   j++;
@@ -582,7 +557,6 @@ static int unbound_search (Table *t, unsigned int j) {
 ** Try to find a boundary in table `t'. A `boundary' is an integer index
 ** such that t[i] is non-nil and t[i+1] is nil (and 0 if t[1] is nil).
 */
-// NON_MATCHING: 284 vs 292 bytes; original parameter-copy spills/frame differ.
 int luaH_getn (Table *t) {
   unsigned int j = t->sizearray;
   if (j > 0 && ttisnil(&t->array[j - 1])) {

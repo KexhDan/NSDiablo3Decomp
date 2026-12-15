@@ -485,7 +485,7 @@ struct SParser {  /* data to `f_parser' */
   const char *name;
 };
 
-static void f_parser (lua_State *L, void *ud) {  /* NON_MATCHING: the original takes &luaU_undump/&luaY_parser with adrp/add (hidden LUAI_FUNC); here LUAI_FUNC is plain extern while luaY_parser is unrecovered, so both come from the GOT */
+static void f_parser (lua_State *L, void *ud) {
   int i;
   Proto *tf;
   Closure *cl;

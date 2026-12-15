@@ -190,13 +190,8 @@
 
 #elif defined(__GNUC__) && ((__GNUC__*100 + __GNUC_MINOR__) >= 302) && \
       defined(__ELF__)
-/* D3 deviation: LUAI_FUNC stays plain extern. The checker link is -shared and
-** unrecovered internal functions are still undefined there; a hidden undefined
-** reference does not link. Calls compile the same either way. LUAI_DATA keeps
-** the upstream hidden visibility: the original reaches luaO_nilobject_ and
-** luaT_typenames with adrp/add, not GOT loads. */
-#define LUAI_FUNC	extern
-#define LUAI_DATA	__attribute__((visibility("hidden"))) extern
+#define LUAI_FUNC	__attribute__((visibility("hidden"))) extern
+#define LUAI_DATA	LUAI_FUNC
 
 #else
 #define LUAI_FUNC	extern

@@ -172,7 +172,6 @@ static void adjustlocalvars (LexState *ls, int nvars) {
   }
 }
 
-// NON_MATCHING: the original copies the decremented nactvar through two extra registers (mov w0/w12) before indexing actvar; same source spellings tried give the direct uxtb index
 static void removevars (LexState *ls, int tolevel) {
   FuncState *fs = ls->fs;
   while (fs->nactvar > tolevel)
