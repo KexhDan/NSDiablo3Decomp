@@ -5515,11 +5515,14 @@ struct DarkAlchemyFindItemData
 static void sDarkAlchemyFindItem(ACDID idACDItem, InventorySlotType, void * pUserData)
 {
     DarkAlchemyFindItemData & tData = *(DarkAlchemyFindItemData *)pUserData;
-    if (idACDItem == ACDID_INVALID || tData.ptACDItem != NULL)
-        return;
-    ActorCommonData * ptACDItem = ACDTryToGet(idACDItem);
-    if (ptACDItem != NULL && ptACDItem->GetGBHandle().gbid == tData.gbid)
-        tData.ptACDItem = ptACDItem;
+    if (__builtin_expect(idACDItem != ACDID_INVALID && tData.ptACDItem == NULL, true))
+    {
+        if (ActorCommonData * ptACDItem = ACDTryToGet(idACDItem))
+        {
+            if (ptACDItem->GetGBHandle().gbid == tData.gbid)
+                tData.ptACDItem = ptACDItem;
+        }
+    }
 }
 
 static ActorCommonData * sDarkAlchemyFindItemInBags(ActorCommonData & tACDPlayer, GBID gbid)
