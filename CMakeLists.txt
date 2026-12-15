@@ -107,6 +107,14 @@ if(D3_LIBRARY_SET STREQUAL "legacy-only")
     list(FILTER MIDDLEWARE_SOURCES INCLUDE REGEX "${D3_LEGACY_REGEX}")
     set(GAME_SOURCES "")
 elseif(D3_LIBRARY_SET STREQUAL "exclude-legacy")
+    # In the 2.7.7 direct link, lld keeps the first weak definition. The
+    # ComplexTypeDescriptor inline virtuals belong to TypeExtensions.cpp
+    # (function_files.csv), where GetField is an out-of-line call.
+    set(descriptor_dir "${PROJECT_SOURCE_DIR}/src/X/Sigma/TypeDescriptor")
+    list(REMOVE_ITEM GAME_SOURCES "${descriptor_dir}/TypeExtensions.cpp")
+    list(FIND GAME_SOURCES "${descriptor_dir}/TypeDescriptor.cpp" descriptor_index)
+    list(INSERT GAME_SOURCES ${descriptor_index} "${descriptor_dir}/TypeExtensions.cpp")
+
     list(FILTER MIDDLEWARE_SOURCES EXCLUDE REGEX "${D3_LEGACY_REGEX}")
     if(NOT IS_DIRECTORY "${D3_LEGACY_OBJECT_DIR}")
         message(FATAL_ERROR "D3_LIBRARY_SET=exclude-legacy needs D3_LEGACY_OBJECT_DIR (a legacy-only build)")
