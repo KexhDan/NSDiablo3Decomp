@@ -314,7 +314,7 @@ function never sets still refuse the proof. Patch 0014 looked at one path only a
 local address arriving on another; that is now refused too.
 `tools/test_checker_tail_calls.py` covers right and wrong cases without game files.
 
-### Patches 0021 to 0024: more jump-table proofs
+### Patches 0021 to 0025: more jump-table proofs
 
 - 0021 fixes how patch 0013 finds a table address that is set once before a loop. It visited code
   in address order and recorded "unknown" for a block whose predecessors it had not seen yet. In a
@@ -330,6 +330,10 @@ local address arriving on another; that is now refused too.
   `ADRP`, `ADD`/`SUB` immediate, constants and register moves), and what they overwrite is tracked.
 - 0024 accepts a dispatch that a rotated loop enters from several places. Each entrance must pass
   the whole guard proof by itself, with the same limit and the same table address.
+- 0025 proves more indexes to be within the compared limit. It follows register copies back through
+  earlier branches while there is only one way to the compare. It treats the same bits taken twice
+  from one register (`AND` with a low mask, `UBFX`) as equal. And it knows a 64-bit index equals the
+  32-bit value compared when every path to the compare clears the high half.
 
 `tools/test_checker_switches.py` has right and wrong cases for each.
 
