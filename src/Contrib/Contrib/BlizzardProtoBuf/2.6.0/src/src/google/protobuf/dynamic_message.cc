@@ -61,7 +61,7 @@
 // a pointer that is not aligned correctly for general use.  I believe
 // Item 8 of "More Effective C++" discusses this in more detail, though
 // I don't have the book on me right now so I'm not sure.
-
+#define D3_PROTOBUF_LIBRARY_SOURCE // the library saw its own headers as ../src
 #include "../../../../../../blz/include/blz/algo_minmax.h"
 #include "stubs/hash.h"
 

@@ -555,14 +555,14 @@ void dmShoulderJoint::SolvePositionConstraints(dmSolverData * pData, const dmJoi
         else if (twistAngle <= m_lowerTwistLimit)
         {
             // 0.034906585f: 2 degrees.
-            dm_float32 C = 0.2f * dmClamp(twistAngle - m_lowerTwistLimit + 0.034906585f, -0.5235988f, 0.0f);
+            dm_float32 C = 0.2f * dmClamp(twistAngle - m_lowerTwistLimit + 0.0349065885f, -0.5235988f, 0.0f);
             impulse = -mass * dmV4(C);
         }
         else if (twistAngle >= m_upperTwistLimit)
         {
 
             dm_float32 C = 0.2f *
-                dmClamp(twistAngle - m_upperTwistLimit - 0.034906585f, 0.0f, 0.5235988f);
+                dmClamp(twistAngle - m_upperTwistLimit - 0.0349065885f, 0.0f, 0.5235988f);
             impulse = -mass * dmV4(C);
         }
 
@@ -603,7 +603,7 @@ void dmShoulderJoint::SolvePositionConstraints(dmSolverData * pData, const dmJoi
 
         dm_vec4 mass = dmSafeReciprocal(dmDot3(J, Ba + Bb));
 
-        dm_float32 C = 0.2f * dmClamp(swingAngle - m_swingLimit - 0.034906585f, 0.0f, 0.5235988f);
+        dm_float32 C = 0.2f * dmClamp(swingAngle - m_swingLimit - 0.0349065885f, 0.0f, 0.5235988f);
         dm_vec4 impulse = -(mass * C);
 
         dm_vec4 wA = impulse * Ba;

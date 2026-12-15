@@ -70,7 +70,11 @@ inline T * dmBuffer<T, N>::GetPointer()
 // original header path and line, as dmPool<T>::Allocate does.
 #include <string.h>
 
-#line 147 "../../..\\Domino/Include/dmBuffer.h"
+#ifdef D3_DOMINO_PROJECT_INCLUDES
+#line 144 "D:\\BuildServer\\1\\work\\code\\branches\\2_7_7\\Contrib\\Contrib\\Domino\\Build\\VisualStudio2010\\..\\..\\..\\Domino\\Include/dmBuffer.h"
+#else
+#line 146 "../../..\\Domino/Include/dmBuffer.h"
+#endif
 template <typename T, int N> void dmBuffer<T, N>::PushBack(const T & item)
 {
     if (m_count == m_capacity)
@@ -92,7 +96,11 @@ template <typename T, int N> void dmBuffer<T, N>::PushBack(const T & item)
 
 // dmBuffer.h:103, written from the dmSimpleHull.cpp callers (Vertex::Remove,
 // Vertex::Deactivate). It grows to exactly the requested count.
-#line 103 "../../..\\Domino/Include/dmBuffer.h"
+#ifdef D3_DOMINO_PROJECT_INCLUDES
+#line 100 "D:\\BuildServer\\1\\work\\code\\branches\\2_7_7\\Contrib\\Contrib\\Domino\\Build\\VisualStudio2010\\..\\..\\..\\Domino\\Include/dmBuffer.h"
+#else
+#line 102 "../../..\\Domino/Include/dmBuffer.h"
+#endif
 template <typename T, int N> void dmBuffer<T, N>::SetCount(dm_int32 count)
 {
     m_count = count;

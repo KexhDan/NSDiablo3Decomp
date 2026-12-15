@@ -755,7 +755,7 @@ inline void PlayerStashScreen::SyncCategories()
         m_tCategorySummaryView.SetCategory(eCategory);
 }
 
-static InventorySlotType sgeCachedStackDest;
+static InventorySlotType sgeCachedStackDest = (InventorySlotType)-1;
 
 void sMoveStack(const ACDID idACDStack, const uint64 uAmount)
 {

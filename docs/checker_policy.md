@@ -253,3 +253,34 @@ uses, right and wrong targets, trap segments and supported-flow controls.
 Supported-flow variants remain open under P19-F01: a pair dropped at a conflicting
 join, changed ADRPs reachable only outside the direct CFG (for example landing pads),
 uses that are never normalized and ADRPs clobbered before any use.
+
+## P19-F01 follow-up: references the symbol table cannot name
+
+Until patch 0017 a wrong data address could pass in three ways:
+
+- A direct load or store (`ADRP` + `LDR`/`STR`) was never compared, even when the
+  original address had a name. Only `ADD` and GOT uses were.
+- An original address without a name in `functions.csv` or `data_symbols.csv`, or with a
+  name absent from the rebuilt image, was taken as correct.
+- 2.7.7's `main.elf` has no `.got` section header, so its GOT loads were not recognized
+  as GOT loads. The checker now takes the range between `.got.plt` and `.init_array`.
+
+Patch 0017 compares every `ADRP` pair. Where the symbol table has no answer it looks at
+what the two images hold, in this order:
+
+1. An address of code must be the same function.
+2. A load or store compares as many bytes as it moves. An address (`ADD`) compares the
+   whole rebuilt object when it has a size, otherwise the text string, otherwise one byte.
+   Relocated pointers must sit at the same offsets; their targets are not followed.
+3. The rebuilt address must not belong to data that is known to be somewhere else in the
+   original.
+
+A contradiction is a mismatch. Equal read-only contents without pointers are proof. Anything
+else, such as an unnamed variable in `.bss`, is accepted but listed per function as
+`unverified_data` in the batch JSON. **A non-empty list is missing proof: do not promote the
+function to O** until the address has a row in `data_symbols.csv` or another independent
+proof. Existing O rows with such a list keep their label and remain under P19-F01.
+
+An image with a real `.got` header keeps the stricter rule of patch 0009: a GOT slot without
+known identity is rejected. `tools/test_checker_data_references.py` covers right and wrong
+targets for each case without game files.

@@ -13,7 +13,7 @@ extern const SymbolicEntry gAttributeSources[5];
 extern const SymbolicEntry gAttributeValues[5];
 extern const SymbolicEntry gGameBalanceTypes[35];  // SymbolicValue.cpp:1664
 extern const SymbolicEntry gItemEffectTypes[16];  // SymbolicValue.cpp:1244
-extern const SymbolicEntry gBodySlots[22];  // SymbolicValue.cpp:2732
+extern const SymbolicEntry gBodySlots[30];  // SymbolicValue.cpp:2732
 extern const SymbolicEntry gItemQualityLevelNames[14];  // SymbolicValue.cpp:2804
 extern const SymbolicEntry gGemTypeNames[6];  // SymbolicValue.cpp:2824
 extern const SymbolicEntry gCraftingQualityLevelNames[5];  // SymbolicValue.cpp:2848
@@ -25,7 +25,7 @@ extern const SymbolicEntry gTransmuteRecipeActionTypes[21];  // SymbolicValue.cp
 extern const SymbolicEntry gMonsterAffixValidFor[5];  // SymbolicValue.cpp:2930
 extern const SymbolicEntry gCrafterTypes[7];  // SymbolicValue.cpp:4746
 extern const SymbolicEntry gImageCollections[4];  // SymbolicValue.cpp:3253
-extern const SymbolicEntry gCurrencyTypes[22];  // SymbolicValue.cpp:4762
+extern const SymbolicEntry gCurrencyTypes[24];  // SymbolicValue.cpp:4762
 
 extern const SymbolicEntry gPathClasses[16];  // SymbolicValue.cpp:4115
 

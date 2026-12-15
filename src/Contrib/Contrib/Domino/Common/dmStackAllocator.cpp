@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#line 50 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 50 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
 void dmStackAllocator::Create(dm_int32 capacity)
 {
     m_pData = (char *)dmAlloc(capacity);
@@ -20,7 +20,7 @@ void dmStackAllocator::Create(dm_int32 capacity)
     m_fixedSize = false;
 }
 
-#line 79 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 79 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
 void dmStackAllocator::Destroy()
 {
     dmAssert(m_freeByte == 0);
@@ -36,7 +36,7 @@ void dmStackAllocator::Destroy()
     m_pData = NULL;
 }
 
-#line 93 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 93 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
 void * dmStackAllocator::Allocate(dm_int32 size)
 {
     if (m_fixedSize)
@@ -62,7 +62,7 @@ void * dmStackAllocator::Allocate(dm_int32 size)
 
     if (m_entryCount == m_entryCapacity)
     {
-#line 120 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 120 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
         m_entryCapacity *= 2;
         Entry * pNewEntries = (Entry *)dmAlloc(m_entryCapacity * sizeof(Entry));
         memcpy(pNewEntries, m_aEntries, m_entryCount * sizeof(Entry));
@@ -83,7 +83,7 @@ void * dmStackAllocator::Allocate(dm_int32 size)
             once = true;
         }
 
-#line 142 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 142 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
         entry->pData = (char *)dmAlloc(size);
         entry->usedMalloc = true;
     }
@@ -98,12 +98,12 @@ void * dmStackAllocator::Allocate(dm_int32 size)
     m_maxAllocation = dmMax(m_maxAllocation, m_allocation);
     ++m_entryCount;
 
-#line 156 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 156 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
     dmAssert(((uintptr_t)entry->pData & 0xF) == 0x0);
     return entry->pData;
 }
 
-#line 163 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 163 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
 void dmStackAllocator::Free(void * p)
 {
     dmAssert(m_entryCount > 0);
@@ -117,7 +117,7 @@ void dmStackAllocator::Free(void * p)
         --m_entryCount;
         return;
     }
-#line 176 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
+#line 176 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmStackAllocator.cpp"
     Entry * entry = m_aEntries + m_entryCount - 1;
     dmAssert(p == entry->pData);
     if (entry->usedMalloc)

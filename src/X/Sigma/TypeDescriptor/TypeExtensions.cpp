@@ -1958,7 +1958,7 @@ void TypeDescriptorClass_DT_VARIABLEARRAY::SerializeToBinary(void * lpDefinition
 
 // Original TypeExtensions.cpp line 4326.
 // NON_MATCHING: same size; the initial serialized-size and pointer-flag loads are scheduled in the opposite order.
-#line 4326 "D:/BuildServer/2/work/code/branches/2_6_2/X/Sigma/TypeDescriptor/TypeExtensions.cpp"
+#line 4326 "D:/BuildServer/1/work/code/branches/2_7_7/X/Sigma/TypeDescriptor/TypeExtensions.cpp"
 void TypeDescriptorClass_DT_VARIABLEARRAY::SerializeFromBinary(
 	void * lpDefinition,
 	const UnserializeData & tUnserializeData,
@@ -2023,15 +2023,15 @@ void TypeDescriptorClass_DT_VARIABLEARRAY::SerializeFromBinary(
 
 	if (field.dwFlags & (1 << TDF_XPTR128))
 
-		pArray = sLoadSerializedTracked(tUnserializeData, ser, 16, "D:/BuildServer/2/work/code/branches/2_6_2/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4390, field.szFieldName);
+		pArray = sLoadSerializedTracked(tUnserializeData, ser, 16, "D:/BuildServer/1/work/code/branches/2_7_7/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4390, field.szFieldName);
 
 	else if (field.dwFlags & (1 << TDF_XPTR64))
 
-		pArray = sLoadSerializedTracked(tUnserializeData, ser, 8, "D:/BuildServer/2/work/code/branches/2_6_2/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4394, field.szFieldName);
+		pArray = sLoadSerializedTracked(tUnserializeData, ser, 8, "D:/BuildServer/1/work/code/branches/2_7_7/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4394, field.szFieldName);
 
 	else
 
-		pArray = sLoadSerializedTracked(tUnserializeData, ser, 4, "D:/BuildServer/2/work/code/branches/2_6_2/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4398, field.szFieldName);
+		pArray = sLoadSerializedTracked(tUnserializeData, ser, 4, "D:/BuildServer/1/work/code/branches/2_7_7/X/Sigma/TypeDescriptor/TypeExtensions.cpp", 4398, field.szFieldName);
 
 
 	TypeDescriptorField fieldAux(ptAuxTypeDesc, NULL);
@@ -2097,7 +2097,7 @@ void TypeDescriptorClass_DT_VARIABLEARRAY::SerializeFromBinary(
 		}
 	}
 }
-#line 2020 "D:/BuildServer/2/work/code/branches/2_6_2/X/Sigma/TypeDescriptor/TypeExtensions.cpp"
+#line 2020 "D:/BuildServer/1/work/code/branches/2_7_7/X/Sigma/TypeDescriptor/TypeExtensions.cpp"
 
 // Original TypeExtensions.cpp line 4465.
 void TypeDescriptorClass_DT_VARIABLEARRAY::Delete(const uint32 dwDefinitionFlags, const void * lpDefinition, const TypeDescriptorField & field, XMemoryAllocatorInterface * ptMemoryInterface) const

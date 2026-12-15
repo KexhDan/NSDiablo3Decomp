@@ -917,8 +917,8 @@ const SymbolicEntry gActs[9] = {
 };
 
 // line 2732
-extern const SymbolicEntry gBodySlots[22];
-const SymbolicEntry gBodySlots[22] = {
+extern const SymbolicEntry gBodySlots[30];
+const SymbolicEntry gBodySlots[30] = {
     { SLOT_PLAYER_BACKPACK, "Player:Backpack" },
     { SLOT_PLAYER_HEAD, "Player:Head" },
     { SLOT_PLAYER_TORSO, "Player:Torso" },
@@ -940,6 +940,14 @@ const SymbolicEntry gBodySlots[22] = {
     { SLOT_HIRELING_LEFT_FINGER, "Pet:LeftFinger" },
     { SLOT_HIRELING_RIGHT_FINGER, "Pet:RightFinger" },
     { SLOT_HIRELING_NECK, "Pet:Neck" },
+    { SLOT_HIRELING_HEAD, "Pet:Head" },
+    { SLOT_HIRELING_TORSO, "Pet:Torso" },
+    { SLOT_HIRELING_HANDS, "Pet:Hands" },
+    { SLOT_HIRELING_WAIST, "Pet:Waist" },
+    { SLOT_HIRELING_FEET, "Pet:Feet" },
+    { SLOT_HIRELING_SHOULDERS, "Pet:Shoulders" },
+    { SLOT_HIRELING_LEGS, "Pet:Legs" },
+    { SLOT_HIRELING_BRACERS, "Pet:Bracers" },
     { 0, NULL },
 };
 
@@ -2058,8 +2066,8 @@ const SymbolicEntry gCrafterTypes[7] = {
 };
 
 // line 4762
-extern const SymbolicEntry gCurrencyTypes[22];
-const SymbolicEntry gCurrencyTypes[22] = {
+extern const SymbolicEntry gCurrencyTypes[24];
+const SymbolicEntry gCurrencyTypes[24] = {
     { CURRENCY_INVALID, "- None -" },
     { CURRENCY_GOLD, "Gold" },
     { CURRENCY_BLOODSHARDS, "BloodShards" },
@@ -2081,6 +2089,8 @@ const SymbolicEntry gCurrencyTypes[22] = {
     { CURRENCY_DEMON_ORGAN_EYE, "Demon Organ Eye" },
     { CURRENCY_DEMON_ORGAN_SPINE_CORD, "Demon Organ Spine Cord" },
     { CURRENCY_DEMON_ORGAN_TOOTH, "Demon Organ Tooth" },
+    { 20, "Greater Rift Key" }, // 2.7.7
+    { 21, "Primordial Ashes" }, // 2.7.7
     { 0, NULL },
 };
 

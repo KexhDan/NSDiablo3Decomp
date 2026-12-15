@@ -3,7 +3,11 @@
 // Subset: RepeatedField<Element> and RepeatedPtrField<Element> (written by hand after
 // protobuf 2.6.0; the DWARF only shows instantiations). The RepeatedPtrFieldBase members
 // that GOOGLE_CHECK sit on their original lines.
-#line 7 "c:/package_cache/Blizzard Protocol Buffers/Hydra--2.6.0K/noarch/include\\google/protobuf/repeated_field.h"
+#ifdef D3_PROTOBUF_LIBRARY_SOURCE
+#line 4 "../src\\google/protobuf/repeated_field.h"
+#else
+#line 6 "c:/package_cache/Blizzard Protocol Buffers/Hydra--2.6.0K/noarch/include\\google/protobuf/repeated_field.h"
+#endif
 #pragma once
 
 #include <string.h>

@@ -3807,7 +3807,7 @@ void UI_BeginDrawLoadingScreen()
     {
         if (eLoadingScreenAct >= ACT_5)
         {
-            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_zhTW_x1");
+            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_zhTW_x1_3");
         }
         else
         {
@@ -3820,7 +3820,7 @@ void UI_BeginDrawLoadingScreen()
 
         if (eLoadingScreenAct >= ACT_5)
         {
-            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_zhCN_x1");
+            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_zhCN_x1_3");
         }
         else
         {
@@ -3832,7 +3832,7 @@ void UI_BeginDrawLoadingScreen()
     {
         if (eLoadingScreenAct >= ACT_5)
         {
-            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_enUS_x1");
+            s_ptUILoadingScreenData->m_tLoadingScreenDiabloIcon = ImageTextureFrame("UI:BattleNetLoadingScreen_Logo_enUS_x1_3");
         }
         else
         {

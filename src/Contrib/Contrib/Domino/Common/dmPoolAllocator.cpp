@@ -9,16 +9,16 @@ dm_int32 dmPoolAllocator::s_objectSizes[e_objectSizes] = {
 dm_uint8 dmPoolAllocator::s_objectSizeLookup[e_maxObjectSize + 1];
 bool dmPoolAllocator::s_objectSizeLookupInitialized;
 
-#line 41 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 41 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
 dm_int32 s_aFreeCounts[15];
 
-#line 60 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 60 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
 void dmPoolAllocator::Create()
 {
     m_chunkCount = 0;
     m_chunkCapacity = e_chunkArrayIncrement;
 
-#line 66 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 66 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
     m_aChunks = (Chunk *)dmAlloc(m_chunkCapacity * sizeof(Chunk));
 
     memset(m_aChunks, 0, m_chunkCapacity * sizeof(Chunk));
@@ -30,7 +30,7 @@ void dmPoolAllocator::Create()
         dm_int32 j = 0;
         for (dm_int32 i = 1; i <= e_maxObjectSize; ++i)
         {
-#line 78 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 78 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
             dmAssert(j < e_objectSizes);
             if (i <= s_objectSizes[j])
             {
@@ -47,7 +47,7 @@ void dmPoolAllocator::Create()
     }
 }
 
-#line 95 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 95 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
 void dmPoolAllocator::Destroy()
 {
     for (dm_int32 i = 0; i < m_chunkCount; ++i)
@@ -59,7 +59,7 @@ void dmPoolAllocator::Destroy()
     m_aChunks = NULL;
 }
 
-#line 107 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 107 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
 void * dmPoolAllocator::Allocate(dm_int32 size, bool allowHeap)
 {
     if (size == 0)
@@ -69,7 +69,7 @@ void * dmPoolAllocator::Allocate(dm_int32 size, bool allowHeap)
 
     if (size > e_maxObjectSize && allowHeap)
     {
-#line 116 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 116 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
         return dmAlloc(size);
     }
 
@@ -91,7 +91,7 @@ void * dmPoolAllocator::Allocate(dm_int32 size, bool allowHeap)
         {
             Chunk * pOldChunks = m_aChunks;
             m_chunkCapacity += e_chunkArrayIncrement;
-#line 139 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 139 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
             m_aChunks = (Chunk *)dmAlloc(m_chunkCapacity * sizeof(Chunk));
             memcpy(m_aChunks, pOldChunks, m_chunkCount * sizeof(Chunk));
             memset(m_aChunks + m_chunkCount, 0, e_chunkArrayIncrement * sizeof(Chunk));
@@ -105,7 +105,7 @@ void * dmPoolAllocator::Allocate(dm_int32 size, bool allowHeap)
         ++m_chunkCount;
         pChunk->objectSize = objectSize;
         pChunk->objectCount = objectCount;
-#line 156 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 156 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
         pChunk->aObjects = (Object *)dmAlloc(objectCount * objectSize);
 Object * pObject = pChunk->aObjects;
         for (dm_int32 i = 0; i < objectCount - 1; ++i)
@@ -123,7 +123,7 @@ Object * pObject = pChunk->aObjects;
     }
 }
 
-#line 185 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 185 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
 void dmPoolAllocator::Free(void * pMemory, dm_int32 size, bool allowHeap)
 {
     if (size == 0)
@@ -137,11 +137,11 @@ void dmPoolAllocator::Free(void * pMemory, dm_int32 size, bool allowHeap)
         return;
     }
 
-#line 198 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 198 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
     dmAssert(0 < size && size <= e_maxObjectSize);
 
     dm_int32 index = s_objectSizeLookup[size];
-#line 203 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
+#line 203 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Common/dmPoolAllocator.cpp"
     dmAssert(0 <= index && index < e_objectSizes);
 
     Object * pObject = (Object *)pMemory;

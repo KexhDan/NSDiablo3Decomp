@@ -17,7 +17,7 @@
 #include "../../Include/dmSettings.h"
 #include <string.h>
 
-#line 19 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/Joints/dmJoint.cpp"
+#line 19 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/Joints/dmJoint.cpp"
 
 
 
@@ -26,7 +26,7 @@
 
 
 
-const dmJointId dm_nullJointId = { -1, 0xFFFF, 0 };
+const dmJointId dm_nullJointId = { -1, 0, 0xFFFF };
 // dm_nullBodyId is owned by dmBody.cpp.
 extern const dmBodyId dm_nullBodyId;
 bool operator==(dmJointId id1, dmJointId id2)

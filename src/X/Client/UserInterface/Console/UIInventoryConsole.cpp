@@ -368,7 +368,7 @@ private:
 static_assert(sizeof(PlayerInventoryScreen) == 0x13a8, "PlayerInventoryScreen");
 
 BOOL bExitViaTrade;
-static BOOL sbTabNavigationEnabled;
+static BOOL sbTabNavigationEnabled = TRUE;
 
 extern PlayerInventoryScreen * sgptInventoryGlobals;
 
@@ -2427,7 +2427,7 @@ void PlayerInventoryScreen::OnButton1(
 } // namespace UIInventory
 
 namespace UIInventory { namespace Console {
-#line 2178 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 2178 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (DIE021d3260 low_pc0); body is not checkable independently.
 BOOL PlayerInventoryScreen::CanToggleStatRangeDisplay()
 {
@@ -2435,7 +2435,7 @@ BOOL PlayerInventoryScreen::CanToggleStatRangeDisplay()
     // Inference: the original inlined short circuit checks details before equipped-view activity.
     return tDetailsView.IsActive() || tEquippedView.IsActive();
 }
-#line 1304 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1304 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::UpdateNormalItemActions(
     ::Console::ControllerActionManager & tActionManager)
 {
@@ -2581,7 +2581,7 @@ void PlayerInventoryScreen::UpdateNormalItemActions(
 } // namespace UIInventory
 
 namespace UIInventory { namespace Console {
-#line 3547 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 3547 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (DIE021a4c01 low_pc0); body is not checkable independently.
 void OnInventoryDPadLeft()
 {
@@ -2599,7 +2599,7 @@ void OnInventoryDPadLeft()
 
 namespace UIInventory {
 namespace Console {
-#line 1233 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1233 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::UpdateBagItemActions(
     ::Console::ControllerActionManager & tActionManager)
 {
@@ -2670,7 +2670,7 @@ void PlayerInventoryScreen::UpdateBagItemActions(
                 break;
         }
 }
-#line 1529 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1529 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (concrete DIE 021d320e at low_pc 0); only its inlined copies are checkable.
 BOOL PlayerInventoryScreen::CanOpenSelectedCategory()
 {
@@ -2687,7 +2687,7 @@ BOOL PlayerInventoryScreen::CanOpenSelectedCategory()
 } // namespace UIInventory
 
 namespace {
-#line 3746 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 3746 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void OnUpdateCategoryUI(
     const UIID & idItemUI,
     const UIInventory::Console::ItemCategory eCategory)
@@ -2703,7 +2703,7 @@ void OnUpdateCategoryUI(
 
 namespace UIInventory {
 namespace Console {
-#line 206 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 206 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 PlayerInventoryScreen::PlayerInventoryScreen()
 
     : tItemsProvider(InventoryItems::PROVIDERMODE_BACKPACK)
@@ -2752,7 +2752,7 @@ namespace UIInventory {
 namespace Console {
 // X/Client/UserInterface/Console/UIConsoleInventory.cpp
 void ShowFilterName(const UIID & idText, const UIFilterType eFilter, const BOOL bHighlight);
-#line 884 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 884 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // NON_MATCHING: the altar-mode tab and socket guards are restored.
 void PlayerInventoryScreen::OnUpdate()
 
@@ -2896,7 +2896,7 @@ void PlayerInventoryScreen::OnUpdate()
         GetPrimaryView()->ShowBagSpace(tItemsProvider, StringListFetch("ConsoleInventory:Inventory"));
     }
 }
-#line 1614 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1614 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (concrete DIE at low_pc 0); only its inlined copy is checkable.
 void PlayerInventoryScreen::UpdateSocketingUI()
 {
@@ -2914,7 +2914,7 @@ void PlayerInventoryScreen::UpdateSocketingUI()
         break;
     }
 }
-#line 2396 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 2396 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (concrete DIE at low_pc 0); only its inlined copy is checkable.
 void PlayerInventoryScreen::UpdateDyeingState()
 {
@@ -2991,7 +2991,7 @@ void PlayerInventoryScreen::UpdateAddSocketsUI()
         break;
     }
 }
-#line 2509 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 2509 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was discarded (concrete DIE at low_pc 0); only its inlined copy is checkable.
 void PlayerInventoryScreen::SyncCategories()
 {
@@ -3002,7 +3002,7 @@ void PlayerInventoryScreen::SyncCategories()
         tCategorySummaryView.SetCategory(eCategory);
     }
 }
-#line 1545 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1545 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::UpdateSocketingState()
 {
 
@@ -3052,7 +3052,7 @@ void PlayerInventoryScreen::UpdateSocketingState()
         ::Console::Screens::GetActionManager().SetActionsDirtyFlag(TRUE);
     }
 }
-#line 1997 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1997 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::OpenCategory(
     ItemCategory eCategory)
 {
@@ -3113,7 +3113,7 @@ void PlayerInventoryScreen::OpenCategory(
     SetSecondaryView(GetSecondaryViewForMode(GetBrowsingMode()));
     SetFocusedView(GetPrimaryView());
 }
-#line 574 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 574 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 UIInventoryView * PlayerInventoryScreen::GetSecondaryViewForMode(
     const BrowsingMode)
 {
@@ -3164,7 +3164,7 @@ UIInventoryView * PlayerInventoryScreen::GetSecondaryViewForMode(
     }
 
 }
-#line 2869 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 2869 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::UpdateCategoryUI(
     const UIID & idItemUI,
     const ItemCategory eCategory)
@@ -3199,7 +3199,7 @@ void PlayerInventoryScreen::UpdateCategoryUI(
     BOOL bIsNewElite = CategoryHasNewEliteItems(eCategory, GetPlayer());
     UpdateCommonCategoryUI(idItemUI, eCategory, bIsEnabled, bIsNew, bIsNewElite);
 }
-#line 1042 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1042 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 void PlayerInventoryScreen::UpdateControllerActions(
     ::Console::ControllerActionManager & tActionManager)
 {
@@ -3286,7 +3286,7 @@ void PlayerInventoryScreen::UpdateControllerActions(
         UpdateNormalItemActions(tActionManager);
     }
 }
-#line 1739 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 1739 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // NON_MATCHING: the altar back paths share a different return block.
 void PlayerInventoryScreen::OnButton2(
     int32 nControllerIndex)
@@ -3382,7 +3382,7 @@ void PlayerInventoryScreen::OnButton2(
     }
 }
 // Original standalone body was discarded (DW_INL_inlined only); only its inlined copy in OnButton2 is checkable.
-#line 2486 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
+#line 2486 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 BOOL PlayerInventoryScreen::ShouldShowCosmeticUI()
 {
 

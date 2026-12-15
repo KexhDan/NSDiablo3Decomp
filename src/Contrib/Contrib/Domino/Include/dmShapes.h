@@ -278,7 +278,7 @@ inline dm_vec4 dmTriangle::ComputeCentroid() const
 // (original binary at 0x7100bf4724); aabb is declared on line 84 (DWARF).
 #include <string.h>
 
-#line 79 "../../..\\Domino/Include/dmShapes.h"
+#line 79 "D:\\BuildServer\\1\\work\\code\\branches\\2_7_7\\Contrib\\Contrib\\Domino\\Build\\VisualStudio2010\\..\\..\\..\\Domino\\Include/dmShapes.h"
 inline dmAABB dmShape::GetSweptAABB(const dmMtx & xf1, const dmMtx & xf2) const
 {
 

@@ -337,7 +337,7 @@ void RActorPhysicsSlowTime(const Sphere& ws, float flSlowExplosionFactor)
         ptBody->SetCenterOfMassVelocity(wvVelocity);
         ptBody->SetAngularVelocity(wvAngularVelocity);
         float flMass = ptBody->GetMass();
-        Vector3D wvImpulse(0.0f, 0.0f, flMass * (32.0f * cflGravityFactor * (1.0f / 60.0f)));
+        Vector3D wvImpulse(0.0f, 0.0f, flMass * (32.0f * cflGravityFactor / 60.0f));
         ptBody->ApplyImpulse(wvImpulse);
     }
 }

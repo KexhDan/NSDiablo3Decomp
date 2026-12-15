@@ -1042,7 +1042,7 @@ void TypeDescriptorClass_DT_FORMULA::SerializeFromBinary(void * lpDefinition, co
     XPtr64<uint8> & rpFormula64 = *(XPtr64<uint8> *)lpDefinition;
     SerializeData & ser = field.GetSerializeData(lpDefinition);
     if (ser.dwSize) {
-        rpFormula64 = (uint8 *)sLoadSerializedTracked(tUnserializeData, ser, 8, "D:/BuildServer/2/work/code/branches/2_6_2/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 929, field.szFieldName);
+        rpFormula64 = (uint8 *)sLoadSerializedTracked(tUnserializeData, ser, 8, "D:/BuildServer/1/work/code/branches/2_7_7/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 929, field.szFieldName);
         BBEByteswap(rpFormula64, ser.dwSize);
     } else rpFormula64 = NULL;
 }
@@ -2194,7 +2194,7 @@ void TypeDescriptorClass_DT_TAGMAP::SerializeFromBinary(void * lpDefinition, con
         }
     }
     void * pTagMapSerialized = sLoadSerializedTracked(tUnserializeData, ser, (field.dwFlags & (1 << TDF_XPTR64)) ? 8 : 4,
-        "D:/BuildServer/2/work/code/branches/2_6_2/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3090, field.szFieldName);
+        "D:/BuildServer/1/work/code/branches/2_7_7/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3090, field.szFieldName);
     CTagMap * hTagMap = NULL;
     if (field.dwFlags & (1 << TDF_XPTR64)) {
             *(XPtr64<CTagMap> *)lpDefinition = TagMapCreate((TagBases)field.eTagBase);
@@ -2516,11 +2516,11 @@ void TypeDescriptorClass_DT_STRING_FORMULA::SerializeFromBinary(void * lpDefinit
     DT_SERIALIZEDATA->ByteswapInPlace(&ser, &ser, TypeDescriptorField(DT_SERIALIZEDATA, NULL));
     DT_SERIALIZEDATA->ByteswapInPlace(&serString, &serString, TypeDescriptorField(DT_SERIALIZEDATA, NULL));
     if (ser.dwSize) {
-        ptStringFormula->pbFormula = (uint8 *)sLoadSerializedTracked(tUnserializeData, ser, 4, "D:/BuildServer/2/work/code/branches/2_6_2/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3983, field.szFieldName);
+        ptStringFormula->pbFormula = (uint8 *)sLoadSerializedTracked(tUnserializeData, ser, 4, "D:/BuildServer/1/work/code/branches/2_7_7/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3983, field.szFieldName);
         BBEByteswap(ptStringFormula->pbFormula, ser.dwSize);
     } else ptStringFormula->pbFormula = NULL;
     if (serString.dwSize)
-        ptStringFormula->szFormulaString = (char *)sLoadSerializedTracked(tUnserializeData, serString, 4, "D:/BuildServer/2/work/code/branches/2_6_2/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3994, field.szFieldName);
+        ptStringFormula->szFormulaString = (char *)sLoadSerializedTracked(tUnserializeData, serString, 4, "D:/BuildServer/1/work/code/branches/2_7_7/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3994, field.szFieldName);
     else ptStringFormula->szFormulaString = NULL;
 }
 

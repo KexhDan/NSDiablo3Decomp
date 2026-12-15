@@ -1,0 +1,788 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index ed00fbf..63d3266 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -3,12 +3,15 @@ use capstone as cs;
+ use cs::arch::arm64::{Arm64Insn, Arm64Operand, Arm64OperandType};
+ use lazy_init::Lazy;
+ use rustc_hash::FxHashMap;
+-use std::collections::{HashMap, HashSet, VecDeque};
++use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+ use std::convert::TryInto;
+ use std::path::{Path, PathBuf};
+ 
+ use crate::{capstone_utils::*, elf, functions, repo, ui};
++use data_references::{Access, Evidence, Image};
+ 
++#[path = "data_references.rs"]
++mod data_references;
+ #[path = "jump_tables.rs"]
+ mod jump_tables;
+ #[path = "tail_calls.rs"]
+@@ -95,6 +98,20 @@ impl KnownDataSymbolMap {
+     }
+ }
+ 
++/// Data names with several definitions, as file statics in different files have.
++fn repeated_data_names(elf: &elf::OwnedElf) -> Result<HashMap<&str, Vec<u64>>> {
++    let strings = elf::SymbolStringTable::from_elf(elf)?;
++    let mut names: HashMap<&str, Vec<u64>> = HashMap::new();
++    for symbol in elf.syms.iter().filter(|s| s.st_type() == goblin::elf::sym::STT_OBJECT) {
++        let addresses = names.entry(strings.get_string(symbol.st_name)).or_default();
++        if !addresses.contains(&symbol.st_value) {
++            addresses.push(symbol.st_value);
++        }
++    }
++    names.retain(|_, addresses| addresses.len() > 1);
++    Ok(names)
++}
++
+ fn get_data_symbol_csv_path(version: Option<&str>) -> Result<PathBuf> {
+     Ok(repo::get_data_path(version)?.join("data_symbols.csv"))
+ }
+@@ -142,6 +159,7 @@ pub enum MismatchCause {
+     FunctionCall(ReferenceDiff),
+     DataReference(ReferenceDiff),
+     GotEvidence(String),
++    DataContents { original: u64, rebuilt: u64, reason: &'static str },
+     Immediate,
+     JumpTable(&'static str),
+     PairEncoding,
+@@ -160,6 +178,12 @@ impl std::fmt::Display for MismatchCause {
+             Self::FunctionCall(diff) => write!(f, "wrong function call\n{diff}"),
+             Self::DataReference(diff) => write!(f, "wrong data reference\n{diff}"),
+             Self::GotEvidence(reason) => write!(f, "unverified GOT reference: {reason}"),
++            Self::DataContents { original, rebuilt, reason } => write!(
++                f,
++                "wrong data reference: {} is referenced as {:#x}, but {reason}",
++                ui::format_address(*original),
++                rebuilt
++            ),
+             Self::Immediate => write!(f, "wrong immediate"),
+             Self::JumpTable(reason) => write!(f, "unproven jump table: {reason}"),
+             Self::PairEncoding => write!(
+@@ -206,7 +230,14 @@ pub struct FunctionChecker<'a, 'functions, 'orig_elf, 'decomp_elf> {
+ 
+     table_map: Option<jump_tables::TableMap>,
+     pub orig_elf: &'orig_elf elf::OwnedElf,
+-    orig_got_section: Option<&'orig_elf goblin::elf::SectionHeader>,
++    orig_image: Image<'orig_elf>,
++    decomp_image: Image<'decomp_elf>,
++    /// Addresses of every definition of a data name that several files define.
++    repeated_data: HashMap<&'decomp_elf str, Vec<u64>>,
++    /// Known data by rebuilt address: (rebuilt start, size, original start).
++    rebuilt_data: Vec<(u64, u64, u64)>,
++    /// Rebuilt addresses of every function whose original address is named.
++    rebuilt_functions: HashSet<u64>,
+ }
+ 
+ // A must-analysis over the complete direct CFG: a pair is available only when
+@@ -225,6 +256,10 @@ struct State {
+     // First changed ADRP (original, rebuilt address) in a function whose flow
+     // forbids pair normalization: no consumer can verify its page.
+     unverified_adrp: Option<(u64, u64)>,
++    // Proven jump tables (original, rebuilt address).
++    tables: HashSet<(u64, u64)>,
++    // Original addresses whose rebuilt counterpart has no evidence either way.
++    unverified_data: BTreeSet<u64>,
+ }
+ 
+ impl State {
+@@ -381,10 +416,11 @@ fn pair_flow(
+     };
+     let (left_words, right_words) = (words(original), words(rebuilt));
+     let mut table_error;
++    let mut tables = HashSet::new();
+     let mut rounds = 0;
+     loop {
+         tail_calls::resolve(&left_words, &right_words, &mut nodes);
+-        table_error = jump_tables::resolve(original, rebuilt, &mut nodes, table_map);
++        table_error = jump_tables::resolve(original, rebuilt, &mut nodes, table_map, &mut tables);
+         rounds += 1;
+         if rounds >= 4 || !tail_calls::resolve(&left_words, &right_words, &mut nodes) {
+             break;
+@@ -449,6 +485,7 @@ fn pair_flow(
+                 pairs.map(|pairs| (original.addr + index as u64 * 4, pairs))
+             })
+             .collect(),
++        tables,
+         ..State::default()
+     })
+ }
+@@ -519,7 +556,21 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+         let known_functions = functions::make_known_function_map(functions)?;
+ 
+         let decomp_plt_section = elf::find_section(decomp_elf, ".plt").ok();
+-        let orig_got_section = elf::find_section(orig_elf, ".got").ok();
++        let repeated_data = repeated_data_names(decomp_elf)?;
++        let mut listed: HashMap<&str, usize> = HashMap::new();
++        for symbol in &known_data_symbols.symbols {
++            *listed.entry(symbol.name.as_str()).or_default() += 1;
++        }
++        // A name listed or defined more than once does not place its data.
++        let mut rebuilt_data: Vec<_> = known_data_symbols.symbols.iter()
++            .filter(|symbol| listed[symbol.name.as_str()] == 1)
++            .filter(|symbol| !repeated_data.contains_key(symbol.name.as_str()))
++            .filter_map(|symbol| {
++                let rebuilt = decomp_symtab.get(symbol.name.as_str())?;
++                Some((rebuilt.st_value, symbol.size, symbol.addr))
++            })
++            .collect();
++        rebuilt_data.sort_unstable();
+ 
+         Ok(FunctionChecker {
+             table_map: jump_tables::TableMap::load(decomp_elf, version),
+@@ -533,8 +584,17 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+             known_data_symbols,
+             known_functions,
+ 
++            orig_image: Image::new(orig_elf),
++            decomp_image: Image::new(decomp_elf),
++            repeated_data,
++            rebuilt_data,
++            rebuilt_functions: functions.iter()
++                .filter(|function| !function.name.is_empty())
++                .filter_map(|function| decomp_symtab.get(function.name.as_str()))
++                .filter(|symbol| symbol.st_type() == goblin::elf::sym::STT_FUNC)
++                .map(|symbol| symbol.st_value)
++                .collect(),
+             orig_elf,
+-            orig_got_section,
+         })
+     }
+ 
+@@ -543,6 +603,29 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+         cs: &mut cs::Capstone,
+         orig_fn: &elf::Function,
+         decomp_fn: &elf::Function,
++    ) -> Result<Option<Mismatch>> {
++        self.check_with_evidence(cs, orig_fn, decomp_fn).map(|(mismatch, _)| mismatch)
++    }
++
++    /// Like check, and also lists the original data addresses that nothing
++    /// could confirm or contradict.
++    pub fn check_with_evidence(
++        &self,
++        cs: &mut cs::Capstone,
++        orig_fn: &elf::Function,
++        decomp_fn: &elf::Function,
++    ) -> Result<(Option<Mismatch>, Vec<u64>)> {
++        let mut unverified = BTreeSet::new();
++        let mismatch = self.compare_functions(cs, orig_fn, decomp_fn, &mut unverified)?;
++        Ok((mismatch, unverified.into_iter().collect()))
++    }
++
++    fn compare_functions(
++        &self,
++        cs: &mut cs::Capstone,
++        orig_fn: &elf::Function,
++        decomp_fn: &elf::Function,
++        unverified: &mut BTreeSet<u64>,
+     ) -> Result<Option<Mismatch>> {
+         if orig_fn.code.len() != decomp_fn.code.len() || orig_fn.code.len() % 4 != 0 {
+             return Ok(Some(Mismatch {
+@@ -600,6 +683,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                 cause: state.missing_pair(addr_orig),
+             }));
+         }
++        unverified.append(&mut state.unverified_data);
+         Ok(None)
+     }
+ 
+@@ -732,7 +816,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                                 let decomp_addr = state.gprs2[&reg.1] + imm.1 as u64;
+ 
+                                 if let Some(mismatch_cause) =
+-                                    self.check_data_symbol(orig_addr, decomp_addr)
++                                    self.check_data_address(state, orig_addr, decomp_addr)
+                                 {
+                                     return Self::make_mismatch(&i1, &i2, mismatch_cause);
+                                 }
+@@ -781,7 +865,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                             (state.gprs2[&reg] as i64 + mem.1.disp() as i64) as u64;
+ 
+                         if let Some(mismatch_cause) =
+-                            self.check_data_symbol_ptr(orig_addr_ptr, decomp_addr_ptr)
++                            self.check_data_access(state, orig_addr_ptr, decomp_addr_ptr, word)
+                         {
+                             return Self::make_mismatch(&i1, &i2, mismatch_cause);
+                         }
+@@ -905,31 +989,139 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+     }
+ 
+     /// Returns None on success and a MismatchCause on failure.
+-    fn check_data_symbol(&self, orig_addr: u64, decomp_addr: u64) -> Option<MismatchCause> {
+-        let symbol = self.known_data_symbols.get_symbol(orig_addr)?;
+-        self.check_data_symbol_ex(orig_addr, decomp_addr, symbol)
++    fn check_data_address(
++        &self,
++        state: &mut State,
++        orig_addr: u64,
++        decomp_addr: u64,
++    ) -> Option<MismatchCause> {
++        if state.tables.contains(&(orig_addr, decomp_addr)) {
++            return None; // proven entry by entry
++        }
++        if let Some(symbol) = self.known_data_symbols.get_symbol(orig_addr) {
++            return self.check_data_symbol_ex(orig_addr, decomp_addr, symbol);
++        }
++        self.check_unnamed(state, orig_addr, decomp_addr, Access::Address)
+     }
+ 
+     /// Returns None on success and a MismatchCause on failure.
+-    /// Unlike check_data_symbol, this function takes the addresses of *pointers to* possible data symbols,
+-    /// not the symbols themselves.
+-    fn check_data_symbol_ptr(
++    /// The addresses are those of the loaded or stored memory. A GOT slot is
++    /// followed to the address it holds.
++    fn check_data_access(
+         &self,
+-        orig_addr_ptr: u64,
+-        decomp_addr_ptr: u64,
++        state: &mut State,
++        orig_addr: u64,
++        decomp_addr: u64,
++        word: u32,
+     ) -> Option<MismatchCause> {
+-        // Non-GOT references retain the separate P19-F01 policy. Once the
+-        // original slot is recognized as GOT, absence of proof is a mismatch.
+-        if !elf::is_in_section(self.orig_got_section?, orig_addr_ptr, 8) {
+-            return None;
++        match (self.orig_image.in_got(orig_addr), self.decomp_image.in_got(decomp_addr)) {
++            (true, _) => self.check_got_slot(state, orig_addr, decomp_addr),
++            (false, true) => Some(MismatchCause::GotEvidence(
++                "rebuilt GOT slot stands for an original address outside the GOT".into(),
++            )),
++            (false, false) => {
++                let access = Access::Memory(data_references::memory_width(word));
++                let Some(symbol) = self.known_data_symbols.get_symbol(orig_addr) else {
++                    return self.check_unnamed(state, orig_addr, decomp_addr, access);
++                };
++                // Several files may define this name. The name then narrows the
++                // reference to one of them without saying which.
++                if let Some(copies) = self.repeated_data.get(symbol.name.as_str()) {
++                    let offset = orig_addr - symbol.addr;
++                    if copies.iter().any(|copy| copy + offset == decomp_addr) {
++                        state.unverified_data.insert(orig_addr);
++                        return None;
++                    }
++                }
++                self.check_data_symbol_ex(orig_addr, decomp_addr, symbol)
++            }
++        }
++    }
++
++    /// Check a reference whose original address has no data symbol.
++    fn check_unnamed(
++        &self,
++        state: &mut State,
++        orig_addr: u64,
++        decomp_addr: u64,
++        access: Access,
++    ) -> Option<MismatchCause> {
++        let wrong = |reason| {
++            Some(MismatchCause::DataContents { original: orig_addr, rebuilt: decomp_addr, reason })
++        };
++        if self.orig_image.is_code(orig_addr) {
++            return self.check_function_address(state, orig_addr, decomp_addr);
+         }
+-        let verify = || -> std::result::Result<(), String> {
+-            let original = self.orig_got_targets.get(&orig_addr_ptr)
++        match data_references::compare(
++            &self.orig_image, orig_addr, &self.decomp_image, decomp_addr, access,
++        ) {
++            Evidence::Proven => None,
++            Evidence::Wrong(reason) => wrong(reason),
++            Evidence::Unverified => {
++                // The rebuilt address may belong to data whose original place is known.
++                let end = self.rebuilt_data.partition_point(|&(start, ..)| start <= decomp_addr);
++                if let Some(&(start, size, original)) =
++                    end.checked_sub(1).map(|i| &self.rebuilt_data[i])
++                {
++                    let offset = decomp_addr - start;
++                    if (offset == 0 || offset < size) && original + offset != orig_addr {
++                        return wrong("the rebuilt address belongs to data known to be elsewhere");
++                    }
++                }
++                state.unverified_data.insert(orig_addr);
++                None
++            }
++        }
++    }
++
++    /// Check a function used as a value. Its original address may have no name,
++    /// or a placeholder one made from the address.
++    fn check_function_address(
++        &self,
++        state: &mut State,
++        orig_addr: u64,
++        decomp_addr: u64,
++    ) -> Option<MismatchCause> {
++        let placeholder = |name: &str| {
++            name.is_empty()
++                || (name.starts_with("sub_") || name.starts_with("FUN_"))
++                    && !self.decomp_symtab.contains_key(name)
++        };
++        if self.known_functions.get(&orig_addr).map_or(false, |f| !placeholder(&f.name)) {
++            return self.check_function_call(orig_addr, decomp_addr);
++        }
++        let reason = if !self.decomp_image.is_code(decomp_addr) {
++            "one address is code and the other is data"
++        } else if self.rebuilt_functions.contains(&decomp_addr) {
++            "the rebuilt address is a function known to be elsewhere"
++        } else {
++            state.unverified_data.insert(orig_addr);
++            return None;
++        };
++        Some(MismatchCause::DataContents { original: orig_addr, rebuilt: decomp_addr, reason })
++    }
++
++    fn check_got_slot(
++        &self,
++        state: &mut State,
++        orig_slot: u64,
++        decomp_slot: u64,
++    ) -> Option<MismatchCause> {
++        let mut verify = || -> std::result::Result<(), String> {
++            let original = self.orig_got_targets.get(&orig_slot)
+                 .ok_or("original GOT slot has no supported relocation")?
+                 .as_ref().map_err(|e| format!("original {e}"))?;
+-            let rebuilt = self.decomp_got_targets.get(&decomp_addr_ptr)
++            let rebuilt = self.decomp_got_targets.get(&decomp_slot)
+                 .ok_or("rebuilt GOT slot has no supported relocation")?
+                 .as_ref().map_err(|e| format!("rebuilt {e}"))?;
++            match (original.imported, rebuilt.imported) {
++                // The dynamic linker binds both by name.
++                (true, true) if original.symbol_name == rebuilt.symbol_name
++                    && original.address == rebuilt.address => return Ok(()),
++                (true, true) => return Err("GOT slots import different symbols".into()),
++                (true, false) => return Err("original undefined GOT target symbol".into()),
++                _ => {}
++            }
+             // Preserve an interior offset where the existing data map has range
+             // evidence; exact bases also work for zero-sized definitions. Do not
+             // choose arbitrarily among overlapping/aliased original identities.
+@@ -937,7 +1129,32 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                 original.address == symbol.addr || original.address.checked_sub(symbol.addr)
+                     .map_or(false, |offset| offset < symbol.size)
+             });
+-            let symbol = candidates.next().ok_or("original GOT target lacks known data identity")?;
++            let Some(symbol) = candidates.next() else {
++                let before = state.unverified_data.len();
++                if rebuilt.imported {
++                    // Our source leaves this data undefined. No original name
++                    // confirms or contradicts the one it asks for.
++                    if self.orig_image.got_has_header {
++                        return Err("rebuilt undefined GOT target symbol".into());
++                    }
++                    state.unverified_data.insert(original.address);
++                    return Ok(());
++                }
++                if let Some(cause) =
++                    self.check_unnamed(state, original.address, rebuilt.address, Access::Address)
++                {
++                    return Err(cause.to_string());
++                }
++                // A .got header is the stronger original evidence that earlier
++                // policy required an identity for; keep requiring it there.
++                if self.orig_image.got_has_header && state.unverified_data.len() != before {
++                    return Err("original GOT target lacks known data identity".into());
++                }
++                return Ok(());
++            };
++            if rebuilt.imported {
++                return Err("rebuilt undefined GOT target symbol".into());
++            }
+             if candidates.next().is_some() {
+                 return Err("original GOT target has ambiguous data identity".into());
+             }
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+new file mode 100644
+index 0000000..dbe93f9
+--- /dev/null
++++ b/viking/src/data_references.rs
+@@ -0,0 +1,237 @@
++//! Evidence for data references that the original symbol table cannot name.
++//!
++//! A reference is never accepted silently here: it is proven by what the two
++//! images hold, contradicted by it, or reported to the caller as unverified.
++use super::elf;
++use goblin::elf::section_header::{SHF_ALLOC, SHF_EXECINSTR, SHF_WRITE, SHT_NOBITS};
++use rustc_hash::FxHashMap;
++use std::collections::BTreeSet;
++use std::ops::Range;
++
++/// How an ADRP pair uses the address it forms.
++#[derive(Clone, Copy, PartialEq)]
++pub(super) enum Access {
++    /// ADD: the address itself is the value.
++    Address,
++    /// Load or store of this many bytes.
++    Memory(u64),
++}
++
++pub(super) enum Evidence {
++    Proven,
++    Unverified,
++    Wrong(&'static str),
++}
++
++struct Section {
++    range: Range<u64>,
++    writable: bool,
++    executable: bool,
++    zero_filled: bool,
++}
++
++pub(super) struct Image<'e> {
++    elf: &'e elf::OwnedElf,
++    sections: Vec<Section>,
++    /// Defined data objects by address, with their largest recorded size.
++    objects: FxHashMap<u64, u64>,
++    /// Every dynamically relocated word.
++    relocated: BTreeSet<u64>,
++    pub got: Option<Range<u64>>,
++    pub got_has_header: bool,
++}
++
++impl<'e> Image<'e> {
++    pub(super) fn new(image: &'e elf::OwnedElf) -> Self {
++        let sections = image
++            .section_headers
++            .iter()
++            .filter(|s| s.sh_flags & u64::from(SHF_ALLOC) != 0 && s.sh_size != 0)
++            .map(|s| Section {
++                range: s.sh_addr..s.sh_addr + s.sh_size,
++                writable: s.sh_flags & u64::from(SHF_WRITE) != 0,
++                executable: s.sh_flags & u64::from(SHF_EXECINSTR) != 0,
++                zero_filled: s.sh_type == SHT_NOBITS,
++            })
++            .collect();
++        // .L names are merged pools, not single objects with one meaning.
++        let strings = elf::SymbolStringTable::from_elf(image).ok();
++        let mut objects = FxHashMap::default();
++        for symbol in image.syms.iter() {
++            let pool = strings
++                .as_ref()
++                .map_or(true, |s| s.get_string(symbol.st_name).starts_with(".L"));
++            if symbol.st_type() == goblin::elf::sym::STT_OBJECT && symbol.st_size != 0 && !pool {
++                let size = objects.entry(symbol.st_value).or_insert(0);
++                *size = symbol.st_size.max(*size);
++            }
++        }
++        Self {
++            elf: image,
++            sections,
++            objects,
++            relocated: elf::relocated_words(image),
++            got: elf::got_range(image),
++            got_has_header: elf::find_section(image, ".got").is_ok(),
++        }
++    }
++
++    fn section(&self, addr: u64) -> Option<&Section> {
++        self.sections.iter().find(|s| s.range.contains(&addr))
++    }
++
++    pub(super) fn in_got(&self, addr: u64) -> bool {
++        self.got
++            .as_ref()
++            .map_or(false, |got| got.start <= addr && addr.saturating_add(8) <= got.end)
++    }
++
++    pub(super) fn is_code(&self, addr: u64) -> bool {
++        self.section(addr).map_or(false, |s| s.executable)
++    }
++
++    fn is_read_only(&self, addr: u64) -> bool {
++        self.section(addr).map_or(false, |s| !s.writable && !s.executable)
++    }
++
++    /// Initial contents, with zero-filled storage read as zeros.
++    fn bytes(&self, addr: u64, size: u64) -> Option<Vec<u8>> {
++        let section = self.section(addr)?;
++        if addr.checked_add(size)? > section.range.end {
++            return None;
++        }
++        if section.zero_filled {
++            return Some(vec![0; size as usize]);
++        }
++        elf::get_elf_bytes(self.elf, addr, size).ok().map(<[u8]>::to_vec)
++    }
++
++    /// Offsets of the pointers inside [addr, addr + size); None when one
++    /// straddles either end.
++    fn pointers(&self, addr: u64, size: u64) -> Option<Vec<u64>> {
++        let end = addr.checked_add(size)?;
++        let found: Vec<u64> = self.relocated.range(addr.saturating_sub(7)..end).copied().collect();
++        if found.iter().any(|&at| at < addr || at + 8 > end) {
++            return None;
++        }
++        Some(found.into_iter().map(|at| at - addr).collect())
++    }
++
++    fn string(&self, addr: u64) -> Option<Vec<u8>> {
++        let section = self.section(addr)?;
++        let size = section.range.end - addr;
++        let bytes = elf::get_elf_bytes(self.elf, addr, size).ok()?;
++        let end = bytes.iter().position(|&b| b == 0)?;
++        Some(bytes[..end].to_vec())
++    }
++}
++
++/// Compare initial contents. Pointers must sit at the same places; what they
++/// point at is not followed.
++fn same_contents(original: &Image, at1: u64, rebuilt: &Image, at2: u64, size: u64) -> Evidence {
++    let (Some(a), Some(b)) = (original.bytes(at1, size), rebuilt.bytes(at2, size)) else {
++        return Evidence::Unverified;
++    };
++    let (Some(p1), Some(p2)) = (original.pointers(at1, size), rebuilt.pointers(at2, size)) else {
++        return Evidence::Unverified;
++    };
++    if p1 != p2 {
++        return Evidence::Wrong("the two addresses hold pointers at different places");
++    }
++    let pointer = |i: u64| p1.iter().any(|&p| p <= i && i < p + 8);
++    if (0..size).any(|i| a[i as usize] != b[i as usize] && !pointer(i)) {
++        return Evidence::Wrong("the two addresses hold different values");
++    }
++    if p1.is_empty() && original.is_read_only(at1) && rebuilt.is_read_only(at2) {
++        Evidence::Proven
++    } else {
++        // Equal initial values do not identify a variable.
++        Evidence::Unverified
++    }
++}
++
++fn is_text(bytes: &[u8]) -> bool {
++    !bytes.is_empty()
++        && std::str::from_utf8(bytes)
++            .map_or(false, |s| s.chars().all(|c| !c.is_control() || "\t\r\n\x1b".contains(c)))
++}
++
++/// Compare what two unnamed data addresses hold.
++pub(super) fn compare(
++    original: &Image,
++    at1: u64,
++    rebuilt: &Image,
++    at2: u64,
++    access: Access,
++) -> Evidence {
++    if original.section(at1).is_none() || rebuilt.section(at2).is_none() {
++        return Evidence::Unverified; // for example one past the end of a section
++    }
++    if original.is_code(at1) != rebuilt.is_code(at2) {
++        return Evidence::Wrong("one address is code and the other is data");
++    }
++    match access {
++        Access::Memory(size) => same_contents(original, at1, rebuilt, at2, size),
++        Access::Address => {
++            if let Some(&size) = rebuilt.objects.get(&at2) {
++                return same_contents(original, at1, rebuilt, at2, size);
++            }
++            if !original.is_read_only(at1) || !rebuilt.is_read_only(at2) {
++                return Evidence::Unverified;
++            }
++            // A string literal, or an unnamed constant of unknown size: only
++            // its first byte is certain to belong to it.
++            let strings = original.string(at1).zip(rebuilt.string(at2));
++            if let Some((a, b)) = strings {
++                if is_text(&a) && is_text(&b) {
++                    return if a == b {
++                        Evidence::Proven
++                    } else {
++                        Evidence::Wrong("the two addresses hold different strings")
++                    };
++                }
++            }
++            match same_contents(original, at1, rebuilt, at2, 1) {
++                Evidence::Proven => Evidence::Unverified,
++                other => other,
++            }
++        }
++    }
++}
++
++/// Bytes moved by an unsigned-offset load or store.
++pub(super) fn memory_width(word: u32) -> u64 {
++    if word & 0x0480_0000 == 0x0480_0000 {
++        16 // Q registers: V set and opc<1> set
++    } else {
++        1 << (word >> 30)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{is_text, memory_width};
++
++    #[test]
++    fn reads_access_widths() {
++        assert_eq!(memory_width(0x3940_0000), 1); // ldrb w
++        assert_eq!(memory_width(0x7940_0000), 2); // ldrh w
++        assert_eq!(memory_width(0xb940_0000), 4); // ldr w
++        assert_eq!(memory_width(0xbd40_0000), 4); // ldr s
++        assert_eq!(memory_width(0xfd40_0000), 8); // ldr d
++        assert_eq!(memory_width(0xf940_0000), 8); // ldr x
++        assert_eq!(memory_width(0xf900_0000), 8); // str x
++        assert_eq!(memory_width(0x3dc0_0000), 16); // ldr q
++        assert_eq!(memory_width(0x3d80_0000), 16); // str q
++        assert_eq!(memory_width(0x3980_0000), 1); // ldrsb x
++    }
++
++    #[test]
++    fn text_is_not_arbitrary_bytes() {
++        assert!(is_text(b"%s: %d\n"));
++        assert!(is_text("\u{e9}".as_bytes()));
++        assert!(!is_text(b""));
++        assert!(!is_text(&[0x1e]));
++        assert!(!is_text(&[0xff, 0x41]));
++    }
++}
+diff --git a/viking/src/elf.rs b/viking/src/elf.rs
+index 49ae6e0..cd0075b 100644
+--- a/viking/src/elf.rs
++++ b/viking/src/elf.rs
+@@ -1,5 +1,5 @@
+ use std::{
+-    collections::{HashMap, HashSet},
++    collections::{BTreeSet, HashMap, HashSet},
+     ffi::{c_char, CStr},
+     fs::File,
+     ops::Range,
+@@ -717,15 +717,42 @@ pub fn plt_addr_to_name(elf: &OwnedElf, addr: u64) -> Option<&str> {
+ /// Relocation-backed GOT evidence. Invalid/duplicate relocations remain visible
+ /// rather than being silently omitted and mistaken for an unchecked reference.
+ pub struct GotTarget {
++    /// Zero for a symbol that another module defines.
+     pub address: u64,
++    pub imported: bool,
+     pub symbol_name: Option<String>,
+ }
+ 
+ pub type GotTargets = FxHashMap<u64, std::result::Result<GotTarget, String>>;
+ 
++/// Addresses of every word that .rela.dyn relocates.
++pub fn relocated_words(elf: &OwnedElf) -> BTreeSet<u64> {
++    let Ok(header) = find_section(elf, ".rela.dyn") else { return BTreeSet::new(); };
++    RelocSection::parse(&elf.as_owner().1, header.sh_offset as usize,
++        header.sh_size as usize, true, make_goblin_ctx())
++        .map(|relocs| relocs.iter().map(|r| r.r_offset).collect())
++        .unwrap_or_default()
++}
++
++/// The GOT. Stripped images can lack a .got header while keeping .got.plt: the
++/// linker places the GOT in the hole between it and the next section.
++pub fn got_range(elf: &OwnedElf) -> Option<Range<u64>> {
++    if let Ok(got) = find_section(elf, ".got") {
++        return Some(got.sh_addr..got.sh_addr + got.sh_size);
++    }
++    let plt = find_section(elf, ".got.plt").ok()?;
++    let start = plt.sh_addr + plt.sh_size;
++    let end = elf.section_headers.iter()
++        .filter(|s| s.sh_flags & u64::from(section_header::SHF_ALLOC) != 0 && s.sh_size != 0)
++        .map(|s| s.sh_addr)
++        .filter(|&addr| addr >= start)
++        .min()?;
++    (end > start).then(|| start..end)
++}
++
+ pub fn build_got_targets(elf: &OwnedElf) -> Result<GotTargets> {
+     let mut targets = GotTargets::default();
+-    let Ok(got) = find_section(elf, ".got") else { return Ok(targets); };
++    let Some(got) = got_range(elf) else { return Ok(targets); };
+     let Ok(header) = find_section(elf, ".rela.dyn") else { return Ok(targets); };
+     let bytes = &elf.as_owner().1;
+     let relocs = RelocSection::parse(bytes, header.sh_offset as usize,
+@@ -735,25 +762,23 @@ pub fn build_got_targets(elf: &OwnedElf) -> Result<GotTargets> {
+     let strings_header = get_linked_section(elf, sym_header)?;
+     let strings = Strtab::parse(bytes, strings_header.sh_offset as usize,
+         strings_header.sh_size as usize, 0)?;
+-    for relocation in relocs.iter().filter(|r| is_in_section(got, r.r_offset, 8)) {
++    for relocation in relocs.iter().filter(|r| got.start <= r.r_offset && r.r_offset.saturating_add(8) <= got.end) {
+         let resolved = (|| -> Result<GotTarget> {
+             let addend = relocation.r_addend.context("missing GOT relocation addend")?;
+             match relocation.r_type {
+                 reloc::R_AARCH64_RELATIVE => {
+                     if relocation.r_sym != 0 { bail!("RELATIVE GOT relocation has a symbol index"); }
+                     Ok(GotTarget { address: u64::try_from(addend)
+-                        .context("negative RELATIVE GOT address")?, symbol_name: None })
++                        .context("negative RELATIVE GOT address")?, symbol_name: None, imported: false })
+                 }
+                 reloc::R_AARCH64_GLOB_DAT => {
+                     let symbol = symbols.get(relocation.r_sym).context("invalid GOT symbol index")?;
+-                    if symbol.st_shndx == section_header::SHN_UNDEF as usize {
+-                        bail!("undefined GOT target symbol");
+-                    }
++                    let imported = symbol.st_shndx == section_header::SHN_UNDEF as usize;
+                     let name = strings.get_at(symbol.st_name).context("invalid GOT symbol name")?;
+                     if name.is_empty() { bail!("empty GOT symbol name"); }
+                     let value = (symbol.st_value as i128) + (addend as i128);
+                     Ok(GotTarget { address: u64::try_from(value)
+-                        .context("GOT target address overflow")?, symbol_name: Some(name.to_string()) })
++                        .context("GOT target address overflow")?, symbol_name: Some(name.to_string()), imported })
+                 }
+                 _ => bail!("unsupported GOT relocation type {}", relocation.r_type),
+             }
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 873072e..d050906 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -637,6 +637,7 @@ pub(super) fn resolve(
+     rebuilt: &elf::Function,
+     nodes: &mut [FlowNode],
+     map: Option<&TableMap>,
++    tables: &mut HashSet<(u64, u64)>,
+ ) -> Option<(usize, &'static str)> {
+     let left = words(original);
+     let right = words(rebuilt);
+@@ -659,6 +660,7 @@ pub(super) fn resolve(
+             if !map.map_or(false, |map| map.owns(rebuilt, b.table, b.count as u64 * 4)) {
+                 return Err("jump table lacks verified owner input-section provenance");
+             }
++            tables.insert((a.table, b.table));
+             Ok(a)
+         })();
+         if let Ok(proof) = &result {
+diff --git a/viking/src/tools/check.rs b/viking/src/tools/check.rs
+index ba7c00c..c50b5b3 100644
+--- a/viking/src/tools/check.rs
++++ b/viking/src/tools/check.rs
+@@ -75,6 +75,9 @@ struct BatchResult {
+     name: String,
+     status: String,
+     reason: String,
++    /// Original data addresses that nothing confirmed or contradicted. They do
++    /// not fail the function, and must be empty before a new one is graded O.
++    unverified_data: Vec<String>,
+ }
+ 
+ impl Args {
+@@ -878,6 +881,7 @@ fn check_batch(
+             name: identity.name.clone(),
+             status: "not-checkable".to_string(),
+             reason: String::new(),
++            unverified_data: Vec::new(),
+         };
+ 
+         let addr = match functions::parse_address(&identity.address) {
+@@ -929,14 +933,16 @@ fn check_batch(
+             }
+         };
+ 
+-        match checker.check(&mut cs, &orig_fn, &decomp_fn) {
+-            Ok(None) => {
++        match checker.check_with_evidence(&mut cs, &orig_fn, &decomp_fn) {
++            Ok((None, unverified)) => {
++                result.unverified_data =
++                    unverified.into_iter().map(ui::format_address).collect();
+                 result.status = "ok".to_string();
+                 if function.status != Status::Matching {
+                     changed_statuses.insert(function.addr, Status::Matching);
+                 }
+             }
+-            Ok(Some(mismatch)) => {
++            Ok((Some(mismatch), _)) => {
+                 result.status = "mismatch".to_string();
+                 result.reason = mismatch.to_string();
+                 if function.status == Status::NotDecompiled {

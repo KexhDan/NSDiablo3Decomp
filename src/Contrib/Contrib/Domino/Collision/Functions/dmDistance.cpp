@@ -60,7 +60,7 @@ void dmGJKProxy::Set(const dmShape * pPrimitive)
         break;
 
     default:
-#line 64 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Functions/dmDistance.cpp"
+#line 64 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Functions/dmDistance.cpp"
         dmAssert(false);
         break;
     }
@@ -807,7 +807,7 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
 
 
         default:
-#line 811 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Functions/dmDistance.cpp"
+#line 811 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Functions/dmDistance.cpp"
             dmAssert(false);
             direction = dmVecSet(0.0f);
             break;

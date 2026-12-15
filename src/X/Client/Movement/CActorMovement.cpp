@@ -2582,7 +2582,7 @@ void CActorMovement::UpdateFacing()
 
             ScopedGlobalDefinitionLockR pdefGlobal;
 
-            static const float IS_MOVING_THRESHOLD = 0.12f;
+            static const float IS_MOVING_THRESHOLD = 0.12000000477f;
             static const float TURN_180_TIME = 0.58f;
             static const float TURN_180_THRESHOLD = Math::DegToAngle(120.0f);
             static const float DELTA_YAW_MIN_LIMIT = Math::DegToAngle(10.0f);
