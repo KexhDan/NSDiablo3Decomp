@@ -228,7 +228,6 @@ static int auxgetinfo (lua_State *L, const char *what, lua_Debug *ar,
   return status;
 }
 
-// NON_MATCHING: the original reloads L for luai_apicheck((void)L) and spills it; this code generator drops the unused load
 LUA_API int lua_getinfo (lua_State *L, const char *what, lua_Debug *ar) {
   int status;
   Closure *f = NULL;

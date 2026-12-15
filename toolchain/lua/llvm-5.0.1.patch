@@ -512,3 +512,36 @@
            AddToWorklist(Value.getNode());
            return SDValue();
          }
+--- a/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
++++ b/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
+@@ -78,6 +78,9 @@
+       "experiment-keep-o0-byte-loads", cl::Hidden, cl::init(false),
+       cl::desc("Do not merge an O0 byte-by-byte load into one wide load"));
+
++  static cl::opt<bool> ExperimentKeepO0UnusedLoads(
++      "experiment-keep-o0-unused-loads", cl::Hidden, cl::init(false),
++      cl::desc("Keep non-volatile loads whose value is unused at O0"));
+   static cl::opt<bool> ExperimentDisableO0IndexedLoads(
+       "experiment-disable-o0-indexed-loads", cl::Hidden, cl::init(false),
+       cl::desc("Disable only O0 indexed-load formation"));
+@@ -11365,7 +11368,8 @@
+   if (!LD->isVolatile()) {
+     if (N->getValueType(1) == MVT::Other) {
+       // Unindexed loads.
+-      if (!N->hasAnyUseOfValue(0)) {
++      if (!N->hasAnyUseOfValue(0) &&
++          !(ExperimentKeepO0UnusedLoads && OptLevel == CodeGenOpt::None)) {
+         // It's not safe to use the two value CombineTo variant here. e.g.
+         // v1, chain2 = load chain1, loc
+         // v2, chain3 = load chain2, loc
+--- a/lib/CodeGen/SelectionDAG/SelectionDAGISel.cpp
++++ b/lib/CodeGen/SelectionDAG/SelectionDAGISel.cpp
+@@ -413,7 +413,7 @@
+           !TargetRegisterInfo::isVirtualRegister(Base.getReg()) ||
+           !TargetRegisterInfo::isVirtualRegister(Val.getReg()) ||
+           !MRI.hasOneDef(Base.getReg()) || !MRI.hasOneUse(Base.getReg()) ||
+-          !MRI.hasOneDef(Val.getReg()))
++          !MRI.hasOneDef(Val.getReg()) || !MRI.hasOneUse(Val.getReg()))
+         continue;
+       MachineInstr *Undef = MRI.getVRegDef(Base.getReg());
+       if (!Undef->isImplicitDef() || Undef->getParent() != &MBB ||

@@ -29,6 +29,11 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(OLDER_LLVM <= set(CONFIG['libtom_flags']))
         self.assertFalse(OLDER_LLVM & set(CONFIG['flags']))
 
+    def test_only_lua_keeps_unused_loads(self):
+        flag = '-experiment-keep-o0-unused-loads=true'
+        self.assertIn(flag, CONFIG['flags'])
+        self.assertNotIn(flag, CONFIG['libtom_flags'])
+
     def test_other_commands_run_unchanged(self):
         command = ['clang', '-c', str(CONTRIB / 'OggVorbis/x.c'), '-o', 'x.o']
         with patch.object(launcher.sys, 'argv', ['compile.py', *command]), \

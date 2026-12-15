@@ -46,7 +46,6 @@ static const luaL_Reg lualibs[] = {
 };
 
 
-// NON_MATCHING: 136 vs 144 bytes; original retains a parameter copy/spill.
 void luaL_openlibs (lua_State *L) {
   const luaL_Reg *lib = lualibs;
   for (; lib->func; lib++) {

@@ -287,7 +287,6 @@ static int luaB_loadfile (lua_State *L) {
   return load_aux(L, luaL_loadfile(L, fname));
 }
 
-// NON_MATCHING: generic_reader: the original reloads the unused `ud` (UNUSED) and spills it; this code generator drops it (same as lstate.c f_luaopen)
 /*
 ** Reader for generic `load' function: `lua_load' uses the
 ** stack for internal stuff, so the reader cannot change the

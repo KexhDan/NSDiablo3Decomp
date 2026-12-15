@@ -91,7 +91,6 @@ static FILE **newfile (lua_State *L) {
   return pf;
 }
 
-// NON_MATCHING: io_pclose: the original reloads L and *p for the `(void)` operands of lua_pclose and spills them; this code generator drops the unused loads
 /*
 ** this function has a separated environment, which defines the
 ** correct __close for 'popen' files
@@ -157,7 +156,6 @@ static int io_open (lua_State *L) {
   return (*pf == NULL) ? pushresult(L, 0, filename) : 1;
 }
 
-// NON_MATCHING: the original reloads filename and mode for the `(void)` operands of lua_popen and spills them; this code generator drops the unused loads
 static int io_popen (lua_State *L) {
   const char *filename = luaL_checkstring(L, 1);
   const char *mode = luaL_optstring(L, 2, "r");
