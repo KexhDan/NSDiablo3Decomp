@@ -7156,17 +7156,17 @@ extern "C" void sub_7100483190(const ActorCommonData & tACD, const PlayerList & 
 {
     for (blz::unordered_map<int32, ActorCommonData::Unk2c0Value>::const_iterator it = tACD.unk_2c0.begin(); it != tACD.unk_2c0.end(); ++it)
     {
+        const int32 nUnlockRank = it->second.unk_0;
+        const GBID gbidAffix = it->first;
+        const BOOL bUnlocked = it->second.unk_4;
         UnlockableRandomAffixMessage tMessage;
         tMessage.unk_08 = ANNFromACD(tACD.id);
-        tMessage.unk_0c = it->first;
-        tMessage.unk_10.unk_00 = it->second.unk_0;
-        tMessage.unk_10.unk_04 = it->second.unk_4;
+        tMessage.unk_10.unk_04 = bUnlocked;
+        tMessage.unk_0c = gbidAffix;
+        tMessage.unk_10.unk_00 = nUnlockRank;
         MessageSendToClient(listDestPlayers, SMSG_UNLOCKABLE_RANDOM_AFFIX, &tMessage, sizeof(tMessage));
     }
 }
-
-
-
 
 void ActorCommonData::SendFriendRecipientInfo(const PlayerList & listDestPlayers)
 {
