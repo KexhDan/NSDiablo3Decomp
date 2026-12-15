@@ -2094,18 +2094,18 @@ int32 ACDInventoryGetMaxStashSlots(ActorCommonData & tACDPlayer)
 void ACDInventoryGetSlotPageSize(const InventorySlotType eSlot, IVector2D & tSize)
 {
 
-
     switch (eSlot)
     {
     case SLOT_PLAYER_SHARED_STASH:
         tSize.Set(7, 10);
         break;
+    case SLOT_PLAYER_LEGENDARY_HEALTHPOTION:
+        tSize.Set(1, 1);
+        break;
     default:
         ACDInventorySlotGetSize(eSlot, tSize);
     }
 }
-
-
 
 void ACDInventorySlotGetSize(const InventorySlotType eSlot, IVector2D & tSize)
 {
