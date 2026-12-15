@@ -119,6 +119,8 @@ def adopt(root, source):
         stage = Path(temp) / 'cache'
         (stage / 'out/bin').mkdir(parents=True)
         shutil.copy2(source / 'out/bin/llc', stage / 'out/bin/llc')
+        if backend.frontend_pin(backend.spec(root)['config']):
+            shutil.copytree(source / 'frontend', stage / 'frontend')
         shutil.copy2(source / 'receipt.json', stage / 'receipt.json')
         backend.validate(root, stage)
         # rename refuses an occupied nonempty cache; no existing evidence replaced.
@@ -126,7 +128,7 @@ def adopt(root, source):
     return destination
 
 
-def prepare_lua(root, archive=None, jobs=2, allow_downloads=False):
+def prepare_lua(root, archive=None, jobs=2, allow_downloads=False, frontend_archive=None):
     """Guard the direct bootstrap entry point as well as callers such as build.py."""
     import resource_admission
     import docker_admission
@@ -137,10 +139,10 @@ def prepare_lua(root, archive=None, jobs=2, allow_downloads=False):
         if archive is not None:
             llvm_archive.verify(Path(archive).absolute(), llvm_archive.select('source'))
         with docker_admission.session('Lua backend preparation'):
-            return _prepare_lua(root, archive, jobs, allow_downloads)
+            return _prepare_lua(root, archive, jobs, allow_downloads, frontend_archive)
 
 
-def _prepare_lua(root, archive, jobs, allow_downloads):
+def _prepare_lua(root, archive, jobs, allow_downloads, frontend_archive=None):
     configuration()
     if archive is not None:
         llvm_archive.verify(Path(archive).absolute(), llvm_archive.select('source'))
@@ -171,6 +173,13 @@ def _prepare_lua(root, archive, jobs, allow_downloads):
         archive = llvm_archive.fetch(entry, root / 'build/downloads', allow_downloads=allow_downloads)
     archive = Path(archive).absolute()
     llvm_archive.verify(archive, entry)
+    pin, mount, option = backend.frontend_pin(backend.spec(root)['config']), [], []
+    if pin:
+        if frontend_archive is None:
+            frontend_archive = llvm_archive.fetch(pin, root / 'build/downloads', allow_downloads=allow_downloads)
+        frontend_archive = llvm_archive.verify(Path(frontend_archive).absolute(), pin)
+        mount = ['-v', f'{frontend_archive}:/frontend.tar.xz:ro']
+        option = ['--frontend-archive', '/frontend.tar.xz']
     destination.parent.mkdir(parents=True, exist_ok=True)
     # Unique staging retains incomplete evidence on failure; bootstrap recipe and
     # its fixed in-container path stay unchanged. Publish only after validation.
@@ -178,9 +187,10 @@ def _prepare_lua(root, archive, jobs, allow_downloads):
     stage = Path(tempfile.mkdtemp(prefix='.prepare-', dir=destination.parent))
     subprocess.run(['docker', 'run', '--rm', '--pull', 'never', '--network', 'none',
                     '-v', f'{root}:/work:ro', '-v', f'{stage}:/work/build/lua-toolchain',
+                    '-e', 'D3_DOCKER_PLATFORM=' + os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64'), *mount,
                     '-v', f'{archive}:/llvm.tar.xz:ro', '-w', '/work', 'd3-lua-build:5.0.1',
                     'python3', '-B', 'toolchain/lua/bootstrap.py', '--archive', '/llvm.tar.xz',
-                    '--jobs', str(jobs)], check=True)
+                    '--jobs', str(jobs), *option], check=True)
     backend.validate(root, stage)
     stage.rename(destination)
     return destination
@@ -195,6 +205,7 @@ def main():
     ap.add_argument('--normal-only', action='store_true')
     ap.add_argument('--lua-cache', type=Path, help='check this exact cache; never fall back')
     ap.add_argument('--archive', type=Path)
+    ap.add_argument('--frontend-archive', type=Path, help='offline LibTom front end archive')
     ap.add_argument('--jobs', type=int, default=2)
     ap.add_argument('--allow-downloads', action='store_true')
     args = ap.parse_args()
@@ -204,7 +215,7 @@ def main():
         if args.adopt_lua:
             print(adopt(ROOT, args.adopt_lua))
         elif args.prepare_lua:
-            print(prepare_lua(ROOT, args.archive, args.jobs, args.allow_downloads))
+            print(prepare_lua(ROOT, args.archive, args.jobs, args.allow_downloads, args.frontend_archive))
         else:
             errors = check(ROOT, not args.normal_only, args.lua_cache)
             for error in errors:

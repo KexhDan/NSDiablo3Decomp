@@ -265,9 +265,23 @@ class LuaExtractionOrderTests(unittest.TestCase):
 
     def test_valid_source_reaches_extraction_only_after_verification(self):
         self.archive.write_bytes(self.payload)
-        with self.assertRaisesRegex(RuntimeError, 'fixture stopped before extraction'):
+        with patch.object(self.lua.provenance, 'frontend_pin', return_value=None), \
+             self.assertRaisesRegex(RuntimeError, 'fixture stopped before extraction'):
             self.lua.main()
         self.tar.assert_called_once_with(self.archive)
+        self.run.assert_not_called()
+
+    def test_missing_or_corrupt_front_end_fails_before_extraction(self):
+        self.archive.write_bytes(self.payload)
+        with patch.object(self.lua.provenance, 'frontend_pin', return_value=dict(self.entry)):
+            with self.assertRaisesRegex(SystemExit, 'frontend-archive is required'):
+                self.lua.main()
+            bad = self.base / 'frontend.tar.xz'
+            bad.write_bytes(b'X' * len(self.payload))
+            with patch.object(sys, 'argv', sys.argv + ['--frontend-archive', str(bad)]), \
+                 self.assertRaisesRegex(RuntimeError, 'mismatch'):
+                self.lua.main()
+        self.tar.assert_not_called()
         self.run.assert_not_called()
 
 

@@ -49,12 +49,17 @@ def main():
     temporary = Path(str(output) + '.tmp')
     frontend = command.copy()
     frontend[output_index] = str(ir)
+    key = keys.pop()
+    if key == 'libtom_flags' and provenance.frontend_pin(config):
+        # LLVM 5.0.1 cannot parse the older debug info, which never reaches the code.
+        frontend = [arg for arg in frontend if arg != '-g']
+        frontend[0] = str(base / 'frontend/bin/clang')
     # Keep dependency generation (-MD/-MF/-MT), includes, defines and debug paths.
     frontend.insert(1, '-emit-llvm')
     frontend.insert(2, '-S')
     section_options = [arg for arg in command if arg in ('-ffunction-sections', '-fno-function-sections')]
     section_flags = ['-function-sections'] if section_options and section_options[-1] == '-ffunction-sections' else []
-    backend = [str(binary)] + config[keys.pop()] + section_flags + ['-filetype=obj', str(ir), '-o', str(temporary)]
+    backend = [str(binary)] + config[key] + section_flags + ['-filetype=obj', str(ir), '-o', str(temporary)]
     try:
         subprocess.run(frontend, check=True)
         subprocess.run(backend, check=True)

@@ -319,3 +319,196 @@
      Imm16 = (Imm >> Shift) & Mask;
      if (Imm16 == (isNeg ? Mask : 0))
        continue; // This 16-bit portion is already set correctly.
+--- a/lib/Target/AArch64/AArch64TargetMachine.cpp
++++ b/lib/Target/AArch64/AArch64TargetMachine.cpp
+@@ -179,6 +179,10 @@
+ }
+
+ // Helper function to build a DataLayout string
++static cl::opt<bool> ExperimentPackedByteAllocas(
++    "aarch64-experiment-packed-byte-allocas", cl::Hidden, cl::init(false),
++    cl::desc("Do not prefer 32-bit alignment for i8 and i16 objects"));
++
+ static std::string computeDataLayout(const Triple &TT,
+                                      const MCTargetOptions &Options,
+                                      bool LittleEndian) {
+@@ -188,6 +192,8 @@
+     return "e-m:o-i64:64-i128:128-n32:64-S128";
+   if (TT.isOSBinFormatCOFF())
+     return "e-m:w-p:64:64-i32:32-i64:64-i128:128-n32:64-S128";
++  if (LittleEndian && ExperimentPackedByteAllocas)
++    return "e-m:e-i64:64-i128:128-n32:64-S128";
+   if (LittleEndian)
+     return "e-m:e-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128";
+   return "E-m:e-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128";
+--- a/lib/Target/AArch64/AArch64ISelLowering.h
++++ b/lib/Target/AArch64/AArch64ISelLowering.h
+@@ -433,8 +433,9 @@
+
+   bool hasAndNotCompare(SDValue) const override {
+     // 'bics'
+-    return true;
++    return hasAndNotCompareEnabled();
+   }
++  static bool hasAndNotCompareEnabled();
+
+   bool hasBitPreservingFPLogic(EVT VT) const override {
+     // FIXME: Is this always true? It should be true for vectors at least.
+--- a/lib/Target/AArch64/AArch64ISelLowering.cpp
++++ b/lib/Target/AArch64/AArch64ISelLowering.cpp
+@@ -93,6 +93,14 @@
+ STATISTIC(NumTailCalls, "Number of tail calls");
+ STATISTIC(NumShiftInserts, "Number of vector shift inserts");
+ STATISTIC(NumOptimizedImms, "Number of times immediates were optimized");
++
++static cl::opt<bool> ExperimentNoAndNotCompare(
++    "aarch64-experiment-no-and-not-compare", cl::Hidden, cl::init(false),
++    cl::desc("Do not turn a masked comparison into bics"));
++
++bool AArch64TargetLowering::hasAndNotCompareEnabled() {
++  return !ExperimentNoAndNotCompare;
++}
+
+ static cl::opt<bool> ExperimentNullFastISel(
+     "aarch64-experiment-null-fast-isel", cl::Hidden,
+--- a/lib/Target/AArch64/AArch64ISelDAGToDAG.cpp
++++ b/lib/Target/AArch64/AArch64ISelDAGToDAG.cpp
+@@ -34,6 +34,11 @@
+ ///
+ namespace {
+
++static cl::opt<bool> ExperimentNoO0WideningConstantMul(
++    "aarch64-experiment-no-o0-widening-constant-mul", cl::Hidden,
++    cl::init(false),
++    cl::desc("Use a 64-bit multiply for a constant factor at O0"));
++
+ static cl::opt<bool> ExperimentSignExtendO0ByteStore(
+     "experiment-sign-extend-o0-byte-store", cl::Hidden, cl::init(false),
+     cl::desc("Prefer a signed single-MOV constant for sole-use O0 byte stores"));
+@@ -2673,6 +2678,30 @@
+   // by requiring a sole-use, non-debug-observed constant and selecting a new
+   // materialization solely for this store. Both representations must have the
+   // same one-MOV instruction cost; this is an O0 tie-breaking policy only.
++  // Keep the product of two sign-extended values separate from its addition.
++  if (ExperimentNoO0WideningConstantMul && OptLevel == CodeGenOpt::None &&
++      Node->getOpcode() == ISD::ADD && Node->getValueType(0) == MVT::i64) {
++    for (unsigned i = 0; i != 2; ++i) {
++      SDValue Mul = Node->getOperand(i), Other = Node->getOperand(1 - i);
++      if (Mul.getOpcode() != ISD::MUL || !Mul.hasOneUse() ||
++          isa<ConstantSDNode>(Other) ||
++          Mul.getOperand(0).getOpcode() != ISD::SIGN_EXTEND)
++        continue;
++      SDValue Ops[] = {Node->getOperand(0), Node->getOperand(1)};
++      CurDAG->SelectNodeTo(Node, AArch64::ADDXrr, MVT::i64, Ops);
++      return;
++    }
++  }
++
++  if (ExperimentNoO0WideningConstantMul && OptLevel == CodeGenOpt::None &&
++      Node->getOpcode() == ISD::MUL && Node->getValueType(0) == MVT::i64 &&
++      isa<ConstantSDNode>(Node->getOperand(1))) {
++    SDValue Ops[] = {Node->getOperand(0), Node->getOperand(1),
++                     CurDAG->getRegister(AArch64::XZR, MVT::i64)};
++    CurDAG->SelectNodeTo(Node, AArch64::MADDXrrr, MVT::i64, Ops);
++    return;
++  }
++
+   if (ExperimentSignExtendO0ByteStore &&
+       (OptLevel == CodeGenOpt::None ||
+        MF->getFunction()->hasFnAttribute(Attribute::OptimizeNone))) {
+--- a/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
++++ b/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
+@@ -58,6 +58,26 @@
+       "experiment-defer-o0-trunc-load-store", cl::Hidden, cl::init(false),
+       cl::desc("Let existing truncate/load narrowing precede O0 store folding"));
+
++  static cl::opt<unsigned> ExperimentDeferO0TruncStoreDepth(
++      "experiment-defer-o0-trunc-store-depth", cl::Hidden, cl::init(0),
++      cl::desc("Also defer through this many constant shifts and masks"));
++
++  static cl::opt<bool> ExperimentKeepO0TruncShl(
++      "experiment-keep-o0-trunc-shl", cl::Hidden, cl::init(false),
++      cl::desc("Do not move a truncate above a constant left shift at O0"));
++
++  static cl::opt<bool> ExperimentKeepO0SelectConstants(
++      "experiment-keep-o0-select-constants", cl::Hidden, cl::init(false),
++      cl::desc("Do not turn an O0 select of constants into arithmetic"));
++
++  static cl::opt<bool> ExperimentSwapO0Reassociation(
++      "experiment-swap-o0-reassociation", cl::Hidden, cl::init(false),
++      cl::desc("Put the inner operand first when reassociating at O0"));
++
++  static cl::opt<bool> ExperimentKeepO0ByteLoads(
++      "experiment-keep-o0-byte-loads", cl::Hidden, cl::init(false),
++      cl::desc("Do not merge an O0 byte-by-byte load into one wide load"));
++
+   static cl::opt<bool> ExperimentDisableO0IndexedLoads(
+       "experiment-disable-o0-indexed-loads", cl::Hidden, cl::init(false),
+       cl::desc("Disable only O0 indexed-load formation"));
+@@ -919,7 +939,13 @@
+       if (N1.hasOneUse()) {
+         // reassoc. (op x, (op y, c1)) -> (op (op x, y), c1) iff x+c1 has one
+         // use
+-        SDValue OpNode = DAG.getNode(Opc, SDLoc(N0), VT, N0, N1.getOperand(0));
++        // Create one node only: a leftover with the operands the other way
++        // round would be reused in its place.
++        bool Swap = ExperimentSwapO0Reassociation &&
++                    OptLevel == CodeGenOpt::None;
++        SDValue OpNode =
++            DAG.getNode(Opc, SDLoc(N0), VT, Swap ? N1.getOperand(0) : N0,
++                        Swap ? N0 : N1.getOperand(0));
+         if (!OpNode.getNode())
+           return SDValue();
+         AddToWorklist(OpNode.getNode());
+@@ -4884,6 +4910,8 @@
+ SDValue DAGCombiner::MatchLoadCombine(SDNode *N) {
+   assert(N->getOpcode() == ISD::OR &&
+          "Can only match load combining against OR nodes");
++  if (ExperimentKeepO0ByteLoads && OptLevel == CodeGenOpt::None)
++    return SDValue();
+
+   // Handles simple types only
+   EVT VT = N->getValueType(0);
+@@ -6058,6 +6086,11 @@
+ }
+
+ SDValue DAGCombiner::foldSelectOfConstants(SDNode *N) {
++  if (ExperimentKeepO0SelectConstants && OptLevel == CodeGenOpt::None &&
++      N->getValueType(0) != MVT::i1 &&
++      !(isNullConstant(N->getOperand(1)) && isOneConstant(N->getOperand(2))))
++    return SDValue();
++
+   SDValue Cond = N->getOperand(0);
+   SDValue N1 = N->getOperand(1);
+   SDValue N2 = N->getOperand(2);
+@@ -8295,7 +8328,8 @@
+   }
+
+   // trunc (shl x, K) -> shl (trunc x), K => K < VT.getScalarSizeInBits()
+-  if (N0.getOpcode() == ISD::SHL && N0.hasOneUse() &&
++  if (!(ExperimentKeepO0TruncShl && OptLevel == CodeGenOpt::None) &&
++      N0.getOpcode() == ISD::SHL && N0.hasOneUse() &&
+       (!LegalOperations || TLI.isOperationLegalOrCustom(ISD::SHL, VT)) &&
+       TLI.isTypeDesirableForOp(ISD::SHL, VT)) {
+     SDValue Amt = N0.getOperand(1);
+@@ -13373,10 +13407,18 @@
+     if (ExperimentDeferO0TruncLoadStore && OptLevel == CodeGenOpt::None &&
+         !LegalTypes && Value.getOpcode() == ISD::TRUNCATE &&
+         Value.getValueType().isScalarInteger()) {
+-      if (LoadSDNode *LD = dyn_cast<LoadSDNode>(Value.getOperand(0))) {
++      SDValue Source = Value.getOperand(0);
++      for (unsigned i = 0; i != ExperimentDeferO0TruncStoreDepth; ++i) {
++        if ((Source.getOpcode() != ISD::SRL &&
++             Source.getOpcode() != ISD::AND) || !Source.hasOneUse() ||
++            !isa<ConstantSDNode>(Source.getOperand(1)))
++          break;
++        Source = Source.getOperand(0);
++      }
++      if (LoadSDNode *LD = dyn_cast<LoadSDNode>(Source)) {
+         if (LD->isUnindexed() && !LD->isVolatile() &&
+             LD->getExtensionType() == ISD::NON_EXTLOAD &&
+-            Value.getOperand(0).hasOneUse()) {
++            Source.hasOneUse()) {
+           AddToWorklist(Value.getNode());
+           return SDValue();
+         }
