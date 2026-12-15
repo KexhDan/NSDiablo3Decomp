@@ -5870,9 +5870,9 @@ Address,File,Compiler
 0x0000007100225310,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
 0x00000071002253a0,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
 0x0000007100225500,,
-0x0000007100225510,,
+0x0000007100225510,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
 0x0000007100225520,,
-0x0000007100225530,,
+0x0000007100225530,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
 0x0000007100225540,X/Client/UserInterface/Console/UIConsoleFriendsList.cpp,7.1.0
 0x00000071002256f0,X/Client/UserInterface/Console/UIConsoleFriendsList.cpp,7.1.0
 0x0000007100225700,X/Client/UserInterface/Console/UIConsoleFriendsList.cpp,7.1.0
@@ -9201,8 +9201,8 @@ Address,File,Compiler
 0x0000007100364560,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
 0x0000007100364570,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
 0x0000007100364580,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
-0x0000007100364590,,
-0x00000071003645a0,,
+0x0000007100364590,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
+0x00000071003645a0,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
 0x00000071003645d0,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
 0x00000071003645e0,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
 0x0000007100364610,X/Client/UserInterface/Console/UIConsoleMainMenu.cpp,7.1.0
@@ -11805,7 +11805,7 @@ Address,File,Compiler
 0x000000710044b010,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
 0x000000710044b0b0,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
 0x000000710044b390,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
-0x000000710044baf0,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
+0x000000710044baf0,,
 0x000000710044bb00,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
 0x000000710044bbc0,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
 0x000000710044be30,Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp,7.1.0
@@ -11852,7 +11852,7 @@ Address,File,Compiler
 0x000000710044e170,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
 0x000000710044e1e0,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
 0x000000710044e2c0,Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp,7.1.0
-0x000000710044e2f0,X/Client/UserInterface/Console/UIConsoleMultiplayerDeathMenu.cpp,7.1.0
+0x000000710044e2f0,,
 0x000000710044e300,Contrib/Contrib/Domino/Collision/dmCollision.cpp,7.1.0
 0x000000710044e480,Contrib/Contrib/Domino/Collision/Shapes/dmMesh.cpp,7.1.0
 0x000000710044e5d0,Contrib/Contrib/Domino/Collision/Shapes/dmHeightField.cpp,7.1.0
