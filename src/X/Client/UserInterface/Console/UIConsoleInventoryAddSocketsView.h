@@ -18,6 +18,7 @@ namespace Console {
 class UIInventoryAddSocketsView : public UIInventory::Console::UIInventoryView {  // size 0x70
 public:
     UIInventoryAddSocketsView(const UIID &);
+    ~UIInventoryAddSocketsView() override;
     void SetAddSocketsItem(const ACDID idAddSocketsItem);
     ACDID GetAddSocketsItem() const { return m_idAddSocketsItem; }  // line 33
     void SetAddSocketsRecipient(const ACDID idAddSocketsRecipient);

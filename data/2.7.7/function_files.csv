@@ -9467,7 +9467,7 @@ Address,File,Compiler
 0x0000007100374380,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374460,,
 0x0000007100374490,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
-0x00000071003744d0,,
+0x00000071003744d0,X/Client/UserInterface/Console/sub_7100374540.cpp,7.1.0
 0x00000071003744f0,,
 0x0000007100374500,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374520,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
@@ -9482,10 +9482,10 @@ Address,File,Compiler
 0x0000007100374990,,
 0x00000071003749d0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374a50,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
-0x0000007100374b40,,
+0x0000007100374b40,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374b70,,
 0x0000007100374ba0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
-0x0000007100374c70,,
+0x0000007100374c70,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374ca0,X/Client/UserInterface/Console/UIShopConsole.cpp,7.1.0
 0x0000007100375120,X/Client/UserInterface/Console/UIShopConsole.cpp,7.1.0
 0x00000071003751b0,X/Client/UserInterface/Console/UIShopConsole.cpp,7.1.0
