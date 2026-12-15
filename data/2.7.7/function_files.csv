@@ -10949,7 +10949,7 @@ Address,File,Compiler
 0x00000071003f4c80,X/Client/UserInterface/Interface/UIShop.cpp,7.1.0
 0x00000071003f4c90,X/Client/UserInterface/Interface/UIShop.cpp,7.1.0
 0x00000071003f4ca0,X/Client/UserInterface/Interface/UISkillsCommon.cpp,7.1.0
-0x00000071003f4dd0,,
+0x00000071003f4dd0,X/Client/UserInterface/Interface/UISkillsCommon.cpp,7.1.0
 0x00000071003f5230,X/Client/UserInterface/Interface/UISkills.cpp,7.1.0
 0x00000071003f52f0,X/Client/UserInterface/Interface/UISkills.cpp,7.1.0
 0x00000071003f5510,X/Client/UserInterface/Interface/UISkills.cpp,7.1.0
