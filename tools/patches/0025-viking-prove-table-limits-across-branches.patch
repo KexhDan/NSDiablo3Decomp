@@ -1,0 +1,177 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index d0d7771..6257124 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -181,6 +181,7 @@ struct Copies {
+     regs: [u32; 31],
+     slots: HashMap<(usize, i64), u32>,
+     extended: HashMap<u32, u32>,
++    fields: HashMap<(u32, u32, u64), u32>,
+     next: u32,
+ }
+ 
+@@ -194,6 +195,7 @@ impl Copies {
+             regs,
+             slots: HashMap::new(),
+             extended: HashMap::new(),
++            fields: HashMap::new(),
+             next: 31,
+         }
+     }
+@@ -261,6 +263,22 @@ impl Copies {
+             self.regs[rd] = self.zero_extended(old[rm]);
+         } else if word & 0xffe0_ffe0 == 0xaa00_03e0 && rm < 31 && rd < 31 {
+             self.regs[rd] = old[rm];
++        } else if let Some((source, shift, mask)) = field(word) {
++            // The same bits of the same low half, however they are extracted.
++            let width = 64 - mask.leading_zeros();
++            if shift + width <= 32 {
++                let low = self.zero_extended(old[source]);
++                self.regs[rd] = if shift == 0 && mask == 0xffff_ffff {
++                    low
++                } else if let Some(&known) = self.fields.get(&(low, shift, mask)) {
++                    known
++                } else {
++                    let value = self.fresh();
++                    self.extended.insert(value, value);
++                    self.fields.insert((low, shift, mask), value);
++                    value
++                };
++            }
+         } else if word & 0x7f00_0000 == 0x7100_0000 || word & 0xff00_0010 == 0x5400_0000 {
+             // SUBS immediate (CMP) and B.cond.
+         } else {
+@@ -501,6 +519,98 @@ fn table_targets(function: &elf::Function, table: u64, count: usize) -> Option<V
+         .collect()
+ }
+ 
++/// Splits AND (immediate) or an unsigned bit-field extract into its source
++/// register and the 64-bit result mask and shift: result = (source >> shift) & mask.
++fn field(word: u32) -> Option<(usize, u32, u64)> {
++    let wide = word >> 31 == 1;
++    let width = if wide { 64 } else { 32 };
++    let n = (word >> 22) & 1;
++    let immr = (word >> 16) & 63;
++    let imms = (word >> 10) & 63;
++    let rn = ((word >> 5) & 31) as usize;
++    if rn == 31 || word & 31 == 31 || !wide && n == 1 {
++        return None;
++    }
++    if word & 0x7f80_0000 == 0x1200_0000 {
++        // Only a mask of one unrotated run of low bits, with no repetition.
++        if immr != 0 || n != wide as u32 || !wide && imms >= 32 || imms + 1 >= width {
++            return None;
++        }
++        return Some((rn, 0, (1u64 << (imms + 1)) - 1));
++    }
++    if word & 0x7f80_0000 == 0x5300_0000 {
++        if n != wide as u32 || imms < immr || imms >= width {
++            return None;
++        }
++        let bits = imms - immr + 1;
++        if bits >= 64 {
++            return None;
++        }
++        return Some((rn, immr, (1u64 << bits) - 1));
++    }
++    None
++}
++
++/// Forward must-analysis of the registers whose high half is zero, over the
++/// whole direct CFG. Paths are treated as in `global_entry`.
++fn global_zeroed(
++    code: &[u32],
++    nodes: &[FlowNode],
++    incoming: &[Vec<usize>],
++    at: usize,
++    optimistic: bool,
++) -> u32 {
++    let count = nodes.len();
++    let mut reached = vec![false; count];
++    let mut work = if count == 0 { vec![] } else { vec![0] };
++    while let Some(n) = work.pop() {
++        if !reached[n] {
++            reached[n] = true;
++            work.extend(nodes[n].successors.iter().copied().filter(|&t| t < count));
++        }
++    }
++    if at >= count || !reached[at] {
++        return 0;
++    }
++    // Start from "all zero" and only ever remove registers.
++    let all = (1u32 << 31) - 1;
++    let mut output = vec![all; count];
++    let entry = |n: usize, output: &[u32]| -> u32 {
++        let mut set = if n == 0 { 0 } else { all };
++        for &p in &incoming[n] {
++            if reached[p] {
++                set &= output[p];
++            } else if !optimistic {
++                return 0;
++            }
++        }
++        set
++    };
++    let mut queue: std::collections::VecDeque<usize> = (0..count).filter(|&n| reached[n]).collect();
++    while let Some(n) = queue.pop_front() {
++        let before = entry(n, &output);
++        let mut set = before;
++        for &reg in nodes[n].killed.iter().filter(|&&reg| reg < 31) {
++            set &= !(1 << reg);
++            if nodes[n].zeroed.contains(&reg) {
++                set |= 1 << reg;
++            }
++        }
++        let word = code[n];
++        let (rd, rm) = (word & 31, (word >> 16) & 31);
++        let copied = word & 0xffe0_ffe0 == 0xaa00_03e0 && rm < 31 && before >> rm & 1 == 1;
++        if rd < 31 && (copied || field(word).map_or(false, |f| f.2 >> 32 == 0)) {
++            set |= 1 << rd;
++        }
++        if set != output[n] {
++            // The transfer is monotone, so each node changes at most 31 times.
++            output[n] &= set;
++            queue.extend(nodes[n].successors.iter().copied().filter(|&t| t < count));
++        }
++    }
++    entry(at, &output)
++}
++
+ fn same(a: Value, b: Value) -> bool {
+     match (a, b) {
+         (Value::Page(x), Value::Page(y)) | (Value::Address(x), Value::Address(y)) => x == y,
+@@ -707,19 +817,25 @@ fn prove(
+         if (start..branch).any(|at| nodes[at].successors != [at + 1]) {
+             return None;
+         }
+-        let mut begin = cmp_at;
+-        for _ in 0..128 {
+-            if begin == 0
+-                || incoming[begin] != [begin - 1]
+-                || nodes[begin - 1].successors != [begin]
+-            {
+-                break;
++        // The only way to the compare, as far back as there is just one. The
++        // branches passed on the way change no register.
++        let mut path = vec![cmp_at];
++        while path.len() <= 256 {
++            let at = path[path.len() - 1];
++            match incoming[at][..] {
++                [before] if at != 0 && !path.contains(&before) => path.push(before),
++                _ => break,
+             }
+-            begin -= 1;
+         }
++        path.reverse();
+         let mut values = [Value::Unknown; 31];
+         let mut copies = Copies::new();
+-        for at in begin..cmp_at {
++        let zeroed = global_zeroed(code, nodes, incoming, path[0], optimistic);
++        for reg in (0..31).filter(|reg| zeroed >> reg & 1 == 1) {
++            values[reg] = Value::Zero32;
++            copies.extended.insert(reg as u32, reg as u32);
++        }
++        for &at in &path[..path.len() - 1] {
+             copies.step(code[at], &nodes[at]);
+             step(
+                 &mut values,

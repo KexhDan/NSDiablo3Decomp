@@ -205,6 +205,55 @@ class SwitchTests(unittest.TestCase):
                     original_code=scheduled(0x1000, 0x3100, words),
                     rebuilt_code=scheduled(0x2000, 0x4200, words))['status'], expected)
 
+    def check_layouts(self, layout, targets, cases):
+        for name, changes, expected in cases:
+            def code(at, table):
+                words = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF)] + layout(at)
+                for position, word in changes.items():
+                    words[position] = word
+                return words
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=targets, rebuilt_targets=targets,
+                    original_code=code(0x1000, 0x3100), rebuilt_code=code(0x2000, 0x4200))['status'], expected)
+
+    def test_index_extracted_again_after_the_guard(self):
+        # +8: and w11,w0,#7; cmp w11,#1; b.hi +48; nop; and x9,x0,#7; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x1200080B, 0x7100057F, 0x54000108, common.NOP, 0x92400809,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (40, 44), (
+                ('same bits', {}, 'ok'),
+                ('same bits by UBFX', {2: 0x53010C0B, 6: 0xD3410C09}, 'ok'),
+                ('low half of the compared register', {2: common.NOP, 3: 0x7100041F, 6: 0x92407C09}, 'ok'),
+                ('wider mask', {6: 0x92400C09}, 'mismatch'),
+                ('narrower compared mask', {2: 0x1200040B}, 'mismatch'),
+                ('other bits', {6: 0xD3410C09}, 'mismatch'),
+                ('rotated mask', {6: 0x927F0809}, 'mismatch'),
+                ('mask reaching the high half', {2: common.NOP, 3: 0x7100041F, 6: 0x92408009}, 'mismatch'),
+                ('another source', {6: 0x92400829}, 'mismatch'),
+                ('source replaced in between', {5: 0x2A0103E0}, 'mismatch')))
+
+    def test_high_half_cleared_on_every_path(self):
+        # +8: cbz w1,+20; mov w9,w0; b +24; ldr w9,[x2]; cmp w9,#1; b.hi +52; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x34000061, 0x2A0003E9, common.branch(at + 16, at + 24, False), 0xB9400049, 0x7100053F, 0x540000C8,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (44, 48), (
+                ('both clear it', {}, 'ok'),
+                ('a full register on the first', {3: 0xAA0003E9}, 'mismatch'),
+                ('a 64-bit load on the second', {5: 0xF9400049}, 'mismatch'),
+                ('a signed load on the second', {5: 0xB9800049}, 'mismatch'),
+                ('nothing written on the second', {5: common.NOP}, 'mismatch')))
+
+    def test_index_copy_made_before_another_branch(self):
+        # +8: mov w9,w0; cbnz x1,+44; cmp w0,#1; b.hi +44; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x2A0003E9, 0xB5000101, 0x7100041F, 0x540000C8,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (36, 40), (
+                ('copy of the compared register', {}, 'ok'),
+                ('copy of another register', {2: 0x2A0303E9}, 'mismatch'),
+                ('full copy', {2: 0xAA0003E9}, 'mismatch'),
+                ('another way to the compare', {11: 0x17FFFFF9}, 'mismatch')))
+
     def test_rotated_loop_with_a_guard_at_each_entrance(self):
         def rotated(at, table, changes):
             code = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
