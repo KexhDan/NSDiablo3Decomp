@@ -1,0 +1,263 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index 585bd05..125ac0f 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -35,6 +35,24 @@ struct KnownDataSymbolMap {
+     undefined: FxHashMap<u64, String>,
+ }
+ 
++/// Resolve the `name@file` rows of data_symbols.csv: file-local data whose
++/// name several translation units define.
++pub fn add_qualified_data_names<'a>(
++    symtab: &mut elf::SymbolTableByName<'a>,
++    decomp_elf: &elf::OwnedElf,
++    version: Option<&str>,
++) -> Result<()> {
++    let mut reader = csv::ReaderBuilder::new()
++        .has_headers(true)
++        .quoting(false)
++        .from_path(get_data_symbol_csv_path(version)?)?;
++    let names = reader
++        .records()
++        .map(|record| Ok(record?.get(1).unwrap_or_default().to_string()))
++        .collect::<Result<Vec<_>>>()?;
++    elf::add_qualified_names(symtab, decomp_elf, version, names, goblin::elf::sym::STT_OBJECT)
++}
++
+ impl KnownDataSymbolMap {
+     fn new() -> Self {
+         Default::default()
+@@ -237,6 +255,8 @@ pub struct FunctionChecker<'a, 'functions, 'orig_elf, 'decomp_elf> {
+     decomp_image: Image<'decomp_elf>,
+     /// Addresses of every definition of a data name that several files define.
+     repeated_data: HashMap<&'decomp_elf str, Vec<u64>>,
++    /// Original and rebuilt address of symbols the linker defines in our build.
++    linker_defined: Vec<(u64, u64)>,
+     /// Known data by rebuilt address: (rebuilt start, size, original start).
+     rebuilt_data: Vec<(u64, u64, u64)>,
+     /// Rebuilt addresses of every function whose original address is named.
+@@ -560,6 +580,12 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+ 
+         let decomp_plt_section = elf::find_section(decomp_elf, ".plt").ok();
+         let repeated_data = repeated_data_names(decomp_elf)?;
++        let mut linker_defined = Vec::new();
++        for (&original, name) in &known_data_symbols.undefined {
++            if let Some(rebuilt) = elf::linker_defined_address(decomp_elf, name)? {
++                linker_defined.push((original, rebuilt));
++            }
++        }
+         let mut listed: HashMap<&str, usize> = HashMap::new();
+         for symbol in &known_data_symbols.symbols {
+             *listed.entry(symbol.name.as_str()).or_default() += 1;
+@@ -590,6 +616,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+             orig_image: Image::new(orig_elf),
+             decomp_image: Image::new(decomp_elf),
+             repeated_data,
++            linker_defined,
+             rebuilt_data,
+             rebuilt_functions: functions.iter()
+                 .filter(|function| !function.name.is_empty())
+@@ -1052,6 +1079,12 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+         let wrong = |reason| {
+             Some(MismatchCause::DataContents { original: orig_addr, rebuilt: decomp_addr, reason })
+         };
++        if self.linker_defined.contains(&(orig_addr, decomp_addr)) {
++            return None;
++        }
++        if self.linker_defined.iter().any(|&(a, b)| a == orig_addr || b == decomp_addr) {
++            return wrong("only one of them is a symbol the linker defines");
++        }
+         if self.orig_image.is_code(orig_addr) {
+             return self.check_function_address(state, orig_addr, decomp_addr);
+         }
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+index 20829da..afd079d 100644
+--- a/viking/src/data_references.rs
++++ b/viking/src/data_references.rs
+@@ -137,6 +137,36 @@ impl<'e> Image<'e> {
+         };
+         in_string_pool(bytes, at)
+     }
++
++    /// Whether these bytes appear exactly once in the read-only data, so that
++    /// no other address could be meant.
++    fn appears_once(&self, wanted: &[u8]) -> bool {
++        let read_only =
++            self.sections.iter().filter(|s| !s.writable && !s.executable && !s.zero_filled);
++        let mut found = 0;
++        for section in read_only {
++            let size = section.range.end - section.range.start;
++            let Ok(bytes) = elf::get_elf_bytes(self.elf, section.range.start, size) else {
++                return false;
++            };
++            found += count_up_to_two(bytes, wanted);
++        }
++        found == 1
++    }
++}
++
++fn count_up_to_two(bytes: &[u8], wanted: &[u8]) -> usize {
++    bytes.windows(wanted.len()).filter(|window| *window == wanted).take(2).count()
++}
++
++/// An unnamed constant of unknown size is still identified when the bytes at
++/// both addresses are equal and appear nowhere else in either image.
++fn same_unique_contents(original: &Image, at1: u64, rebuilt: &Image, at2: u64) -> bool {
++    const LENGTH: u64 = 16;
++    matches!(same_contents(original, at1, rebuilt, at2, LENGTH), Evidence::Proven)
++        && original.bytes(at1, LENGTH).map_or(false, |bytes| {
++            original.appears_once(&bytes) && rebuilt.appears_once(&bytes)
++        })
+ }
+ 
+ /// Compare initial contents. Pointers must sit at the same places; what they
+@@ -216,7 +246,8 @@ pub(super) fn compare(
+             }
+             match same_contents(original, at1, rebuilt, at2, 1) {
+                 Evidence::Proven
+-                    if original.is_empty_literal(at1) && rebuilt.is_empty_literal(at2) =>
++                    if original.is_empty_literal(at1) && rebuilt.is_empty_literal(at2)
++                        || same_unique_contents(original, at1, rebuilt, at2) =>
+                 {
+                     Evidence::Proven
+                 }
+@@ -238,7 +269,16 @@ pub(super) fn memory_width(word: u32) -> u64 {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{in_string_pool, is_text, memory_width};
++    use super::{count_up_to_two, in_string_pool, is_text, memory_width};
++
++    #[test]
++    fn counts_overlapping_and_unaligned_contents() {
++        assert_eq!(count_up_to_two(b"abcabd", b"abc"), 1);
++        assert_eq!(count_up_to_two(b"abcab", b"ab"), 2);
++        assert_eq!(count_up_to_two(b"\0\0\0\0", b"\0\0"), 2);
++        assert_eq!(count_up_to_two(b"abc", b"abd"), 0);
++        assert_eq!(count_up_to_two(b"a", b"ab"), 0);
++    }
+ 
+     #[test]
+     fn reads_access_widths() {
+diff --git a/viking/src/elf.rs b/viking/src/elf.rs
+index cd0075b..db98006 100644
+--- a/viking/src/elf.rs
++++ b/viking/src/elf.rs
+@@ -187,7 +187,7 @@ pub fn is_undefined_sym(sym: &Sym) -> bool {
+ 
+ pub fn find_function_symbol_by_name(elf: &OwnedElf, name: &str) -> Result<Sym> {
+     let mut symbols = make_symbol_map_by_name(elf)?;
+-    add_qualified_names(&mut symbols, elf, None, [name])?;
++    add_qualified_names(&mut symbols, elf, None, [name], sym::STT_FUNC)?;
+     symbols.get(name).copied()
+         .filter(|s| s.st_type() == sym::STT_FUNC)
+         .with_context(|| format!("unknown or ambiguous function: {name}"))
+@@ -333,7 +333,24 @@ pub fn resolve_qualified_in_map<'m>(
+     }
+ }
+ 
+-/// Give every `name@file` functions.csv name its own entry in `symtab`,
++/// The address of a symbol the linker itself defines, such as `__dso_handle`.
++/// These have no type, so the symbol map leaves them out.
++pub fn linker_defined_address(elf: &OwnedElf, name: &str) -> Result<Option<u64>> {
++    let strtab = SymbolStringTable::from_elf(elf)?;
++    let mut found = elf.syms.iter().filter(|symbol| {
++        symbol.st_type() == sym::STT_NOTYPE
++            && symbol.st_shndx != section_header::SHN_UNDEF as usize
++            && symbol.st_size == 0
++            && strtab.get_string(symbol.st_name) == name
++    });
++    Ok(match (found.next(), found.next()) {
++        (Some(symbol), None) => Some(symbol.st_value),
++        _ => None,
++    })
++}
++
++/// Give every `name@file` name of functions.csv (`kind` STT_FUNC) or
++/// data_symbols.csv (STT_OBJECT) its own entry in `symtab`,
+ /// resolved through the link map. A name the map cannot pin is skipped --
+ /// an undecompiled row is allowed to be unresolvable -- and an ambiguous
+ /// one is reported on stderr. Without a map file nothing is added; a
+@@ -343,6 +360,7 @@ pub fn add_qualified_names<'a, I, S>(
+     elf: &OwnedElf,
+     version: Option<&str>,
+     names: I,
++    kind: u8,
+ ) -> Result<()>
+ where
+     I: IntoIterator<Item = S>,
+@@ -361,7 +379,7 @@ where
+         Ok(t) => t,
+         Err(_) => {
+             eprintln!(
+-                "note: {} name@file function(s) but no link map at {}; relink to check them",
++                "note: {} name@file symbol(s) but no link map at {}; relink to check them",
+                 qualified.len(),
+                 path.display()
+             );
+@@ -369,7 +387,7 @@ where
+         }
+     };
+     if let Err(error) = verify_link_map_provenance(elf, &path, text.as_bytes()) {
+-        eprintln!("warning: qualified function identity unavailable: {error:#}");
++        eprintln!("warning: qualified symbol identity unavailable: {error:#}");
+         return Ok(());
+     }
+     let map = parse_link_map(&text)?;
+@@ -391,7 +409,7 @@ where
+             }
+         };
+         let mut candidates: Vec<_> = elf.syms.iter().filter(|symbol| {
+-            symbol.st_type() == sym::STT_FUNC
++            symbol.st_type() == kind
+                 && symbol.st_shndx != section_header::SHN_UNDEF as usize
+                 && symbol.st_value == hit.addr
+                 && symbol.st_size == hit.size
+@@ -403,7 +421,7 @@ where
+             let key: &'static str = Box::leak(name.into_boxed_str());
+             symtab.insert(key, candidates[0]);
+         } else {
+-            eprintln!("warning: {name}: map/ELF function identity mismatch or conflicting aliases at {:#x}", hit.addr);
++            eprintln!("warning: {name}: map/ELF identity mismatch or conflicting aliases at {:#x}", hit.addr);
+         }
+     }
+     Ok(())
+diff --git a/viking/src/tools/check.rs b/viking/src/tools/check.rs
+index c50b5b3..97e51ff 100644
+--- a/viking/src/tools/check.rs
++++ b/viking/src/tools/check.rs
+@@ -128,8 +128,11 @@ fn main() -> Result<()> {
+         &decomp_elf,
+         version,
+         functions.iter().map(|f| f.name.as_str()),
++        goblin::elf::sym::STT_FUNC,
+     )
+     .context("failed to resolve name@file functions")?;
++    viking::checks::add_qualified_data_names(&mut decomp_symtab, &decomp_elf, version)
++        .context("failed to resolve name@file data")?;
+     let plt_functions = plt_functions
+         .unwrap()
+         .context("failed to load plt functions")?;
+@@ -736,7 +739,9 @@ fn rediff_function_after_differ(
+     // Also reload the symbol table from the new ELF.
+     let mut decomp_symtab = elf::make_symbol_map_by_name(&decomp_elf)?;
+     elf::add_qualified_names(&mut decomp_symtab, &decomp_elf, version,
+-        functions.iter().map(|function| function.name.as_str()))?;
++        functions.iter().map(|function| function.name.as_str()),
++        goblin::elf::sym::STT_FUNC)?;
++    viking::checks::add_qualified_data_names(&mut decomp_symtab, &decomp_elf, version)?;
+     let decomp_glob_data_table = elf::build_glob_data_table(&decomp_elf)?;
+ 
+     // And grab the possibly updated function code.
+diff --git a/viking/src/tools/decompme.rs b/viking/src/tools/decompme.rs
+index e5b1b86..d430637 100644
+--- a/viking/src/tools/decompme.rs
++++ b/viking/src/tools/decompme.rs
+@@ -471,6 +471,7 @@ fn main() -> Result<()> {
+         &decomp_elf,
+         version,
+         functions.iter().map(|f| f.name.as_str()),
++        goblin::elf::sym::STT_FUNC,
+     )?;
+ 
+     let filtered_functions = functions::filter_candidates_by_symtab(&functions, &decomp_symtab);
