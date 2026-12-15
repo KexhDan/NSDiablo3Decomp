@@ -43,6 +43,14 @@ struct Unk23e590
 {
     UIID unk_00, unk_08, unk_10;
 };
+using AltarLineMap = blz::unordered_map<uint64, Unk23e590>;
+using AltarLineTable = blz::chained_hash_table<blz::unordered_map_traits<uint64, Unk23e590>,
+    blz::hash<uint64>, blz::equal_to<uint64>, blz::allocator<blz::pair<const uint64, Unk23e590>>>;
+
+// Preserve the out-of-line insertion helper used by the altar line cache.
+template __attribute__((noinline)) blz::pair<AltarLineTable::iterator, bool>
+AltarLineTable::_insert_raw(const AltarLineTable::key_type&, AltarLineTable::node_type*);
+
 // Never used, but the initializer at 0x710023f260 constructs it. The types are a guess.
 static blz::unordered_map<uint64, UIID> unk_71017ff470;
 static blz::unordered_map<uint64, Unk23e590> unk_71017ff490;
