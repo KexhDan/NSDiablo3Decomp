@@ -5221,8 +5221,8 @@ Address,File,Compiler
 0x00000071001f1330,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1420,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1560,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
-0x00000071001f1600,,
-0x00000071001f1720,,
+0x00000071001f1600,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
+0x00000071001f1720,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1800,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1920,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
 0x00000071001f1930,X/Client/UserInterface/Console/UIConsoleInventoryFilters.cpp,7.1.0
