@@ -15,6 +15,11 @@
 ComplexTypeDescriptor * ComplexTypeDescriptor::pRegistrationHead;  // DWARF: defined in this CU (0x19640e8, .bss); definition line not recorded
 int32 XTypeDescriptor::s_nIgnoringFieldCount;
 int32 XTypeDescriptor::s_nServerOnlyFieldCount;
+// The 2.7.7 descriptor virtuals call GetField out of line, unlike the
+// direct array walk in ScanForSubfields below.
+#if defined(MATCHING_HACK_NX_CLANG)
+__attribute__((noinline))
+#endif
 const TypeDescriptorField & XTypeDescriptor::GetField(int32 nIndex) const
 {
     return arFields[nIndex];
@@ -78,7 +83,7 @@ void ComplexTypeDescriptor::ScanForSubfields(
     int32 nFieldIndex = 0;
     while (true)
     {
-        const TypeDescriptorField & fieldChild = GetField(nFieldIndex++);
+        const TypeDescriptorField & fieldChild = arFields[nFieldIndex++];
         if (fieldChild.IsNull())
         {
             break;
