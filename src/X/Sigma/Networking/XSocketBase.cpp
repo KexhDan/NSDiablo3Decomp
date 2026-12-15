@@ -399,24 +399,23 @@ XSocketBase::Result XSocketBase::SendTo(
 		reinterpret_cast<const sockaddr *>(&tPeerAddress),
 		sizeof(sockaddr));
 
-
+	Result result;
 	if (sendResult != -1)
 	{
 		uBytesSent = sendResult;
-		return RESULT_SUCCESS;
+		result = RESULT_SUCCESS;
 	}
-
-
-	uBytesSent = 0;
-
-	int32 nReturnVal = WSAGetLastError();
-	if (nReturnVal == WSAEWOULDBLOCK)
+	else
 	{
-		return RESULT_WOULDBLOCK;
+		uBytesSent = 0;
+		result = RESULT_FAILURE;
+		if (WSAGetLastError() == WSAEWOULDBLOCK)
+		{
+			result = RESULT_WOULDBLOCK;
+		}
 	}
 
-	return RESULT_FAILURE;
-
+	return result;
 }
 
 
