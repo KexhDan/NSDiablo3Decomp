@@ -718,7 +718,7 @@ static void sDisplayHirelingMural(
         break;
     }
 
-    UI_GetWindowFromID(UIWND_HIRE_BACKGROUND).SetTextureFrame(sLabel);
+    UI_GetWindowFromID(UIDLG_HIRELING_PAGE).SetTextureFrame(sLabel);
 }
 
 

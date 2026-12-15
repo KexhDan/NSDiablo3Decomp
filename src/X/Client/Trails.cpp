@@ -1222,7 +1222,7 @@ static void sTrailDrawCross(
     uv1.y = 1.0f;
 
     BOOL fEdgeAlpha = tTrail.fEdgeAlpha;
-    Vector3D wvLastPerpendicular(cgwvNull);
+    Vector3D wvLastPerpendicular(cgwvZAxis);
 
     for (int32 i = 0; i < tTrail.nCurvePoints; ++i)
     {
