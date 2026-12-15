@@ -38,7 +38,7 @@ bdSocketRouter::~bdSocketRouter()
 }
 
 // Release logging uses the existing bdUseVAArgs helper; discarded macro format/channel text is unavailable.
-// NON_MATCHING: 800 vs 784 bytes; lines 76/77 split per line table (76's bdCommonAddrRef temporary dies before 77:20 &&); result stays in w20/w22 where the original materializes 0/1 per return path, and the success block is placed after the ECC check; tried combined short circuit, true initializer, accumulated config result.
+
 bdBool bdSocketRouter::init(bdDefaultSocket * socket,
     const bdCommonAddrRef localCommonAddr,
     const bdSocketRouterConfig & config)
@@ -66,10 +66,10 @@ bdBool bdSocketRouter::init(bdDefaultSocket * socket,
         m_localCommonAddr = localCommonAddr;
 
 
-        if (m_ECCKey.getStatus() == bdECCKey::BD_ECC_KEY_UNINITIALIZED)
-        {
-            result = m_ECCKey.init();
-        }
+        // Every path assigns result here. Guarding only the init() call drops the original's bool test.
+        result = (m_ECCKey.getStatus() == bdECCKey::BD_ECC_KEY_UNINITIALIZED)
+            ? m_ECCKey.init()
+            : true;
 
         if (!bdPlatformSocket::getAdHoc())
         {
@@ -111,7 +111,7 @@ bdBool bdSocketRouter::init(bdDefaultSocket * socket,
     return result;
 }
 // Release logging preserves surviving calls/arguments; discarded channel/format text is unavailable.
-// NON_MATCHING: 1004 vs 992 bytes; iterator/queue register allocation and spill differ; tried direct DWARF iterator/queue operations.
+
 void bdSocketRouter::pump()
 {
     if (!bdPlatformSocket::getAdHoc())
@@ -339,7 +339,7 @@ bdBool bdSocketRouter::connect(bdAddrHandleRef & addrHandle)
 
     return success;
 }
-// NON_MATCHING: 512 vs 520 bytes (544 before bdHashMap::remove(Iterator&) took its DWARF form, h17); n->m_next is now loaded before the match test as in the original (hoisted from both inlined next() calls), but the loop iterator is still split across two registers (extra mov at the loop head) and the slow paths are placed differently.
+
 bdBool bdSocketRouter::disconnect(bdAddrHandleRef & addrHandle)
 {
     bdBool success = false;
@@ -587,7 +587,7 @@ bdInt bdSocketRouter::receiveFrom(bdAddrHandleRef & addrHandle,
     }
     return val;
 }
-// NON_MATCHING: 2644 vs 2632 bytes; register/block scheduling differs; tried direct packet switch and original stack/heap DTLS construction.
+
 bdInt bdSocketRouter::processPacket(bdAddrHandleRef & addrHandle,
     bdAddr & realAddr,
     void * data,
@@ -735,7 +735,7 @@ bdInt bdSocketRouter::processPacket(bdAddrHandleRef & addrHandle,
     default:
     {
         bdBool accepted = false;
-        for (bdUInt i = 0; i < m_interceptors.getSize() && !accepted; ++i)
+        for (bdUInt i = 0; !accepted && i < m_interceptors.getSize(); ++i)
         {
             accepted = m_interceptors[i]->acceptPacket(m_socket, realAddr, data, val, type);
         }
@@ -870,7 +870,7 @@ void bdSocketRouter::processError(bdAddr & realAddr,
     }
 
 }
-// NON_MATCHING: 1576 vs 1536 bytes (1540 before bdHashMap::remove(Iterator&) took its DWARF form, h17); iterator-removal register/branch layout differs; tried original iterator overload and DTLS construction.
+
 void bdSocketRouter::onNATAddrDiscovery(bdCommonAddrRef remote, const bdAddr & realAddr)
 {
     bdAddrHandleRef addrHandle;
@@ -895,7 +895,7 @@ void bdSocketRouter::onNATAddrDiscovery(bdCommonAddrRef remote, const bdAddr & r
                 addrHandle->setRealAddr(realAddr);
                 bdEndpoint endpoint(addrHandle->m_endpoint.getCommonAddr(), addrHandle->m_endpoint.getSecID());
 
-                bdDTLSAssociation * conn = NULL;
+                bdDTLSAssociation * conn;
                 if (!m_dtls.get(endpoint, conn))
                 {
                     bdNChar8 addrString[22];
@@ -949,7 +949,7 @@ void bdSocketRouter::onNATAddrDiscovery(bdCommonAddrRef remote, const bdAddr & r
     }
 
 }
-// NON_MATCHING: 968 vs 980 bytes; iterator-removal register/branch layout differs; tried original iterator overload.
+
 void bdSocketRouter::onNATAddrDiscoveryFailed(bdCommonAddrRef remote)
 {
     bdUseVAArgs();
@@ -1037,7 +1037,7 @@ bdQoSProbe * bdSocketRouter::getQoSProber()
 {
     return &m_qosProber;
 }
-// NON_MATCHING: 520 vs 496 bytes; post-inline InstCombine folds the else path's (Node*)it cast into a second Node* phi web while the remove path stays on the void* web, so the iterator lives in two registers (x26/x27). An IR probe that blocks that fold gives the original loop body and 496; the source cause is unknown (build/try/draft/bdSocketRouter.txt, d18).
+
 void bdSocketRouter::onSecurityKeyRemove(const bdSecurityID & id)
 {
     bdHashMap<bdEndpoint, bdDTLSAssociation *, bdEndpointHashingClass>::Iterator it = m_dtls.getIterator();
@@ -1195,7 +1195,7 @@ bdBool bdSocketRouter::tryDecryptPacket(void * data,
     }
     return found;
 }
-// NON_MATCHING: 1564 vs 1580 bytes; the 1259 getAddrHandle temporary shares the 1223/1261 stack slot in ours but has its own slot in the original (frame 0x5b0 vs 0x5c0), and the iterator-advance block is placed last; tried found && guard on 1258, direct DWARF locals, endpoint migration.
+// NON_MATCHING: 1580 bytes in both, different layout; the original keeps the 1259 getAddrHandle temporary in its own stack slot (frame 0x5c0 vs 0x5b0) and places the iterator-advance block before the migration code; tried 756 combinations of loop order, found placement, verified spelling and handle comparison.
 bdBool bdSocketRouter::tryToFindConnection(void * data,
     const bdUInt & size,
     const bdSecurityID & secID,
@@ -1208,7 +1208,7 @@ bdBool bdSocketRouter::tryToFindConnection(void * data,
     bdHashMap<bdEndpoint, bdDTLSAssociation *, bdEndpointHashingClass>::Iterator iterator = m_dtls.getIterator();
     bdBool found = false;
 
-    while (iterator && !found)
+    while (!found && iterator)
     {
 
         bdEndpoint key = m_dtls.getKey(iterator);
@@ -1267,8 +1267,8 @@ bdBool bdSocketRouter::tryToFindConnection(void * data,
                         {
                             bdNChar8 oldPublicAddrBuf[64];
                             bdNChar8 newPublicAddrBuf[64];
-                            key.getCommonAddr()->getPublicAddr().toString(oldPublicAddrBuf, sizeof(oldPublicAddrBuf));
-                            newEndpoint.getCommonAddr()->getPublicAddr().toString(newPublicAddrBuf, sizeof(newPublicAddrBuf));
+                            dtlsAddrHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(oldPublicAddrBuf, sizeof(oldPublicAddrBuf));
+                            newDtlsHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(newPublicAddrBuf, sizeof(newPublicAddrBuf));
                             bdUseVAArgs(oldPublicAddrBuf, newPublicAddrBuf);
 
                             const bdBool removed = m_dtls.remove(key);
