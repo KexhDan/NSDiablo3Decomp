@@ -3436,8 +3436,41 @@ struct TargetedUseDescriptor {
     blz::string confirmation;
     blz::string error;
     UIFilterType filter;
+
+    ~TargetedUseDescriptor() { delete view; }
 };
 static_assert(sizeof(TargetedUseDescriptor) == 0x98, "TargetedUseDescriptor");
+
+// The native descriptors and their reference-count blocks are separate allocations.
+class TargetedUseDescriptorOwner : public blz::_shared_ptr_manager {
+    TargetedUseDescriptor * descriptor;
+
+public:
+    explicit TargetedUseDescriptorOwner(TargetedUseDescriptor * value) : descriptor(value) {}
+
+    ~TargetedUseDescriptorOwner() override;
+    void * get_deleter() override;
+    void destroy_managed() override;
+    void destroy_this() override;
+};
+static_assert(sizeof(TargetedUseDescriptorOwner) == 0x18, "TargetedUseDescriptorOwner");
+
+TargetedUseDescriptorOwner::~TargetedUseDescriptorOwner() = default;
+
+void * TargetedUseDescriptorOwner::get_deleter()
+{
+    return nullptr;
+}
+
+void TargetedUseDescriptorOwner::destroy_managed()
+{
+    delete descriptor;
+}
+
+void TargetedUseDescriptorOwner::destroy_this()
+{
+    delete this;
+}
 
 class TargetedUseManager {
     blz::vector<blz::shared_ptr<TargetedUseDescriptor> > views;
