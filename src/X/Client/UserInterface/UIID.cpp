@@ -49,22 +49,18 @@ uint64 sUIAppendHashIDName(uint64 dwHash, LPCSTR pszName) {
     Blizzard::String::Copy(szLoweredName, pszName, sizeof(szLoweredName));
     Blizzard::String::ToLower(szLoweredName);
 
-    LPCSTR pszParentName = NULL;
     if (dwHash == GetUIIDNone().nIDHash)
-        pszParentName = "None";
+        dwHash = UIHashIDName("None");
     else if (dwHash == cgUIIDRoot.nIDHash)
-        pszParentName = "Root";
+        dwHash = UIHashIDName("Root");
     else if (dwHash == cgUIIDNormalLayer.nIDHash)
-        pszParentName = "Root.NormalLayer";
+        dwHash = UIHashIDName("Root.NormalLayer");
     else if (dwHash == cgUIIDWindowLayer.nIDHash)
-        pszParentName = "Root.WindowLayer";
+        dwHash = UIHashIDName("Root.WindowLayer");
     else if (dwHash == cgUIIDTopLayer.nIDHash)
-        pszParentName = "Root.TopLayer";
+        dwHash = UIHashIDName("Root.TopLayer");
     else if (dwHash == cgUIIDMainScreen.nIDHash)
-        pszParentName = "Main-Screen";
-    if (pszParentName)
-        dwHash = UIHashIDName(pszParentName);
-
+        dwHash = UIHashIDName("Main-Screen");
     return Blizzard::Util::Hash64More(szLoweredName, (uint)strlen(szLoweredName), dwHash);
 }
 
