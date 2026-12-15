@@ -5,6 +5,7 @@
 // created per game (sgptInventoryGlobals); the free functions below forward UI input to it.
 
 #include "UIInventoryConsole.h"
+#include "../../../../Contrib/Contrib/blz/include/blz/mem_shared_ptr.h"
 
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
 #include "../../Console/ControllerUtils.h"
@@ -239,8 +240,18 @@ public:
     UIInventory::Console::UIInventoryDetailsView tBagDetailsView;  // 0xf60
     UIInventory::Console::UIInventorySocketView tSocketView;  // 0xfd8
     UIInventory::Console::UIInventoryDyeView tDyeView;  // 0x1068
-    UIInventory::Console::UIInventoryAddSocketsView tAddSocketsView;  // 0xfb0 in 2.6.2. 2.7.7 has a 0x28-byte object at 0x10d8 instead
-    // (constructor sub_71003739a0; it reaches the add-sockets view through the pointer at its +0x18).
+    // 2.7.7: sub_71003739a0 populates a list of targeted-use views and
+    // uses the active view at +0x18. Only the existing add-sockets
+    // flow is implemented here; the other two variants remain unknown.
+    struct TargetedViews {
+        blz::vector<blz::shared_ptr<UIInventoryAddSocketsView> > views;
+        blz::shared_ptr<UIInventoryAddSocketsView> active;
+
+        explicit TargetedViews(const UIID & id) : active(blz::make_shared<UIInventoryAddSocketsView>(id))
+        {
+            views.push_back(active);
+        }
+    } tTargetedViews;  // 0x10d8
     UIInventory::Console::UIInventoryCategoryView tCategoriesView;  // 0x1100
     UIInventory::Console::UIInventoryCategorySummaryView tCategorySummaryView;  // 0x1198
     UIInventory::Console::UIPortraitFrameSummaryView tPortraitFrameSummaryView;  // 0x1200
@@ -303,15 +314,16 @@ protected:
         BROWSE_ITEMS_STATE = 3,
         BROWSE_ITEMS_TO_SOCKET_STATE = 4,
         BROWSE_ITEMS_TO_DYE_STATE = 5,
-        BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE = 6,
-        BROWSE_COSMETICS_STATE = 7,
-        BROWSE_PORTRAIT_FRAMES_STATE = 8,
-        BROWSE_CRAFTING_MATS_STATE = 9,
-        BUSY_SOCKETING_STATE = 10,
-        FINISHED_SOCKETING_STATE = 11,
-        READY_TO_SOCKET_AGAIN_STATE = 12,
-        BUSY_DYEING_STATE = 13,
-        FINISHED_DYEING_STATE = 14,
+        BROWSE_COSMETICS_STATE = 6,
+        BROWSE_PORTRAIT_FRAMES_STATE = 7,
+        BROWSE_CRAFTING_MATS_STATE = 8,
+        BUSY_SOCKETING_STATE = 9,
+        FINISHED_SOCKETING_STATE = 10,
+        READY_TO_SOCKET_AGAIN_STATE = 11,
+        BUSY_DYEING_STATE = 12,
+        FINISHED_DYEING_STATE = 13,
+        // Targeted item use follows dyeing in the 2.7.7 state order.
+        BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE = 14,
         BUSY_ADDING_SOCKETS_STATE = 15,
         FINISHED_ADDING_SOCKETS_STATE = 16,
     };
@@ -353,9 +365,7 @@ private:
     void EquipPotion();
     void UnMarkEquippedItemAsNew(const UIFilterType eFilterType);
 };
-// 2.7.7 size is 0x13a8. One part is still the 2.6.2 layout: tAddSocketsView is 0x70 where
-// 2.7.7 has the 0x28-byte object above.
-static_assert(sizeof(PlayerInventoryScreen) == 0x13a8 + (0x70 - 0x28), "PlayerInventoryScreen");
+static_assert(sizeof(PlayerInventoryScreen) == 0x13a8, "PlayerInventoryScreen");
 
 BOOL bExitViaTrade;
 static BOOL sbTabNavigationEnabled;
@@ -872,6 +882,8 @@ void PlayerInventoryScreen::UpdateDyeingActions(::Console::ControllerActionManag
 
 void PlayerInventoryScreen::UpdateAddSocketsActions(::Console::ControllerActionManager & tActionManager)
 {
+    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
+    (void)tAddSocketsView;  // Used by the targeted-use label in desktop builds.
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
@@ -1512,8 +1524,8 @@ BOOL PlayerInventoryScreen::ShouldShowAddSocketsUI()
 void PlayerInventoryScreen::SetAddSocketsItemToUse(const ACDID idAddSocketsItem)
 {
     m_eInventoryState = BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE;
-    tAddSocketsView.SetAddSocketsItem(idAddSocketsItem);
-    tAddSocketsView.SetAddSocketsRecipient(ACDID_INVALID);
+    tTargetedViews.active->SetAddSocketsItem(idAddSocketsItem);
+    tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
     tItemsProvider.SetFilter(FILTER_CAN_ADD_SOCKETS_WEAPONS);
     tItemsProvider.SetItemOptions((1 << InventoryItems::INCLUDE_EQUIPPED_ITEMS) | (1 << InventoryItems::EXCLUDE_UNIDENTIFIED_ITEMS));
     tItemsProvider.Refresh();
@@ -1534,20 +1546,20 @@ void PlayerInventoryScreen::BackUpAddSocketsFlow()
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
-        tAddSocketsView.SetAddSocketsItem(ACDID_INVALID);
-        tAddSocketsView.SetAddSocketsRecipient(ACDID_INVALID);
+        tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
+        tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
         CloseCategory();
         break;
     case BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE:
     case FINISHED_ADDING_SOCKETS_STATE:
         SetBrowsingMode(BROWSE_LIST);
         m_eInventoryState = BROWSE_ITEMS_STATE;
-        tAddSocketsView.Reset();
-        tAddSocketsView.SelectItem(ACDID_INVALID);
+        tTargetedViews.active->Reset();
+        tTargetedViews.active->SelectItem(ACDID_INVALID);
         if (m_eInventoryState == FINISHED_ADDING_SOCKETS_STATE)
         {
-            tAddSocketsView.SetAddSocketsItem(ACDID_INVALID);
-            tAddSocketsView.SetAddSocketsRecipient(ACDID_INVALID);
+            tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
+            tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
         }
         tItemsProvider.SetFilter(FILTER_MISCELLANEOUS_ITEMS);
         tItemsProvider.SetItemOptions(0);
@@ -1567,8 +1579,8 @@ void PlayerInventoryScreen::BackUpAddSocketsFlow()
 void PlayerInventoryScreen::CancelAddSockets()
 {
     m_eInventoryState = BROWSE_ITEMS_STATE;
-    tAddSocketsView.SetAddSocketsItem(ACDID_INVALID);
-    tAddSocketsView.SelectItem(ACDID_INVALID);
+    tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
+    tTargetedViews.active->SelectItem(ACDID_INVALID);
     tItemsProvider.SetItemOptions(0);
     tItemsProvider.Refresh();
     SetFocusedView(GetPrimaryView());
@@ -1578,6 +1590,7 @@ void PlayerInventoryScreen::CancelAddSockets()
 
 void PlayerInventoryScreen::AddSocketsToItem()
 {
+    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
     Player * ptPlayer = GetPlayer();
     if (ptPlayer == NULL)
         return;
@@ -1750,7 +1763,6 @@ void OpenForController(int32 nControllerOpening)
     sgptInventoryGlobals->UIInventoryScreen::OpenForController(nControllerOpening);
 }
 
-// NON_MATCHING: the trade and altar flags use the reconstructed screen layout.
 void OpenTradeSelectForController(int32 nControllerOpening)
 {
     bExitViaTrade = FALSE;
@@ -1766,7 +1778,6 @@ void OpenTradeSelectForController(int32 nControllerOpening)
 // Probably: UIInventory::Console::Open<2.7.7 mode>ForController, the open callback of screen set 32
 // (ConsoleScreenManager.cpp): same shape as OpenTradeSelectForController, but sets unk_1390 and the
 // new 2.7.7 provider mode 8 (no enumerator yet) and leaves bExitViaTrade alone.
-// NON_MATCHING: PlayerInventoryScreen fields 0x1388/0x1390 land at 0x13d0/0x13d8 in our layout (same 0x48 gap as OpenForController)
 extern "C" void sub_7100370440(int32 nControllerOpening)
 {
     PlayerInventoryScreen * ptScreen = sgptInventoryGlobals;
@@ -2307,6 +2318,7 @@ extern "C" void sub_710036e080()
 void PlayerInventoryScreen::OnButton1(
     int32 nControllerIndex)
 {
+    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
 
 
 
@@ -2424,7 +2436,6 @@ BOOL PlayerInventoryScreen::CanToggleStatRangeDisplay()
     return tDetailsView.IsActive() || tEquippedView.IsActive();
 }
 #line 1304 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
-// NON_MATCHING: both sacrifice-mode loads use the reconstructed PlayerInventoryScreen field offset.
 void PlayerInventoryScreen::UpdateNormalItemActions(
     ::Console::ControllerActionManager & tActionManager)
 {
@@ -2704,7 +2715,7 @@ PlayerInventoryScreen::PlayerInventoryScreen()
     , tBagDetailsView(tSyncedDetailsProvider, UIDLG_INVENTORY_CONSOLE_EQUIPPED, 0)
     , tSocketView(UIDLG_INVENTORY_CONSOLE_SOCKETING)
     , tDyeView(UIDLG_INVENTORY_CONSOLE_DYEING)
-    , tAddSocketsView(UIDLG_INVENTORY_CONSOLE_ADD_SOCKETS)
+    , tTargetedViews(UIDLG_INVENTORY_CONSOLE_ADD_SOCKETS)
     , tCategoriesView(UIDLG_INVENTORY_CONSOLE_LIST, OnUpdateCategoryUI)
     , tCategorySummaryView(UIDLG_INVENTORY_CONSOLE_EQUIPPED)
     , tPortraitFrameSummaryView(UIDLG_INVENTORY_CONSOLE_EQUIPPED)
@@ -2742,7 +2753,7 @@ namespace Console {
 // X/Client/UserInterface/Console/UIConsoleInventory.cpp
 void ShowFilterName(const UIID & idText, const UIFilterType eFilter, const BOOL bHighlight);
 #line 884 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
-// NON_MATCHING: the altar-mode tab and socket guards are restored. The inventory views still use the reconstructed layout.
+// NON_MATCHING: the altar-mode tab and socket guards are restored.
 void PlayerInventoryScreen::OnUpdate()
 
 {
@@ -2947,7 +2958,7 @@ void PlayerInventoryScreen::UpdateDyeingUI()
 void PlayerInventoryScreen::UpdateAddSocketsState()
 {
 
-    if (m_eInventoryState == BUSY_ADDING_SOCKETS_STATE && tAddSocketsView.IsFinishedAddingSockets())
+    if (m_eInventoryState == BUSY_ADDING_SOCKETS_STATE && tTargetedViews.active->IsFinishedAddingSockets())
     {
         tItemsProvider.Refresh();
         GetPrimaryView()->RequestUpdate(RESET_SELECTION);
@@ -2971,12 +2982,12 @@ void PlayerInventoryScreen::UpdateAddSocketsUI()
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
-        tAddSocketsView.SetAddSocketsItem(idSelectedItem);
+        tTargetedViews.active->SetAddSocketsItem(idSelectedItem);
         break;
 
     case BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE:
-        tAddSocketsView.SelectItem(idSelectedItem);
-        tAddSocketsView.SetAddSocketsRecipient(idSelectedItem);
+        tTargetedViews.active->SelectItem(idSelectedItem);
+        tTargetedViews.active->SetAddSocketsRecipient(idSelectedItem);
         break;
     }
 }
@@ -3130,7 +3141,7 @@ UIInventoryView * PlayerInventoryScreen::GetSecondaryViewForMode(
     }
     else if (ShouldShowAddSocketsUI())
     {
-        return &tAddSocketsView;
+        return tTargetedViews.active.get();
     }
     else if (GetFilter() == FILTER_BAG)
     {
@@ -3189,7 +3200,6 @@ void PlayerInventoryScreen::UpdateCategoryUI(
     UpdateCommonCategoryUI(idItemUI, eCategory, bIsEnabled, bIsNew, bIsNewElite);
 }
 #line 1042 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
-// NON_MATCHING: the inventory-mode and state fields follow the unresolved PlayerInventoryScreen layout.
 void PlayerInventoryScreen::UpdateControllerActions(
     ::Console::ControllerActionManager & tActionManager)
 {
@@ -3277,7 +3287,7 @@ void PlayerInventoryScreen::UpdateControllerActions(
     }
 }
 #line 1739 "D:/BuildServer/2/work/code/branches/2_6_2/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
-// NON_MATCHING: the altar back paths use the reconstructed screen offset and share a different return block.
+// NON_MATCHING: the altar back paths share a different return block.
 void PlayerInventoryScreen::OnButton2(
     int32 nControllerIndex)
 {
