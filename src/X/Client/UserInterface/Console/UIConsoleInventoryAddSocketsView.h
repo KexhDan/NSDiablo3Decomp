@@ -49,6 +49,14 @@ private:
 };
 static_assert(sizeof(UIInventoryAddSocketsView) == 0x70, "UIInventoryAddSocketsView");
 
+// Reconstructed name for the native view that plays the socket storyboard.
+// The current screen continues to use its existing picker.
+class UISocketAddingView : public UIInventoryAddSocketsView {
+public:
+    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
+    ~UISocketAddingView() override;
+};
+
 // Reconstructed 2.7.7 view names. Neither seasonal operation plays the
 // socket storyboard. The screen chooses the view before setting a recipient.
 class UISoulShardRankView : public UIInventoryAddSocketsView {
