@@ -327,7 +327,7 @@ dm_vec4 sSolveGyroscopic(dm_vec4Arg q1, const dmMtx & I, dm_vec4Arg omega, dm_ve
     return dmRotate(q2, w);
 }
 
-// NON_MATCHING: 3028/3028 bytes, 18/757 insns differ: loop IVs x25/x26 swapped (0x20 vs 0x40 strides) and one v21/v22 swap inside inlined dmMulVQ; tried else-if chain vs continue.
+
 void dmIsland::Solve()
 {
 
@@ -367,7 +367,7 @@ void dmIsland::Solve()
         {
             m_aVelocities[i].v = dmVecSet(0.0f);
             m_aVelocities[i].w = dmVecSet(0.0f);
-            m_aInvIs[i] = dmMtx();
+            m_aInvIs[(dm_uint32)i] = dmMtx();
             continue;
         }
 
@@ -375,7 +375,7 @@ void dmIsland::Solve()
         {
             m_aVelocities[i].v = b->m_linearVelocity;
             m_aVelocities[i].w = b->m_angularVelocity;
-            m_aInvIs[i] = dmMtx();
+            m_aInvIs[(dm_uint32)i] = dmMtx();
 
             // Inference: line 381 stp stores both m_center0 and m_quaternion0.
             b->m_sweep.m_center0 = x;
@@ -385,7 +385,7 @@ void dmIsland::Solve()
 
 
         dmMtx R = dmMtxFromQuat(q);
-        m_aInvIs[i] = dmMulRART(R, b->m_invI);
+        m_aInvIs[(dm_uint32)i] = dmMulRART(R, b->m_invI);
 
         dm_vec4 v = b->m_linearVelocity;
         dm_vec4 w = b->m_angularVelocity;
@@ -394,7 +394,7 @@ void dmIsland::Solve()
         v += dt * dmVecSet(b->m_invMass) * (dmVecSet(b->m_gravityScale * b->m_mass) * gravity + b->m_force);
 
 
-        w += dt * dmMul33(m_aInvIs[i], b->m_torque);
+        w += dt * dmMul33(m_aInvIs[(dm_uint32)i], b->m_torque);
         w = sSolveGyroscopic(q, b->m_I, w, dt);
 
 
@@ -674,7 +674,7 @@ void dmIsland::SolveTOIFcn(void * pParam) {
     pThis->SolveTOI();
 }
 
-// NON_MATCHING: 1964/1964 bytes, 9/491 insns differ: first-loop IVs x8/x9 swapped (0x20 vs 0x40 strides), same pattern as Solve.
+
 void dmIsland::SolveTOI()
 {
     for (dm_int32 i = 0; i < m_bodyCount; ++i)
