@@ -153,7 +153,7 @@ void UIInventoryAddSocketsView::OnUpdate()
 }
 
 
-void UIInventoryAddSocketsView::OnSelectedItemChanged()
+void UIInventoryAddSocketsView::RefreshItemDetails()
 {
     UpdateUI();
 }

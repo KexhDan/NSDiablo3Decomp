@@ -246,7 +246,14 @@ public:
         blz::vector<blz::shared_ptr<UIInventoryAddSocketsView> > views;
         blz::shared_ptr<UIInventoryAddSocketsView> active;
 
-        explicit TargetedViews(const UIID & id) : active(blz::make_shared<UIInventoryAddSocketsView>(id))
+        // Keep the current single-view picker refreshing immediately on
+        // selection. The native views have a separate refresh slot.
+        struct SocketPickerView : UIInventoryAddSocketsView {
+            using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
+            void OnSelectedItemChanged() override { RefreshItemDetails(); }
+        };
+
+        explicit TargetedViews(const UIID & id) : active(blz::make_shared<SocketPickerView>(id))
         {
             views.push_back(active);
         }
