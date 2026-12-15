@@ -445,8 +445,8 @@ BOOL ItemShouldBeVisible(
     case OPTION_NECRO_UPSELL:
         return eMenuLevel == MenuLevel::MAIN && !sbHaveNecroLicense;
 
-
-
+    case OPTION_UNK_11:  // 2.7.7 never shows this entry.
+        return FALSE;
 
     case OPTION_CREDITS_2017:
     case OPTION_CREDITS_ROS:
