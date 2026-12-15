@@ -36,6 +36,11 @@ enum DeviceState {
 enum ModelType {
     ModelType_Amiibo = 0,
 };
+enum MountTarget {
+    MountTarget_Rom = 1,
+    MountTarget_Ram = 2,
+    MountTarget_All = 3,
+};
 struct DeviceHandle {  // size 0x8
     nn::Bit32 _id;  // 0x00
     char _reserved[4];  // 0x04
@@ -131,7 +136,7 @@ nn::Result AttachActivateEvent(nn::os::SystemEventType *, const DeviceHandle &);
 nn::Result AttachDeactivateEvent(nn::os::SystemEventType *, const DeviceHandle &);
 nn::Result StartDetection(const DeviceHandle &);
 nn::Result StopDetection(const DeviceHandle &);
-nn::Result Mount(const DeviceHandle &, ModelType);
+nn::Result Mount(const DeviceHandle &, ModelType, MountTarget);
 nn::Result Unmount(const DeviceHandle &);
 nn::Result CreateApplicationArea(const DeviceHandle &, const ApplicationAreaCreateInfo &);
 nn::Result OpenApplicationArea(const DeviceHandle &, nn::Bit32);
@@ -237,8 +242,9 @@ struct ApplicationData {  // size 0x800
     ACDID idACDScanResultPlayer;  // 0x7f4
     ACDNetworkName annScanningPortal;  // 0x7f8
     BOOL bAnyPlayerHasNFP;  // 0x7fc
+    BOOL bRecheckDeviceState;  // 0x800: updates were held back, so the device state is read again
 };
-static_assert(sizeof(ApplicationData) == 0x800, "ApplicationData");
+static_assert(sizeof(ApplicationData) == 0x804, "ApplicationData");
 
 class TagAccessorBase {  // size 0x650
     TagAccessorBase(const TagAccessorBase &);

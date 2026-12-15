@@ -513,7 +513,7 @@ void SItemCrafting_TryTransmog(ACDID idACDItem, GBID gbidTransmog, Player & tPla
     }
 }
 BOOL ItemCrafting_TransmuteEvaluate(const TransmuteInventory & tInventory, const TransmuteRecipeIngredient *const arIngredients, const int32 nIngredientsCount, TransmuteInventory & tTransmuteInventoryFinal, const int32 nIngredientToEvaluate);  // X/Common/Crafting/ItemCrafting.cpp:957
-ACDID ACDFindBySNOName(const SNOName & tSNOName);  // X/Common/ActorCommonData.cpp:7398
+ACDID ACDFindBySNOName(const SNOName & tSNOName); extern "C" { ACDID sub_7100887500(ActorCommonData & tACDItem, Player & tPlayer, BOOL bUnk3, BOOL bForcePrimal); BOOL sub_71004f88d0(const ActorCommonData * ptACDItem); int32 sub_71006a5a50(int32 nJewelRank); }  // X/Common/ActorCommonData.cpp:7398
 static void sNotifyDyeResults(const Player & tPlayer, ACDID idACDItem, DyeType eDyeType)
 {
     DyeItemMessage tMessage;
@@ -887,8 +887,8 @@ static BOOL sTransmuteExecuteAction(
         }
 
 
-        ConsoleScopedOverrideRNG overrideRNG(ptACDLegendaryItem->AttributesGetInt(ATTRIBUTE_SEED), 666, RNGOutOfScopeCallback());
-        ACDID idACDNewItem = SItemReforge(*ptACDLegendaryItem, tPlayer, FALSE, FALSE);
+
+        ACDID idACDNewItem = sub_7100887500(*ptACDLegendaryItem, tPlayer, FALSE, FALSE);
 
         tResultsMessage.annItem = ANNFromACD(idACDNewItem);
 
@@ -1638,7 +1638,7 @@ static BOOL sTransmuteExecuteAction(
         ptACDAncient->AttributesSetInt(ATTRIBUTE_CUBE_ENCHANTED_GEM_TYPE, eGemType);
 
 
-        int32 nJewelRank = ptACDLegendaryGem->AttributesGetInt(ATTRIBUTE_JEWEL_RANK);
+        int32 nJewelRank = ptACDLegendaryGem->AttributesGetInt(ATTRIBUTE_JEWEL_RANK); if (sub_71004f88d0(ptACDLegendaryGem)) nJewelRank = sub_71006a5a50(nJewelRank);  // soul shards count by shard rank
 
 
         int32 nRequiredRank = ItemGetRequiredAugmentJewelRankByGBID(ptACDAncient->hGB.gbid);

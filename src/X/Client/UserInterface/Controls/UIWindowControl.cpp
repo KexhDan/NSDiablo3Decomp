@@ -230,6 +230,18 @@ static TrackPieces scgtPiecesItemTooltipBody_PrimalAncient = {
     { "UI:Tooltip_Frame_Tile_Top_Primal", "UI:Tooltip_Frame_Tile_Bottom_Primal", "UI:Tooltip_Frame_Tile_Middle_Primal" },
 };
 
+static TrackPieces scgtPiecesItemTooltipBody_SeasonOnly = {
+    { "UI:Tooltip_Frame_Tile_Top_SeasonOnly", "UI:Tooltip_Frame_Tile_Bottom_SeasonOnly", "UI:Tooltip_Frame_Tile_Middle_SeasonOnly" },
+};
+
+static TrackPieces scgtPiecesItemTooltipBody_Sanctified = {
+    { "UI:Tooltip_Frame_Tile_Top_Sanctified", "UI:Tooltip_Frame_Tile_Bottom_Sanctified", "UI:Tooltip_Frame_Tile_Middle_Sanctified" },
+};
+
+static TrackPieces scgtPiecesItemTooltipBody_Primalized = {
+    { "UI:Tooltip_Frame_Tile_Top_Primalized", "UI:Tooltip_Frame_Tile_Bottom_Primalized", "UI:Tooltip_Frame_Tile_Middle_Primalized" },
+};
+
 static TrackPieces scgtPiecesItemTooltipCost = {
     { "", "", "UI:Tooltip_Frame_Cost" },
 };
@@ -242,6 +254,18 @@ static TrackPieces scgtPiecesItemTooltipCost_PrimalAncient = {
     { "", "", "UI:Tooltip_Frame_Cost_Primal" },
 };
 
+static TrackPieces scgtPiecesItemTooltipCost_SeasonOnly = {
+    { "", "", "UI:Tooltip_Frame_Cost_SeasonOnly" },
+};
+
+static TrackPieces scgtPiecesItemTooltipCost_Sanctified = {
+    { "", "", "UI:Tooltip_Frame_Cost_Sanctified" },
+};
+
+static TrackPieces scgtPiecesItemTooltipCost_Primalized = {
+    { "", "", "UI:Tooltip_Frame_Cost_Primalized" },
+};
+
 static TrackPieces scgtPiecesItemTooltipInstruction = {
     { "", "UI:Tooltip_Frame_Instruction_Bottom", "UI:Tooltip_Frame_Instruction_Tile" },
 };
@@ -252,6 +276,18 @@ static TrackPieces scgtPiecesItemTooltipInstruction_Ancient = {
 
 static TrackPieces scgtPiecesItemTooltipInstruction_PrimalAncient = {
     { "", "UI:Tooltip_Frame_Instruction_Bottom_Primal", "UI:Tooltip_Frame_Instruction_Tile_Primal" },
+};
+
+static TrackPieces scgtPiecesItemTooltipInstruction_SeasonOnly = {
+    { "", "UI:Tooltip_Frame_Instruction_Bottom_SeasonOnly", "UI:Tooltip_Frame_Instruction_Tile_SeasonOnly" },
+};
+
+static TrackPieces scgtPiecesItemTooltipInstruction_Sanctified = {
+    { "", "UI:Tooltip_Frame_Instruction_Bottom_Sanctified", "UI:Tooltip_Frame_Instruction_Tile_Sanctified" },
+};
+
+static TrackPieces scgtPiecesItemTooltipInstruction_Primalized = {
+    { "", "UI:Tooltip_Frame_Instruction_Bottom_Primalized", "UI:Tooltip_Frame_Instruction_Tile_Primalized" },
 };
 
 static TrackPieces scgtPiecesTraitTooltip = {
@@ -328,6 +364,24 @@ static VertTiledWindowPieces scgtPiecesTooltipTitle_PrimalAncient = {
     "UI:Tooltip_Frame_Title_Top_Primal",
     "UI:Tooltip_Frame_Title_Bottom_Primal",
     GLOBALSNO_TEXTURE_TOOLTIP_TITLE_MIDDLE_ANCIENT_PRIMAL,
+};
+
+static VertTiledWindowPieces scgtPiecesTooltipTitle_SeasonOnly = {
+    "UI:Tooltip_Frame_Title_Top_SeasonOnly",
+    "UI:Tooltip_Frame_Title_Bottom_SeasonOnly",
+    GLOBALSNO_UNK_1342,
+};
+
+static VertTiledWindowPieces scgtPiecesTooltipTitle_Sanctified = {
+    "UI:Tooltip_Frame_Title_Top_Sanctified",
+    "UI:Tooltip_Frame_Title_Bottom_Sanctified",
+    GLOBALSNO_UNK_1343,
+};
+
+static VertTiledWindowPieces scgtPiecesTooltipTitle_Primalized = {
+    "UI:Tooltip_Frame_Title_Top_Primalized",
+    "UI:Tooltip_Frame_Title_Bottom_Primalized",
+    GLOBALSNO_UNK_1344,
 };
 
 static const WindowPieces scgtWindowPieces[TILEDSTYLE_COUNT] = {
@@ -1722,6 +1776,18 @@ void UIWindow::sDrawSelf(const uint8 bAlphaCascaded, float & flZSlice)
         sDrawTrack(scgtPiecesItemTooltipBody_PrimalAncient, rectWindowUIC, flZ, bAlphaCascaded);
         break;
 
+    case TILEDSTYLE_ITEM_TOOLTIP_BODY_SEASON_ONLY:
+        sDrawTrack(scgtPiecesItemTooltipBody_SeasonOnly, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_BODY_SANCTIFIED:
+        sDrawTrack(scgtPiecesItemTooltipBody_Sanctified, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_BODY_PRIMALIZED:
+        sDrawTrack(scgtPiecesItemTooltipBody_Primalized, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
     case TILEDSTYLE_ITEM_TOOLTIP_COST:
         sDrawTrack(scgtPiecesItemTooltipCost, rectWindowUIC, flZ, bAlphaCascaded);
         break;
@@ -1734,6 +1800,18 @@ void UIWindow::sDrawSelf(const uint8 bAlphaCascaded, float & flZSlice)
         sDrawTrack(scgtPiecesItemTooltipCost_PrimalAncient, rectWindowUIC, flZ, bAlphaCascaded);
         break;
 
+    case TILEDSTYLE_ITEM_TOOLTIP_COST_SEASON_ONLY:
+        sDrawTrack(scgtPiecesItemTooltipCost_SeasonOnly, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_COST_SANCTIFIED:
+        sDrawTrack(scgtPiecesItemTooltipCost_Sanctified, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_COST_PRIMALIZED:
+        sDrawTrack(scgtPiecesItemTooltipCost_Primalized, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
     case TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION:
         sDrawTrack(scgtPiecesItemTooltipInstruction, rectWindowUIC, flZ, bAlphaCascaded);
         break;
@@ -1744,6 +1822,18 @@ void UIWindow::sDrawSelf(const uint8 bAlphaCascaded, float & flZSlice)
 
     case TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_PRIMAL_ANCIENT:
         sDrawTrack(scgtPiecesItemTooltipInstruction_PrimalAncient, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_SEASON_ONLY:
+        sDrawTrack(scgtPiecesItemTooltipInstruction_SeasonOnly, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_SANCTIFIED:
+        sDrawTrack(scgtPiecesItemTooltipInstruction_Sanctified, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_PRIMALIZED:
+        sDrawTrack(scgtPiecesItemTooltipInstruction_Primalized, rectWindowUIC, flZ, bAlphaCascaded);
         break;
 
     case TILEDSTYLE_TRAIT_TOOLTIP:
@@ -1796,6 +1886,18 @@ void UIWindow::sDrawSelf(const uint8 bAlphaCascaded, float & flZSlice)
 
     case TILEDSTYLE_TOOLTIP_TITLE_PRIMAL_ANCIENT:
         sDrawVertTiledWindow(scgtPiecesTooltipTitle_PrimalAncient, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_TOOLTIP_TITLE_SEASON_ONLY:
+        sDrawVertTiledWindow(scgtPiecesTooltipTitle_SeasonOnly, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_TOOLTIP_TITLE_SANCTIFIED:
+        sDrawVertTiledWindow(scgtPiecesTooltipTitle_Sanctified, rectWindowUIC, flZ, bAlphaCascaded);
+        break;
+
+    case TILEDSTYLE_TOOLTIP_TITLE_PRIMALIZED:
+        sDrawVertTiledWindow(scgtPiecesTooltipTitle_Primalized, rectWindowUIC, flZ, bAlphaCascaded);
         break;
 
     default:

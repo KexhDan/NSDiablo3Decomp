@@ -4771,12 +4771,12 @@ void PartySwitchOnlineState(PartyOnlineState eState)
 
 
 
-void PartySwitchPreferredOnlineState(PartyOnlineState eState)
+void PartySwitchPreferredOnlineState(PartyOnlineState eState, BOOL bForce)
 {
     ScopedNetworkThreadLock tLock;
     if (sptParty)
     {
-        sptParty->SetPreferredOnlineState(eState);
+        sptParty->SetPreferredOnlineState(eState, bForce);
     }
 }
 

@@ -2544,9 +2544,9 @@ namespace Console {
 // UIConsoleHeroSelect.cpp: ScreenActions from DWARF.
 enum ScreenActions {
     ACTION_SELECT = 0, ACTION_CONFIRM = 1, ACTION_ARCHIVE = 2,
-    ACTION_BACK = 3, ACTION_NEW_HERO = 4, ACTION_DELETE_HERO = 5, ACTION_REBIRTH = 6
+    ACTION_BACK = 3, ACTION_NEW_HERO = 4, ACTION_DELETE_HERO = 5, ACTION_REBIRTH = 6,
+    ACTION_REBIRTH_SOLO = 7
 };
-// NON_MATCHING: 4040 vs4056 bytes; adopted SwitchUniqueID inline comparisons and original lambda ordinal unresolved.
 #line 1128 "X/Client/UserInterface/Console/UIConsoleHeroSelect.cpp"
 void Update(const UIID & id)
 {
@@ -2611,6 +2611,7 @@ void Update(const UIID & id)
             const ::Console::GamerProfile::HeroInfo & tHeroInfo = sgtHeroSelectionGlobals.tHeroListDataSource.tHeroInfoList[nSelectedIndex];
             BOOL bDeceased = (tHeroInfo.uPlayerFlags >> PLAYERFLAG_DECEASED) & 1;
             BOOL bValidForSeason = tHeroInfo.uSeasonCreated == 0 || (::Console::Online::IsSeasonsInitialized() && OnlineService::GetSeasonState() == OnlineService::SEASON_STATE_ACTIVE && OnlineService::GetSeasonNum() == tHeroInfo.uSeasonCreated) || OnlineService::GetSeasonState() != OnlineService::SEASON_STATE_ACTIVE;
+            BOOL bUnk = sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);  // unused here
             if (bDeceased)
             {
                 if (tHeroInfo.uLevel >= 10 && GameIsStartUp())
@@ -2639,9 +2640,13 @@ void Update(const UIID & id)
                 // InputButton values from original call (GameSwig.h).
                 InputRemapSingleJoyconButton(BUTTON_DPAD_RIGHT, BUTTON_RIGHT_STICK_BUTTON);
                 tActionManager.SetAction(::Console::CONTROLLER_INPUT_RIGHT_STICK_BUTTON, ACTION_REBIRTH, StringListFetch("ConsoleHeroSelect:RebirthHero"));
+                tActionManager.SetAction(::Console::CONTROLLER_INPUT_LEFT_STICK_BUTTON, ACTION_REBIRTH_SOLO, StringListFetch("ConsoleHeroSelect:RebirthHeroSolo"));
             }
             else
+            {
                 tActionManager.ClearAction(::Console::CONTROLLER_INPUT_RIGHT_STICK_BUTTON);
+                tActionManager.ClearAction(::Console::CONTROLLER_INPUT_LEFT_STICK_BUTTON);
+            }
         }
         else
             tActionManager.ClearAction(::Console::CONTROLLER_INPUT_BUTTON_1);

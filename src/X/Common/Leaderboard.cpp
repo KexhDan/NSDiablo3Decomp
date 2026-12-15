@@ -137,7 +137,7 @@ bool LeaderboardIsHardcore(LeaderboardScope scope)
     switch (scope)
     {
     case LP_HARDCORE:
-    case LP_SEASONAL_HARDCORE:
+    case LP_SEASONAL_HARDCORE: case (LeaderboardScope)8:
         return true;
     default:
         return false;
@@ -252,9 +252,11 @@ uint32 LeaderboardToDemonwareLeaderboardId(uint64 leaderboardId, LeaderboardScop
 #line 908
     if (LeaderboardIsHardcore(eScope))
         dwLeaderboardId += 1000;
+    if (sub_7100517f80(eScope))  // 2.7.7: solo season, hardcore and softcore
+        dwLeaderboardId += 10000;
 #line 914
     uint32 uWrappedPartition = 0;
-    if (leaderboardId > LB_LAST_STATIC || leaderboardId == LB_ACHIEVEMENT_POINTS || (leaderboardId > LB_NONE && leaderboardId <= LB_RIFT_LAST))
+    if (leaderboardId > LB_LAST_STATIC || (leaderboardId > LB_NONE && leaderboardId <= LB_RIFT_LAST) || (leaderboardId >= 41 && leaderboardId <= 82) || leaderboardId == LB_ACHIEVEMENT_POINTS)
         uWrappedPartition = uPartition % 2;
     else if (LeaderboardIsChallengeRift(leaderboardId))
         uWrappedPartition = uPartition % 2;

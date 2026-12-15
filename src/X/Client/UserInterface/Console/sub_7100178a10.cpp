@@ -69,23 +69,33 @@ struct Unk17ad70
     UIID unk_88, unk_90;
 };
 static_assert(sizeof(Unk17ad70) == 0x98, "Dark Alchemy node entry");
-__attribute__((visibility("hidden"))) blz::vector<Unk17ad70> g_darkAlchemyNodes;
-
-static int32 unk_71017e5534;
-static ACDID unk_71017e5538 = ACDID_INVALID;
-static ACDID unk_71017e553c = ACDID_INVALID;
-static uint32 unk_71017e55d8;
-static BOOL unk_71017e55dc;
 
 void GameSoftPause(BOOL bPause);
 
 extern UIID unk_7101862568;  // UIGlobals.cpp: "Root.NormalLayer.DarkAlchemyUI_main"
 
-// Unit globals (2.7.7). 0x71017e55d0 is set to -1 by the unit's static initializer 0x710017b020.
-static int32 unk_71017e55d0 = -1;  // 0x71017e55d0: controller index the screen was opened for
-static int32 unk_71017e55d4;  // 0x71017e55d4: selected node
-// The close callback reads the full BOOL, not a private one-bit flag.
-__attribute__((visibility("hidden"))) BOOL g_darkAlchemyKeepSelection;  // 0x71017e55e0
+// Unit globals (2.7.7). Both objects are filled in by the unit's static initializer 0x710017b020.
+struct DarkAlchemyGlobals  // 0x71017e55b8
+{
+    DarkAlchemyGlobals() : controller(-1), selected(0), unk_20(0), unk_24(FALSE), keepSelection(FALSE) {}
+    blz::vector<Unk17ad70> nodes;  // 0x00
+    int32 controller;  // 0x18: controller index the screen was opened for
+    int32 selected;  // 0x1c: selected node
+    uint32 unk_20;  // 0x20: time of the last stick move
+    BOOL unk_24;  // 0x24: the selected node can be activated
+    BOOL keepSelection;  // 0x28
+};
+static DarkAlchemyGlobals g_darkAlchemy;
+
+struct DarkAlchemySacrifice  // 0x71017e5534
+{
+    DarkAlchemySacrifice() : item(ACDID_INVALID), actor(ACDID_INVALID) {}
+    int32 selected;  // 0x00
+    ACDID item;  // 0x04
+    ACDID actor;  // 0x08
+};
+static DarkAlchemySacrifice g_darkAlchemySacrifice;
+
 static ACDID unk_710109d4f8 = ACDID_INVALID;  // 0x710109d4f8 (.data)
 
 extern "C" void sub_7100179f60();
@@ -137,8 +147,8 @@ extern "C" void sub_710017a700(const Unk4b97c0 & cost, int32 index, UIStackPanel
 // NON_MATCHING: The two UIID insertions inline blz vector growth. The target calls the shared push_back implementation.
 extern "C" void sub_7100178050()
 {
-    uint32 selected = sub_710023edc0(unk_71017e55d4);
-    const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
+    uint32 selected = sub_710023edc0(g_darkAlchemy.selected);
+    const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
     BOOL complete = sub_71004b7300(actor);
     UI_GetWindowFromID(unk_7101861540).SetActive(complete);
     BOOL finalSeal = sub_71004b8230(actor, 29);
@@ -187,13 +197,13 @@ extern "C" void sub_7100178050()
 }
 
 // Probably: refresh the localized title and tooltip for the selected altar node.
-// NON_MATCHING: The tooltip string temporaries and the selected node address use a different register and stack layout.
 extern "C" void sub_71001785f0()
 {
-    const Unk17ad70 & entry = g_darkAlchemyNodes[unk_71017e55d4];
-    ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
+    const uint32 selected = g_darkAlchemy.selected;
+    const Unk17ad70 & entry = g_darkAlchemy.nodes[selected];
+    ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
     CRefString name, description, stats;
-    uint32 node = sub_710023edc0(unk_71017e55d4);
+    uint32 node = sub_710023edc0(selected);
     SNO power = sub_71004b8b50(node);
     stats = sub_71003f4ca0(*actor, power, 1);
     BOOL unlocked = sub_71004b81e0(*actor, node);
@@ -218,14 +228,13 @@ extern "C" void sub_71001785f0()
 }
 
 // Probably: confirm the selected item and send the sacrifice to the server.
-// NON_MATCHING: The two saved ACD lookups and the success path use a different register layout.
-extern "C" void sub_7100178830()
+extern "C" void sub_7100178830(const UIID &)
 {
-    const ActorCommonData * item = ACDTryToGet(unk_71017e5538);
-    const ActorCommonData * actor = ACDTryToGet(unk_71017e553c);
+    const ActorCommonData * item = ACDTryToGet(g_darkAlchemySacrifice.item);
+    const ActorCommonData * actor = ACDTryToGet(g_darkAlchemySacrifice.actor);
     if (!item || !actor)
         return;
-    GameError error = sub_71004b8530(*actor, sub_710023edc0(unk_71017e5534), item);
+    GameError error = sub_71004b8530(*actor, sub_710023edc0(g_darkAlchemySacrifice.selected), item);
     if (error != GAMEERROR_NONE)
     {
         UIGame::DisplayError(GameErrorData(error), FALSE, NULL);
@@ -233,9 +242,9 @@ extern "C" void sub_7100178830()
     }
     SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_SALVAGE_OPERATE), cgtPSODefaults);
     ACDID itemId = item->id;
-    int32 controller = unk_71017e55d0;
+    int32 controller = g_darkAlchemy.controller;
     ActivateNodeMessage message;
-    message.unk_08 = sub_710023edc0(unk_71017e5534);
+    message.unk_08 = sub_710023edc0(g_darkAlchemySacrifice.selected);
     message.unk_0c = ANNFromACD(itemId);
     MessageSendToServer(CMSG_DARK_ALCHEMY_ACTIVATE_NODE, &message, sizeof(message), controller);
 }
@@ -251,7 +260,7 @@ extern "C" void sub_7100178a00()
 extern "C" void sub_7100178a10(int32 controller)
 {
     SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_PANEL_GENERIC_OPEN), cgtPSODefaults);
-    unk_71017e55d0 = controller;
+    g_darkAlchemy.controller = controller;
     const auto & children = UI_GetWindowFromID(unk_7101862570).GetChildList();
     for (uint32 i = 0; i < children.size(); ++i)
     {
@@ -260,7 +269,7 @@ extern "C" void sub_7100178a10(int32 controller)
         child.SetActive(TRUE);
     }
 
-    g_darkAlchemyNodes.clear();
+    g_darkAlchemy.nodes.clear();
     const auto & nodes = UI_GetWindowFromID(unk_7101862570).GetChildList();
     for (uint32 i = 0; i < nodes.size(); ++i)
     {
@@ -276,7 +285,7 @@ extern "C" void sub_7100178a10(int32 controller)
         entry.unk_60 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Activated", entry.unk_08));
         entry.unk_88 = UIIDCreateFromParent(unk_7101861520, CRefString().Format(".NodeDescriptionName"));
         entry.unk_90 = unk_7101861528;
-        g_darkAlchemyNodes.push_back(entry);
+        g_darkAlchemy.nodes.push_back(entry);
     }
 
     UI_GetWindowFromID(unk_7101862568).SetActive(TRUE);
@@ -285,24 +294,24 @@ extern "C" void sub_7100178a10(int32 controller)
     {
         CRefString title = StringListFetch("UIDarkAlchemy:DarkAlchemyTitle");
         UI_GetTextFromID(unk_7101862578).SetText(title, FALSE);
-        if (!g_darkAlchemyKeepSelection)
+        if (!g_darkAlchemy.keepSelection)
         {
-            unk_71017e55d4 = 0;
-            const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
+            g_darkAlchemy.selected = 0;
+            const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
             if (actor)
             {
                 for (uint32 node = 0; node < 30; ++node)
                     if (!sub_71004b81e0(*actor, node))
                     {
-                        unk_71017e55d4 = sub_710023edd0(node);
+                        g_darkAlchemy.selected = sub_710023edd0(node);
                         break;
                     }
             }
         }
-        unk_71017e55d8 = Blizzard::Time::Milliseconds();
+        g_darkAlchemy.unk_20 = Blizzard::Time::Milliseconds();
         sub_7100179f60();
     }
-    g_darkAlchemyKeepSelection = FALSE;
+    g_darkAlchemy.keepSelection = FALSE;
     ::Console::Screens::GetActionManager().SetActionsDirtyFlag(TRUE);
     for (uint32 i = 0; i < 30; ++i)
     {
@@ -316,9 +325,9 @@ extern "C" void sub_7100178a10(int32 controller)
 extern "C" void sub_71001794e0(int32 nControllerIndex)
 {
     UI_GetWindowFromID(unk_7101862568).SetActive(FALSE);
-    if (!g_darkAlchemyKeepSelection)
+    if (!g_darkAlchemy.keepSelection)
     {
-        unk_71017e55d4 = 0;
+        g_darkAlchemy.selected = 0;
         unk_710109d4f8 = ACDID_INVALID;
     }
     SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_MAP_CLOSE), cgtPSODefaults);
@@ -336,7 +345,7 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
     const ActorCommonData * second = first ? ACDTryToGet(unk_710109d4f8) : NULL;
     if (!second || !sub_71004b8b80(*second, *first))
     {
-        sub_71001794e0(unk_71017e55d0);
+        sub_71001794e0(g_darkAlchemy.controller);
         return;
     }
     if (!UI_GetWindowFromID(unk_7101862570).IsActive())
@@ -347,13 +356,13 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
         const UIID & id = children[i].id;
         blz::string arrow(CRefString().Format(".SelectedArrow_%d", i));
         UIID arrowId = UIIDCreateFromParent(id, arrow.c_str());
-        BOOL selected = i == unk_71017e55d4;
+        BOOL selected = i == g_darkAlchemy.selected;
         UI_GetWindowFromID(arrowId).SetActive(selected);
         blz::string decoration(CRefString().Format(".NodeEmbellishment_%d", i));
         UI_GetWindowFromID(UIIDCreateFromParent(id, decoration.c_str())).SetActive(TRUE);
         blz::string name(CRefString().Format(".Button_%d", i));
         UIID buttonId = UIIDCreateFromParent(id, name.c_str());
-        const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
+        const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
         UIButton & button = UI_GetButtonFromID(buttonId);
         uint32 node = sub_710023edc0(i);
         if (sub_71004b81e0(actor, node))
@@ -388,20 +397,20 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
     sub_71001785f0();
 
     static const Vector2D unk_71017e5558(1.0f, 0.0f);
-    if (!::Console::ControllerUtils::LStickIsInDeadZone(unk_71017e55d0, FALSE) &&
-        Blizzard::Time::Milliseconds() - unk_71017e55d8 >= 300 && unk_71017e55d4 != -1)
+    if (!::Console::ControllerUtils::LStickIsInDeadZone(g_darkAlchemy.controller, FALSE) &&
+        Blizzard::Time::Milliseconds() - g_darkAlchemy.unk_20 >= 300 && g_darkAlchemy.selected != -1)
     {
-        Vector2D stick = InputGetCurrentState(INPUTCONTEXT_DEFAULT).tControllerState[unk_71017e55d0].tCurrentFrame.vecLeftStick;
+        Vector2D stick = InputGetCurrentState(INPUTCONTEXT_DEFAULT).tControllerState[g_darkAlchemy.controller].tCurrentFrame.vecLeftStick;
         stick.y = -stick.y;
         Angle direction = Vector2D::AngleBetween(stick, unk_71017e5558);
         int32 next = -1;
         float nearest = FLT_MAX;
-        const Vector2D source = g_darkAlchemyNodes[unk_71017e55d4].unk_00;
-        for (uint32 i = 0; i < g_darkAlchemyNodes.size(); ++i)
+        const Vector2D source = g_darkAlchemy.nodes[g_darkAlchemy.selected].unk_00;
+        for (uint32 i = 0; i < g_darkAlchemy.nodes.size(); ++i)
         {
-            if (i == unk_71017e55d4)
+            if (i == g_darkAlchemy.selected)
                 continue;
-            const Vector2D & target = g_darkAlchemyNodes[i].unk_00;
+            const Vector2D & target = g_darkAlchemy.nodes[i].unk_00;
             Angle angle = Vector2D::AngleBetween(target - source, unk_71017e5558);
             if (Math::AngularDifference(direction, angle) < 0.7f)
             {
@@ -415,8 +424,8 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
         }
         if (next != -1)
         {
-            unk_71017e55d4 = next;
-            unk_71017e55d8 = Blizzard::Time::Milliseconds();
+            g_darkAlchemy.selected = next;
+            g_darkAlchemy.unk_20 = Blizzard::Time::Milliseconds();
             sub_7100179f60();
         }
     }
@@ -426,10 +435,10 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
     {
         manager.SetActionsDirtyFlag(FALSE);
         manager.ClearAllActions();
-        if (unk_71017e55dc)
+        if (g_darkAlchemy.unk_24)
         {
             blz::string text(StringListFetch("UIDarkAlchemy:ConsoleActivateNodeButtonText").str());
-            const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
+            const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
             if (sub_71004b8230(*actor, 29))
                 text = StringListFetch("UIDarkAlchemy:Unlock").str();
             manager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_1, 1, text.c_str());
@@ -441,17 +450,18 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
 }
 
 // Probably: refresh the selected node's activate action.
-// NON_MATCHING: The selected node and eligibility flag use a different register and branch layout.
 extern "C" void sub_7100179f60()
 {
-    const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(unk_71017e55d0)->idPlayerACD);
-    uint32 node = sub_710023edc0(unk_71017e55d4);
+    const ActorCommonData * actor = ACDTryToGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
+    uint32 node = sub_710023edc0(g_darkAlchemy.selected);
     GameError error = sub_71004b8530(*actor, node, NULL);
-    BOOL available = sub_71004b8230(*actor, node) & (error == GAMEERROR_NONE || error == GAMEERROR_UNK_52);
-    available &= !sub_71004b81e0(*actor, node);
-    if (unk_71017e55dc != available)
+    BOOL canAfford = error == GAMEERROR_NONE || error == GAMEERROR_UNK_52;
+    BOOL visible = sub_71004b8230(*actor, node);
+    BOOL done = sub_71004b81e0(*actor, node);
+    BOOL available = visible & canAfford & !done;
+    if (available != g_darkAlchemy.unk_24)
     {
-        unk_71017e55dc = available;
+        g_darkAlchemy.unk_24 = available;
         ::Console::Screens::GetActionManager().SetActionsDirtyFlag(TRUE);
     }
 }
@@ -466,14 +476,13 @@ extern "C" BOOL sub_710017a0b0()
 }
 
 // Probably: validate the selected inventory item and ask for confirmation.
-// NON_MATCHING: The confirmation functor and parameter initialization compile four bytes larger.
 extern "C" void sub_710017a100(const ActorCommonData * item, const ActorCommonData & actor)
 {
     if (!item)
         return;
-    unk_71017e5538 = item->id;
-    unk_71017e553c = actor.id;
-    GameError error = sub_71004b8530(actor, sub_710023edc0(unk_71017e5534), item);
+    g_darkAlchemySacrifice.item = item->id;
+    g_darkAlchemySacrifice.actor = actor.id;
+    GameError error = sub_71004b8530(actor, sub_710023edc0(g_darkAlchemySacrifice.selected), item);
     if (error != GAMEERROR_NONE)
     {
         UIGame::DisplayError(GameErrorData(error), FALSE, NULL);
@@ -481,13 +490,12 @@ extern "C" void sub_710017a100(const ActorCommonData * item, const ActorCommonDa
     }
     NotificationCreationParams params;
     params.uszMessage = StringListFetch("UIDarkAlchemy:Warning");
-    params.tCallbacks.pfnOnClickOkButton = [](const UIID &) { sub_7100178830(); };
-    params.nControllerIndex = unk_71017e55d0;
+    params.tCallbacks.pfnOnClickOkButton = OnlineService::internal::function_bind_0_1<void, const UIID &, &sub_7100178830>();
+    params.nControllerIndex = g_darkAlchemy.controller;
     ::Console::Screens::GetModalNotificationManager().SetOkCancelNotification(params);
 }
 
 // "DarkAlchemyUI_OnButton1" in the UI event table.
-// NON_MATCHING: The two selection indices use different data addressing.
 extern "C" void DarkAlchemyUI_OnButton1(const UIID &, int32 controller)
 {
     if (!UI_TestID(unk_7101862568) || !UI_GetWindowFromID(unk_7101862568).IsActive())
@@ -500,19 +508,19 @@ extern "C" void DarkAlchemyUI_OnButton1(const UIID &, int32 controller)
         UIGame::DisplayError(GameErrorData(GAMEERROR_LOOTRUN_TIERED_CANNOT_DO_THAT), FALSE, NULL);
         return;
     }
-    if (!sub_71004b81d0(unk_71017e55d4))
+    if (!sub_71004b81d0(g_darkAlchemy.selected))
         return;
-    uint32 node = sub_710023edc0(unk_71017e55d4);
+    uint32 node = sub_710023edc0(g_darkAlchemy.selected);
     if (!sub_71004b8230(*actor, node))
         return;
     GameError error = sub_71004b8530(*actor, node, NULL);
     if (error == GAMEERROR_INSUFFICIENT_FUNDS)
         return;
-    unk_71017e5534 = unk_71017e55d4;
+    g_darkAlchemySacrifice.selected = g_darkAlchemy.selected;
     if (error == GAMEERROR_NONE)
     {
         ActivateNodeMessage msg;
-        msg.unk_08 = sub_710023edc0(unk_71017e55d4);
+        msg.unk_08 = sub_710023edc0(g_darkAlchemy.selected);
         msg.unk_0c = ANNFromACD(ACDID_INVALID);
         MessageSendToServer(CMSG_DARK_ALCHEMY_ACTIVATE_NODE, &msg, sizeof(msg), controller);
         return;
@@ -529,14 +537,14 @@ extern "C" void DarkAlchemyUI_OnButton1(const UIID &, int32 controller)
         sub_710016a990(2);
     if (sub_71004b8330(*actor) == 22)
         sub_710016a990(26);
-    g_darkAlchemyKeepSelection = TRUE;
+    g_darkAlchemy.keepSelection = TRUE;
     ::Console::Screens::OpenToScreen(32, FALSE, controller, FALSE);
 }
 
 // Probably: "DarkAlchemyUI_OnButton2": closes the screen set when the button-2 action is close (action 1).
 extern "C" void sub_710017a510(const UIID & id, const int32 nControllerIndex)
 {
-    if (unk_71017e55d0 != nControllerIndex)
+    if (g_darkAlchemy.controller != nControllerIndex)
         return;
     if (::Console::Screens::GetActionManager().GetActionForInput(::Console::CONTROLLER_INPUT_BUTTON_2) != 1)
         return;
@@ -545,13 +553,12 @@ extern "C" void sub_710017a510(const UIID & id, const int32 nControllerIndex)
 }
 
 // Probably: restore the altar after the inventory selection screen closes.
-// NON_MATCHING: The controller and selection flag use different base addresses.
 extern "C" void sub_710017a580(uint32)
 {
-    if (g_darkAlchemyKeepSelection)
+    if (g_darkAlchemy.keepSelection)
     {
-        g_darkAlchemyKeepSelection = FALSE;
-        ::Console::Screens::OpenToScreen(31, FALSE, unk_71017e55d0, FALSE);
+        g_darkAlchemy.keepSelection = FALSE;
+        ::Console::Screens::OpenToScreen(31, FALSE, g_darkAlchemy.controller, FALSE);
     }
 }
 

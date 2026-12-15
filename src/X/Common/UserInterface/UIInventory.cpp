@@ -256,7 +256,7 @@ CRefString UIInventory::GetSetItemTooltip(const ActorCommonData * ptACDOwner, co
             SLOT_HIRELING_SPECIAL,
             SLOT_HIRELING_LEFT_FINGER,
             SLOT_HIRELING_RIGHT_FINGER,
-            SLOT_HIRELING_NECK,
+            SLOT_HIRELING_NECK, SLOT_HIRELING_HEAD, SLOT_HIRELING_TORSO, SLOT_HIRELING_HANDS, SLOT_HIRELING_WAIST, SLOT_HIRELING_FEET, SLOT_HIRELING_SHOULDERS, SLOT_HIRELING_LEGS, SLOT_HIRELING_BRACERS,
             SLOT_NONE,
         };
 
@@ -293,7 +293,7 @@ CRefString UIInventory::GetSetItemTooltip(const ActorCommonData * ptACDOwner, co
                 if (pdefItem->gbidSet == gbidSet)
                 {
                     CRefString usSetItem;
-                    usSetItem += "    ";
+                    usSetItem += "  {icon:bullet_transparent}";
                     usSetItem += ItemGetDisplayName(hGB.gbid);
 
                     CRefString sSlot = GetSlotTooltip(hGB.gbid);
@@ -332,7 +332,7 @@ CRefString UIInventory::GetSetItemTooltip(const ActorCommonData * ptACDOwner, co
 
             if (!bFoundRing)
             {
-                for (int32 i = 0; i < 3; i++)
+                for (int32 i = 0; i < 4; i++)
                 {
                     if (ptAlternateInventory->gbidLegendaryPowers[i] == gbidRingOfRoyalGrandeurOld ||
                         ptAlternateInventory->gbidLegendaryPowers[i] == gbidRingOfRoyalGrandeurNew)

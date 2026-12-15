@@ -82,6 +82,11 @@ void ShowItemDetails(const UIID & idDetailsParent, const BOOL bShow);
 
 using namespace UIInventory::Console;
 
+// 2.7.7 item tests in X/Common/Items.cpp.
+extern "C" BOOL sub_710050e880(const ActorCommonData * ptACDItem);  // season only item
+extern "C" BOOL sub_710050ea10(const ActorCommonData * ptACDItem);  // sanctified
+extern "C" BOOL sub_710050ecb0(const ActorCommonData * ptACDItem);  // primalized
+
 namespace {
 void OnListSelectionChanged(const UIID & id, const int32 nOldVal, const int32 nNewVal);
 void PopulateItemDetails(const UIInventoryViewItemsProvider * ptItemsProvider, ACDID idItem, const UIID & idDetailsParent, const BOOL bShowStatRanges);
@@ -117,6 +122,18 @@ void UIInventoryDetailsView::OnShow(const BOOL bShow)
         UIID idPrimalAncientItem = GetUIIDNone();
         idPrimalAncientItem.SetFromParent(GetRootUIID(), "LayoutRoot.PrimalAncientEquipped");
         UI_GetWindowFromID(idPrimalAncientItem).SetActive(FALSE);
+
+        UIID idEtherealItem = GetUIIDNone();
+        idEtherealItem.SetFromParent(GetRootUIID(), "LayoutRoot.EtherealEquipped");
+        UI_GetWindowFromID(idEtherealItem).SetActive(FALSE);
+
+        UIID idSanctifiedItem = GetUIIDNone();
+        idSanctifiedItem.SetFromParent(GetRootUIID(), "LayoutRoot.SanctifiedEquipped");
+        UI_GetWindowFromID(idSanctifiedItem).SetActive(FALSE);
+
+        UIID idPrimalizedItem = GetUIIDNone();
+        idPrimalizedItem.SetFromParent(GetRootUIID(), "LayoutRoot.PrimalizedEquipped");
+        UI_GetWindowFromID(idPrimalizedItem).SetActive(FALSE);
     }
 }
 
@@ -420,12 +437,27 @@ void UIInventoryDetailsView::UpdateUI()
     UI_GetWindowFromID(idAncientItem).SetActive(bSelectedItemIsAncient);
 
 
+    BOOL bSelectedItemIsPrimalized = ptACDItem != NULL && sub_710050ecb0(ptACDItem) && !ItemIsUnidentified(*ptACDItem);
     UIID idPrimalAncientItem = GetUIIDNone();
     idPrimalAncientItem.SetFromParent(idRoot, "LayoutRoot.PrimalAncientEquipped");
     BOOL bSelectedItemIsPrimalAncient = ptACDItem != NULL && eAncientRank == ANCIENT_RANK_PRIMAL_ANCIENT &&
 
         !ItemIsUnidentified(*ptACDItem);
-    UI_GetWindowFromID(idPrimalAncientItem).SetActive(bSelectedItemIsPrimalAncient);
+    UI_GetWindowFromID(idPrimalAncientItem).SetActive(bSelectedItemIsPrimalAncient && !bSelectedItemIsPrimalized);
+
+    UIID idEtherealItem = GetUIIDNone();
+    idEtherealItem.SetFromParent(idRoot, "LayoutRoot.EtherealEquipped");
+    BOOL bSelectedItemIsEthereal = ptACDItem != NULL && sub_710050e880(ptACDItem) && !ItemIsUnidentified(*ptACDItem);
+    UI_GetWindowFromID(idEtherealItem).SetActive(bSelectedItemIsEthereal);
+
+    UIID idSanctifiedItem = GetUIIDNone();
+    idSanctifiedItem.SetFromParent(idRoot, "LayoutRoot.SanctifiedEquipped");
+    BOOL bSelectedItemIsSanctified = ptACDItem != NULL && sub_710050ea10(ptACDItem) && !ItemIsUnidentified(*ptACDItem);
+    UI_GetWindowFromID(idSanctifiedItem).SetActive(bSelectedItemIsSanctified);
+
+    UIID idPrimalizedItem = GetUIIDNone();
+    idPrimalizedItem.SetFromParent(idRoot, "LayoutRoot.PrimalizedEquipped");
+    UI_GetWindowFromID(idPrimalizedItem).SetActive(bSelectedItemIsPrimalized);
 
     ::Console::Screens::GetActionManager().SetActionsDirtyFlag(TRUE);
 }

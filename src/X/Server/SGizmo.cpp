@@ -2005,6 +2005,9 @@ void SGizmoOperatePortal(
 
 
 // X/Common/sub_71004b72d0.cpp: the operator is within reach of a Dark Alchemy altar.
+extern "C" BOOL sub_71007d4af0(SNO snoWorld);   // sub_71007d4810.cpp
+extern "C" int32 sub_71007d4b90(SNO snoWorld);  // sub_71007d4810.cpp
+extern "C" BOOL sub_71007d50c0(SNO snoWorld);   // sub_71007d4d20.cpp
 extern "C" BOOL sub_71004b8b80(const ActorCommonData & first, const ActorCommonData & second);
 
 void GizmoOperate(
@@ -2256,7 +2259,7 @@ void GizmoOperate(
 
         case ACTORGIZMO_PORTAL:
         case ACTORGIZMO_PAGE_OF_FATE_PORTAL:
-            if (ptACDOperator)
+            if (!ptACDOperator) break;  // nobody to move through the portal
             {
                 Player *ptPlayerOperator = PlayerGetByACD(ptACDOperator->id);
                 if (ptPlayerOperator)
@@ -2330,6 +2333,27 @@ void GizmoOperate(
 
                            BossEncounterManager::TriggerEncounter(snoEncounter, ptPlayer, tACDGizmo.GetSWorldID(), FALSE);
 			}
+
+                // 2.7.7: remember the portal so that it can be closed later.
+                SNO snoWorld = SNO_NONE;
+                Actor * ptActorPortal = ActorGet((ActorID)ACDGetOwner(tACDGizmo.id));
+                if (ptActorPortal)
+                {
+                    ResolvedPortalDestination tResolvedDest;
+                    ActorResolvePortalDestination(ptActorPortal, tResolvedDest);
+                    snoWorld = tResolvedDest.snoWorld;
+                }
+                if (sub_71007d50c0(snoWorld))
+                {
+                    SGameGlobals & tGameGlobals = SGameGlobalsGet();
+                    tGameGlobals.unk_2124 = tACDGizmo.id;
+                }
+                if (sub_71007d4af0(snoWorld))
+                {
+                    SGameGlobals & tGameGlobals = SGameGlobalsGet();
+                    uint32 nIndex = sub_71007d4b90(snoWorld);
+                    tGameGlobals.unk_2128[nIndex] = tACDGizmo.id;
+                }
             }
             break;
 
@@ -2479,14 +2503,14 @@ void GizmoOperate(
         case ACTORGIZMO_DARKALCHEMY_ALTER:
             // 2.7.7's jump-table entry 87: within reach of the altar, remember it on the
             // player and tell that player's client to open the Dark Alchemy screen.
-            if (ptACDOperator != NULL && sub_71004b8b80(tACDGizmo, *ptACDOperator))
+            if (sub_71004b8b80(tACDGizmo, *ptACDOperator))
             {
                 Player * ptPlayer = PlayerGetByACD(ptACDOperator->id);
                 if (ptPlayer != NULL)
                 {
                     ptPlayer->idACDDarkAlchemyAltar = tACDGizmo.id;
                     PlayerList listDestPlayers(PlayerListGetElementPool());
-                    PlayerListGetSingle(listDestPlayers, ptACDOperator->id);
+                    listDestPlayers.AddTail_Tracked(ptPlayer);
                     GizmoInteractMessage tMessage;
                     tMessage.unk_08 = ANNFromACD(tACDGizmo.id);
                     tMessage.unk_0c = ANNFromACD(ptACDOperator->id);

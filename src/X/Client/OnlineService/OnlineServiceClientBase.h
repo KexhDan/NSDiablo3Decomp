@@ -59,6 +59,7 @@ struct HeroBasics {  // 0xb0
     BOOL IsHardcore() const;
     uint32 GetPlayerFlags() const;
     void SetPlayerFlags(uint32 nFlags);
+    void SetPlayerFlags2(uint32 nFlags2);
     CRefString GetClassName() const;
     int32 m_heroLevel;  // 0x60
     XOptional<int> m_altAdvancementLevel;  // 0x64
@@ -74,6 +75,7 @@ struct HeroBasics {  // 0xb0
     void Copy(const HeroBasics & copy);
 private:
     uint32 m_nFlags;  // 0xa8
+    uint32 m_nFlags2;  // 0xac
 };
 static_assert(sizeof(HeroBasics) == 0xb0, "HeroBasics");
 

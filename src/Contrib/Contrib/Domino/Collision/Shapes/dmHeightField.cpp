@@ -1,3 +1,4 @@
+#define D3_DOMINO_PROJECT_INCLUDES // this file found dmBuffer.h through the project include path
 #include "../../Include/dmHeightField.h"
 #include "../../Include/dmHeightData.h"
 #include "../../Include/dmShapes.h"
@@ -343,7 +344,6 @@ dmAABB dmHeightField::GetAABB(const dmMtx & xf) const
 	return aabb;
 }
 
-// NON_MATCHING: 524 vs 524 bytes, same calls and flow; 31/131 insns differ only in where index+1 is computed (ours before the first PushBack, original after its store) and the resulting branch offsets. index++ is inferred; PushBack(index)/PushBack(index + 1) makes LSR pick index+1 as the IV (55/131). Tried base/index operand orders, ++index, index | 1.
 void dmHeightField::Query(dmBuffer<int, 128> * pBuffer, const dmAABB & aabb) const
 {
 
@@ -375,10 +375,8 @@ void dmHeightField::Query(dmBuffer<int, 128> * pBuffer, const dmAABB & aabb) con
 				continue;
 			}
 
-			dm_int32 index = base + 2 * iy;
-
-			pBuffer->PushBack(index++);
-			pBuffer->PushBack(index);
+			pBuffer->PushBack(base + 2 * iy);
+			pBuffer->PushBack(base + 2 * iy + 1);
 		}
 	}
 }

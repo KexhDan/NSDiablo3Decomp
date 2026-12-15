@@ -813,7 +813,7 @@ uint64 GetLocaleOverrideHash(uint64 dwFileHash)
 
     if (sLastLocale != UnicodeText::GetCurrentLocale())
     {
-        sLocalePrefix.format("|%s", XLocaleToString(UnicodeText::GetCurrentLocale()));
+        sLocalePrefix.format("|%s", XLocaleToString(XLocaleGetBaseLocale(UnicodeText::GetCurrentLocale())));
         blz::transform(sLocalePrefix.begin(), sLocalePrefix.end(), sLocalePrefix.begin(), tolower);
         sLastLocale = UnicodeText::GetCurrentLocale();
     }

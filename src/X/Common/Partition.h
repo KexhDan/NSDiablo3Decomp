@@ -41,7 +41,7 @@ inline D3AccountPartition GetPartition(BOOL isHardcore, BOOL isSeasonal, BOOL bU
 // (Migrate_113_114 inlines it from Partition.h:24).
 inline bool IsPartitionNormal(D3AccountPartition p)
 {
-    return p == ACCOUNT_PARTITION_NORMAL || p == ACCOUNT_PARTITION_SEASON_NORMAL;
+    return p == ACCOUNT_PARTITION_NORMAL || p == ACCOUNT_PARTITION_SEASON_NORMAL || p == ACCOUNT_PARTITION_UNK_4;
 }
 
 // line 29. Body not in the DWARF; reconstructed from its inlined copy in ConsolePlayerResolver.cpp

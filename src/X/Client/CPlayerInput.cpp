@@ -2710,8 +2710,8 @@ void PlayerInputUpdate(
 }
 
 
-
-SNO InputChooseFallbackPower(SNO snoPower, const Player * ptPlayer, GameError * peGameError)
+// The original copies this into all six callers in this file; the compiler misses its limit by 15 here, hence the attribute.
+__attribute__((always_inline)) SNO InputChooseFallbackPower(SNO snoPower, const Player * ptPlayer, GameError * peGameError)
 {
 
 
@@ -3470,7 +3470,7 @@ static void sPlayerLeftStick(
 
             flMinClientWalkSpeed = PowerGetFormulaValue(&tACDPlayer, AutoPowerDefinitionR(snoPower), TAG_POWER_CONSOLE_MIN_CLIENT_WALK_SPEED, -1, -1, 0);
         }
-        if (bClientWalking && flMinClientWalkSpeed <= 0.0f && bDontMove)
+        if (bClientWalking && bDontMove && !(flMinClientWalkSpeed > 0.0f))
         {
             tTarget.InitializeFromPlace(wpPlayer);
         }
@@ -3901,7 +3901,10 @@ static void sLeftHold(
     }
     if (ptControllingPlayer->tClientInfo.nInputMode == INPUT_MODE_NORMAL)
     {
-        ptControllingPlayer->tClientInfo.nInputMode = ptControllingPlayer->tClientInfo.tTargetLock.tTarget.idACDTarget != ACDID_INVALID ? INPUT_MODE_ACTOR_TARGET_LOCK : INPUT_MODE_MOVE_LOCK;
+        if (ptControllingPlayer->tClientInfo.tTargetLock.tTarget.idACDTarget != ACDID_INVALID)
+            ptControllingPlayer->tClientInfo.nInputMode = INPUT_MODE_ACTOR_TARGET_LOCK;
+        else
+            ptControllingPlayer->tClientInfo.nInputMode = INPUT_MODE_MOVE_LOCK;
     }
 
 
@@ -4975,7 +4978,6 @@ BOOL CPlayerConsoleTryUseUtilitySkill(const BufferedInput & tInput)
 
 
 
-// NON_MATCHING: 3464 vs 3456 bytes; the original tests eInputMsg before bInReticleMode for the nUIAction store (5073) and at 5098, ours hoists the bInReticleMode test and moves the store out of line; tried continue-form and both && orders in the second-newest loop.
 BOOL CPlayerHandleConsoleInput(
     const RActor * ptPlayerRActor,
     BufferedInput & tInput)
@@ -5066,7 +5068,7 @@ BOOL CPlayerHandleConsoleInput(
             {
                 if (!ptControllingPlayer->tClientInfo.dwGameTickOfLastAction[eButtonAction])
                     ptControllingPlayer->tClientInfo.dwGameTickOfLastAction[eButtonAction] = dwNow;
-                if (tInput.eInputMsg != INPUTMSG_CONTROLLERBUTTONSTILLDOWN && !bInReticleMode && tInput.eInputMsg != INPUTMSG_CONTROLLERBUTTONREPEAT)
+                if (tInput.eInputMsg != INPUTMSG_CONTROLLERBUTTONSTILLDOWN && tInput.eInputMsg != INPUTMSG_CONTROLLERBUTTONREPEAT && !bInReticleMode)
                     ptControllingPlayer->tClientInfo.nUIAction = eButtonAction;
 
 
@@ -5096,8 +5098,8 @@ BOOL CPlayerHandleConsoleInput(
                 }
 
                 UIAction eSetPrimaryAction = ptControllingPlayer->tClientInfo.nUIAction;
-                if (!bInReticleMode && eNewestAction != ACTION_INVALID && eNewestAction != eButtonAction && eButtonAction != eSetPrimaryAction && eSetPrimaryAction != ACTION_INVALID)
-                    return FALSE;
+                if (eNewestAction != eButtonAction && eNewestAction != ACTION_INVALID && !bInReticleMode && eButtonAction != eSetPrimaryAction && eSetPrimaryAction != ACTION_INVALID)
+                    break;
 
 
 
@@ -5124,7 +5126,7 @@ BOOL CPlayerHandleConsoleInput(
                     GameError eError;
                     SNO snoFallbackPower = InputChooseFallbackPower(snoPower, ptControllingPlayer, &eError);
                     uint32 dwFailureReasons = PowerACDCanStartPowerFailureReasons(tACDPlayer, AutoPowerDefinitionR(snoPower), NULL, FALSE, FALSE);
-                    if (snoFallbackPower != snoPower || dwFailureReasons)
+                    if (snoPower != snoFallbackPower || dwFailureReasons)
                     {
                         dwLatestButtonDownTick = 0;
 
@@ -5144,7 +5146,7 @@ BOOL CPlayerHandleConsoleInput(
                         if (eSecondNewestAction != ACTION_INVALID)
                         {
                             ptControllingPlayer->tClientInfo.nUIAction = eSecondNewestAction;
-                            return FALSE;
+                            break;
                         }
                     }
                 }
@@ -5238,7 +5240,16 @@ BOOL CPlayerHandleConsoleInput(
 
 
 
-// NON_MATCHING: 4436 vs 4436 bytes, 20 insns differ; the original folds every action->SkillButton comparison at 5355 (default -1 included) into one jump table, ours lowers the innermost ternary (RMB ? SKILL_RMB : SKILLBUTTON_INVALID) to a select; tried both chain orders and a skill-range arm.
+static inline SkillButton sSkillButtonFromAction(UIAction eAction)
+{
+    if (eAction == ACTION_UI_SKILL_1) return SKILL_HB1;
+    if (eAction == ACTION_UI_SKILL_2) return SKILL_HB2;
+    if (eAction == ACTION_UI_SKILL_3) return SKILL_HB3;
+    if (eAction == ACTION_UI_SKILL_4) return SKILL_HB4;
+    if (eAction == ACTION_UI_LEFT_MOUSE_BUTTON) return SKILL_LMB;
+    if (eAction == ACTION_UI_RIGHT_MOUSE_BUTTON) return SKILL_RMB;
+    return SKILLBUTTON_INVALID;
+}
 BOOL PlayingInput(
     const BufferedInput & tInput)
 {
@@ -5344,7 +5355,7 @@ BOOL PlayingInput(
             SNO snoPower;
             if (eAction == ACTION_UI_WALK)
             {
-                if (ptControllingPlayer->tClientInfo.nUIAction == ACTION_UI_WALK || ptControllingPlayer->tClientInfo.nUIAction == ACTION_INVALID)
+                if (ptControllingPlayer->tClientInfo.nUIAction == ACTION_INVALID || ptControllingPlayer->tClientInfo.nUIAction == ACTION_UI_WALK)
                 {
                     sPlayerButtonClick(ptPlayerRActor, ACTION_UI_WALK, GlobalSNOGet(GLOBALSNO_POWERS_MANUAL_WALK), FALSE, TRUE);
                 }
@@ -5352,7 +5363,7 @@ BOOL PlayingInput(
             }
             else
             {
-                const HotbarButtonData & tButtonData = PlayerGetHotbarBtnAssignment(ptPlayer, eAction == ACTION_UI_SKILL_1 ? SKILL_HB1 : eAction == ACTION_UI_SKILL_2 ? SKILL_HB2 : eAction == ACTION_UI_SKILL_3 ? SKILL_HB3 : eAction == ACTION_UI_SKILL_4 ? SKILL_HB4 : eAction == ACTION_UI_LEFT_MOUSE_BUTTON ? SKILL_LMB : eAction == ACTION_UI_RIGHT_MOUSE_BUTTON ? SKILL_RMB : SKILLBUTTON_INVALID);
+                const HotbarButtonData & tButtonData = PlayerGetHotbarBtnAssignment(ptPlayer, sSkillButtonFromAction(eAction));
                 snoPower = tButtonData.m_snoPower;
             }
 

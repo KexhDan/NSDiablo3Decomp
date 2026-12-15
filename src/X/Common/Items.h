@@ -162,7 +162,9 @@ enum ItemGeneratorFlags {  // X/Common/Items.h:509
     IGF_POST_2_6_0A_LEGENDARY_GEM_CAP_BIT = 16,
     IGF_TOUCHED_BY_ARMORY_BIT = 17,
     IGF_TOUCHED_BY_ARMORY_LAST_GAME_BIT = 18,
-    IGF_COUNT = 19,
+    IGF_SANCTIFIED_BIT = 19,  // 2.7.7
+    IGF_PRIMALIZED_BIT = 20,  // 2.7.7
+    IGF_COUNT = 21,
 };
 namespace D3 { namespace OnlineService { class ItemId; } }
 void ItemComputeConsoleItemId(const ActorCommonData & tItemACD, D3::OnlineService::ItemId & tId);  // Items.cpp:10332

@@ -3261,7 +3261,7 @@ void PresenceManagerInternal::UpdateUser()
         // (3282)
         const D3::Account::SavedDefinition & tAccountDefinition = Console::GamerProfile::GetAccount(m_nUserIndex);
         D3AccountPartition idPartition = GetPartition(tHeroDefinition.digest().player_flags() & 1,
-            tHeroDefinition.digest().season_created() >= tAccountDefinition.digest().season_id());
+            tHeroDefinition.digest().season_created() >= tAccountDefinition.digest().season_id(), tHeroDefinition.digest().player_flags2() & 1);
 
         // (3290)
         uint32 uParagonLevel = Math::Pin(tAccountDefinition.partitions(idPartition).alt_level(), 0u, (uint32)HERO_ALT_LEVEL_MAX);

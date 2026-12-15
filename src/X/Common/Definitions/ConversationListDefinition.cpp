@@ -479,6 +479,14 @@ BOOL ConversationListEntryEvaluate(
         if (sRetvalFromConditionReqs(fVal == fDesiredVal, (ConversationConditionReqs)tEntry.eConditionReqs, fResult))
             return fResult;
     }
+    if (tEntry.dwFlags & (1 << CLE_UNK_26_BIT))
+    {
+        BOOL fDesiredVal = !(tEntry.dwFlags & (1 << CLE_UNK_26_NEGATE_BIT));
+        BOOL fVal = TRUE;
+
+        if (sRetvalFromConditionReqs(fVal == fDesiredVal, (ConversationConditionReqs)tEntry.eConditionReqs, fResult))
+            return fResult;
+    }
     return tEntry.eConditionReqs == ALL_CONDITIONS;
 
 

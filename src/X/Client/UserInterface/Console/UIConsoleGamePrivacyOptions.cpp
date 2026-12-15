@@ -253,7 +253,7 @@ void OnGamePrivacyOptionsAccept(const UIID & id, const int32 nControllerIndex)
             UIGameSettings::Console::OpenForTags(nControllerIndex, UIGameSettings::Console::ScreenClosedCallback());
         }
 
-        ::Console::Online::PartySwitchPreferredOnlineState(eNewState);
+        ::Console::Online::PartySwitchPreferredOnlineState(eNewState, FALSE);
     }
 }
 

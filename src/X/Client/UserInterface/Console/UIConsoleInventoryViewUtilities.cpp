@@ -194,6 +194,9 @@ void SetUpItemButton(const UIID & idItemUI, const ACDID idItem, const ACDID idAC
 
 
 
+extern "C" BOOL sub_7100505c00(const ActorCommonData & tACDItem);  // Items.cpp (ethereal)
+extern "C" BOOL sub_7100505c90(const ActorCommonData & tACDItem);  // Items.cpp (sanctified)
+extern "C" BOOL sub_710050ece0(const ActorCommonData & tACDItem);  // Items.cpp (primalized)
 void UpdateViewItemUI(const UIID & idItemUI, const ActorCommonData & tACDItem, const ACDID idACDPlayer, const ACDID idACDOwner, const UIFilterType eFilterType, const BOOL bIsSelected, const BOOL bIsDetailedView, const BOOL bIsNew, const BOOL bIdentifyAllowed, const Blizzard::Time::Timestamp nExpiration)
 {
 
@@ -338,8 +341,12 @@ void UpdateViewItemUI(const UIID & idItemUI, const ActorCommonData & tACDItem, c
 
     AncientRank eAncientRank = ItemGetAncientRank(tACDItem);
     BOOL bIsIdentified = !ItemIsUnidentified(tACDItem);
+    BOOL bIsPrimalized = sub_710050ece0(tACDItem);
     UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".Ancient")).SetActive(eAncientRank == 1 && bIsIdentified);
-    UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".PrimalAncient")).SetActive(eAncientRank == 2 && bIsIdentified);
+    UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".PrimalAncient")).SetActive(eAncientRank == 2 && bIsIdentified && !bIsPrimalized);
+    UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".Ethereal")).SetActive(sub_7100505c00(tACDItem) && bIsIdentified);
+    UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".Sanctified")).SetActive(sub_7100505c90(tACDItem) && bIsIdentified);
+    UI_GetWindowFromID(UIIDCreateFromParent(idRoot, ".Primalized")).SetActive(bIsPrimalized && bIsIdentified);
 }
 
 
