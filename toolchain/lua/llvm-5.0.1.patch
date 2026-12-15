@@ -3,7 +3,7 @@
 @@ -94,6 +94,11 @@
  STATISTIC(NumShiftInserts, "Number of vector shift inserts");
  STATISTIC(NumOptimizedImms, "Number of times immediates were optimized");
- 
+
 +static cl::opt<bool> ExperimentNullFastISel(
 +    "aarch64-experiment-null-fast-isel", cl::Hidden,
 +    cl::desc("Experiment: suppress selector while retaining FastISel policy"),
@@ -20,12 +20,12 @@
 +    return nullptr;
    return AArch64::createFastISel(funcInfo, libInfo);
  }
- 
+
 --- a/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
 +++ b/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
 @@ -54,6 +54,18 @@
  STATISTIC(SlicedLoads, "Number of load sliced");
- 
+
  namespace {
 +  static cl::opt<bool> ExperimentDeferO0TruncLoadStore(
 +      "experiment-defer-o0-trunc-load-store", cl::Hidden, cl::init(false),
@@ -45,22 +45,22 @@
 @@ -11404,7 +11416,8 @@
      }
    }
- 
+
 -  if (LD->isUnindexed()) {
 +  if (LD->isUnindexed() &&
 +      !(ExperimentDisableO0LoadChain && OptLevel == CodeGenOpt::None)) {
      // Walk up chain skipping non-aliasing memory nodes.
      SDValue BetterChain = FindBetterChain(N, Chain);
- 
+
 @@ -11433,7 +11446,8 @@
    }
- 
+
    // Try transforming N to an indexed load.
 -  if (CombineToPreIndexedLoadStore(N) || CombineToPostIndexedLoadStore(N))
 +  if (!(ExperimentDisableO0IndexedLoads && OptLevel == CodeGenOpt::None) &&
 +      (CombineToPreIndexedLoadStore(N) || CombineToPostIndexedLoadStore(N)))
      return SDValue(N, 0);
- 
+
    // Try to slice up N to more direct loads if the slices are mapped to
 @@ -13352,6 +13366,22 @@
        && Value.getNode()->hasOneUse() && ST->isUnindexed() &&
@@ -90,7 +90,7 @@
 @@ -375,6 +375,65 @@
    }
  }
- 
+
 +static cl::opt<bool> ExperimentFoldO0SubregRoundtrip(
 +    "experiment-fold-o0-subreg-roundtrip", cl::Hidden, cl::init(false),
 +    cl::desc("Fold narrow extract of undef-based insert before O0 fast RA"));
@@ -155,11 +155,11 @@
    if (mf.getProperties().hasProperty(
 @@ -615,6 +674,8 @@
    }
- 
+
    TLI->finalizeLowering(*MF);
 +
 +  foldO0SubregRoundtrips(*MF, MRI, TRI);
- 
+
    // Release function-specific state. SDB and CurDAG are already cleared
    // at this point.
 --- a/lib/Target/AArch64/AArch64ISelDAGToDAG.cpp
@@ -172,9 +172,9 @@
 +static cl::opt<bool> ExperimentSignExtendO0ByteStore(
 +    "experiment-sign-extend-o0-byte-store", cl::Hidden, cl::init(false),
 +    cl::desc("Prefer a signed single-MOV constant for sole-use O0 byte stores"));
- 
+
  class AArch64DAGToDAGISel : public SelectionDAGISel {
- 
+
 @@ -2663,6 +2667,39 @@
      DEBUG(errs() << "== "; Node->dump(CurDAG); errs() << "\n");
      Node->setNodeId(-1);
@@ -213,14 +213,14 @@
 +      }
 +    }
    }
- 
+
    // Few custom selection stuff.
 --- a/lib/Target/AArch64/AArch64FrameLowering.cpp
 +++ b/lib/Target/AArch64/AArch64FrameLowering.cpp
 @@ -135,6 +135,11 @@
- 
+
  #define DEBUG_TYPE "frame-info"
- 
+
 +static cl::opt<bool> ExperimentSeparateCSRStackBump(
 +    "aarch64-experiment-separate-csr-stack-bump", cl::Hidden, cl::init(false),
 +    cl::desc("Keep callee-save and local stack adjustments separate, as LLVM "
@@ -232,13 +232,13 @@
 @@ -342,6 +347,9 @@
    const AArch64Subtarget &Subtarget = MF.getSubtarget<AArch64Subtarget>();
    const AArch64RegisterInfo *RegInfo = Subtarget.getRegisterInfo();
- 
+
 +  if (ExperimentSeparateCSRStackBump)
 +    return false;
 +
    if (AFI->getLocalStackSize() == 0)
      return false;
- 
+
 @@ -822,7 +830,8 @@
    // FIXME: Rather than doing the math here, we should instead just use
    // non-post-indexed loads for the restores if we aren't actually going to
@@ -267,13 +267,13 @@
 +static cl::opt<bool> ExperimentReserveLR(
 +    "aarch64-experiment-reserve-lr", cl::Hidden, cl::init(false),
 +    cl::desc("Never allocate the link register"));
- 
+
  BitVector
  AArch64RegisterInfo::getReservedRegs(const MachineFunction &MF) const {
 @@ -130,6 +135,9 @@
    if (hasBasePointer(MF))
      markSuperRegs(Reserved, AArch64::W19);
- 
+
 +  if (ExperimentReserveLR)
 +    markSuperRegs(Reserved, AArch64::W30);
 +
@@ -289,9 +289,9 @@
 +#include "llvm/Support/CommandLine.h"
  #include "llvm/Support/MathExtras.h"
  using namespace llvm;
- 
+
  #define AARCH64_EXPAND_PSEUDO_NAME "AArch64 pseudo instruction expansion pass"
- 
+
 +static cl::opt<bool> ExperimentMovHighFirst(
 +    "aarch64-experiment-mov-high-first", cl::Hidden, cl::init(false),
 +    cl::desc("Build wide constants from the highest 16-bit part down"));
@@ -309,7 +309,7 @@
    unsigned Imm16 = (Imm >> Shift) & Mask;
    bool DstIsDead = MI.getOperand(0).isDead();
 @@ -565,8 +572,8 @@
- 
+
    MachineInstrBuilder MIB2;
    unsigned Opc = (BitSize == 32 ? AArch64::MOVKWi : AArch64::MOVKXi);
 -  while (Shift < LastShift) {
