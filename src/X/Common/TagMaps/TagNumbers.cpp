@@ -179,8 +179,9 @@ uint32 TagNameToTag(const CRefString & sTag, TagBases eTagBase) {
     }
     return (uint32)-1;
 }
-// Original line 624. Body recovered from its inline site in AxeTagGetSNOName.
-inline SNO AxeTagToStringListSNO(const AxeTagType eTagType) {
+// Original line 624. This is a separate call from AxeTagGetSNOName.
+// Preserve the existing invalid-tag fallback; the original reports a fatal error.
+__attribute__((noinline)) SNO AxeTagToStringListSNO(const AxeTagType eTagType) {
     switch (eTagType) {
     case AXETAGTYPE_GIZMO_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_GIZMOS);
     case AXETAGTYPE_GAME_ERROR_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_GAME_ERRORS);
