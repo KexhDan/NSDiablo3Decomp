@@ -179,7 +179,7 @@ void* XRemoteHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, co
     ptBestNode = NULL;
     do {
         int32 nMinRemaining = 0x7fffffff;
-        XRemoteHeapNode* ptNode = m_ptFreeNodes[dwFreeSlot++];
+        XRemoteHeapNode* ptNode = m_ptFreeNodes[dwFreeSlot];
         while (ptNode != NULL) {
 
 
@@ -197,29 +197,29 @@ void* XRemoteHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, co
             }
             ptNode = ptNode->ptNextFreeNode;
         }
-        if (dwFreeSlot == 32) {
-            if (ptBestNode == NULL) {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                Unlock();
-                return NULL;
-            }
+        if (++dwFreeSlot == 32) {
             break;
         }
     } while (ptBestNode == NULL);
+
+    if (ptBestNode == NULL) {
+        Unlock();
+        return NULL;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     RemoveFromFreeList(ptBestNode);
 
@@ -818,7 +818,8 @@ inline void XRemoteHeap::Unlock() {
 
 inline int32 XRemoteHeap::NodeRemainingSpaceFor(XRemoteHeapNode* ptNode, size_t dwSize, size_t dwAlign) const {
     size_t dwBase = (size_t)ptNode->pData;
-    int64 nRemaining = (int64)(ptNode->dwSize - (((dwBase + (dwAlign - 1)) & ~(dwAlign - 1)) - dwBase) - dwSize);
+    size_t dwAlignedBase = (dwBase + (dwAlign - 1)) & ~(dwAlign - 1);
+    int64 nRemaining = (int64)(ptNode->dwSize - (dwAlignedBase - dwBase) - dwSize);
     return (int32)(nRemaining < 0x7fffffff ? nRemaining : 0x7fffffff);
 }
 
