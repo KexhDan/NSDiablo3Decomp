@@ -15,7 +15,7 @@ dmAABB dmTransformAABB(const dmTransform & transform, const dmAABB & localAABB);
 // dmTCManifold is defined in Collision/Functions/dmTCManifold.cpp; its header declaration is not in the adopted dmManifold.h.
 void dmTPManifold(dmManifold *, dmSATCache *, const dmTriangle *, const dmPolytope *, const dmTransform &);
 void dmTCManifold(dmManifold *, dmGJKCache *, const dmTriangle *, const dmCapsule *);
-#line 19 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/Contacts/dmMeshContact.cpp"
+#line 19 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/Contacts/dmMeshContact.cpp"
 // dm_maxManifoldPoints: name from the assertion text at 1095, value 4 from the compare against 5; no macro DIE survives.
 #define dm_maxManifoldPoints 4
 
@@ -297,7 +297,7 @@ void dmMeshContact::TimeOfImpact(dmTOIOutput * pOutput, dmWorld * pWorld, const 
             dm_float32 s1 = dmDot3_f32(cachedAxis, vB1 - vA1);
             dm_float32 s2 = dmDot3_f32(cachedAxis, vB2 - vA2);
             // Inferred: the original tests s1 > 0 and s2 > 0 first (two fcmp #0.0 / b.le), and column 37 is the "-" of s2 - s1 after them.
-            if (s1 > 0.0f && s2 > 0.0f && s2 - s1 >= -0.0164042f)
+            if (s1 > 0.0f && s2 > 0.0f && s2 - s1 >= -0.016404198f)
             {
                 continue;
             }

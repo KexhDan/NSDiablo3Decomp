@@ -1,8 +1,9 @@
+#define D3_DOMINO_PROJECT_INCLUDES // this file found dmBuffer.h through the project include path
 #include "../../Include/dmTreeMesh.h"
 #include "../../Include/dmMeshData.h"
 #include "../../Include/dmCollision.h"
 #include "../../Include/dmShapes.h"
-#line 5 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp"
+#line 5 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmTreeMesh.cpp"
 
 
 

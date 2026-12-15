@@ -191,7 +191,7 @@ int32 LeaderboardRiftEndDataSource::GetNumItems() const
 
 UIControlSourceKey LeaderboardRiftEndDataSource::GetSourceKeyForItem(const int32) const
 {
-    return UIControlSourceKey::Parse("Console_RiftsVictoryScreen:Console_RiftsVictoryScreen.LayoutRoot.LeaderboardListListItem", -1, NULL, NULL);
+    return UIControlSourceKey::Parse("Console_RiftsVictoryScreen:Console_RiftsVictoryScreen.LayoutRoot.LeaderboardListListItem_Switch", -1, NULL, NULL);
 }
 
 void LeaderboardRiftEndDataSource::InitializeItemUI(const UIConsoleListBox &, const UIID & idItemUI, const int32)

@@ -31,7 +31,7 @@
 // Author: kenton@google.com (Kenton Varda)
 //  Based on original Protocol Buffers design by
 //  Sanjay Ghemawat, Jeff Dean, and others.
-
+#define D3_PROTOBUF_LIBRARY_SOURCE // the library saw its own headers as ../src
 #include "../../../../../../blz/include/blz/algo_sort.h"
 #include "../../../../../../blz/include/blz/set.h"
 #include "generated_message_reflection.h"

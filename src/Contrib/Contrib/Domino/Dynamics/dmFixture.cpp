@@ -33,7 +33,7 @@ bool dmShouldCollide(const dmFilter& filterA, const dmFilter& filterB)
 // The original proxy sentinel is named by the assertion and compares to -1.
 static const dm_int32 dm_nullProxy = -1;
 
-#line 326 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
+#line 326 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
 void dmFixture::CreateProxy(dmWorld* pWorld, const dmMtx& transform)
 {
     dmAssert(m_proxyId == dm_nullProxy);
@@ -131,7 +131,7 @@ template <typename T> const T* dmPool<T>::Get(dm_int32 index) const
 }
 
 // On its DWARF lines 79-181 (relocated below). Member stores in row order: 88 m_ownerIndex, 91 m_proxyId, 92 m_contactListKey, 95 m_pShape, 96 m_minRadius (tab columns 15/12/19/11/14).
-#line 79 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
+#line 79 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
 void dmFixture::Create(dmWorld* pWorld, const dmFixtureDef* pDef)
 {
     m_pUserData = pDef->m_pUserData;
@@ -235,7 +235,7 @@ void dmFixture::Create(dmWorld* pWorld, const dmFixtureDef* pDef)
 
     ++m_revision;
 }
-#line 179 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
+#line 179 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
 
 void dmFixture::Destroy(dmWorld* pWorld)
 {
@@ -295,13 +295,13 @@ void dmFixture::Destroy(dmWorld* pWorld)
         }
         else
         {
-#line 250 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
+#line 250 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
             dmAssert(false);
         }
         break;
     }
     default:
-#line 256 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
+#line 256 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmFixture.cpp"
         dmAssert(false);
         break;
     }

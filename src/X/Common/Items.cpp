@@ -470,6 +470,11 @@ extern const AttribTooltipInfo ctAttribTooltipInfoPrimary[] =
     AttribTooltipInfo(StringListGetLabelHandle("Amplify_Damage_Type_Percent#Poison"), RT_PERCENT, TAT_BASIC, MakeAttribKey(ATTRIBUTE_AMPLIFYDAMAGE_TYPE_PERCENT, 4), ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
     AttribTooltipInfo(StringListGetLabelHandle("Amplify_Damage_Percent"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_AMPLIFYDAMAGE_PERCENT, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
     AttribTooltipInfo(StringListGetLabelHandle("Hitpoints_On_Hit"), RT_VALUE, TAT_BASIC, ATTRIBUTE_HITPOINTS_ON_HIT, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
+    AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Barbarian"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_BARBARIAN, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
+    AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Crusader"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_CRUSADER, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
+    AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Demonhunter"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_DEMONHUNTER, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
+    AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Monk"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_MONK, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
+    AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Necromancer"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_NECROMANCER, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
     AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Witchdoctor"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_WITCHDOCTOR, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
     AttribTooltipInfo(StringListGetLabelHandle("Damage_Percent_Bonus_Wizard"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_DAMAGE_PERCENT_BONUS_WIZARD, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
     AttribTooltipInfo(StringListGetLabelHandle("Steal_Health_Percent"), RT_PERCENT, TAT_BASIC, ATTRIBUTE_STEAL_HEALTH_PERCENT, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
@@ -686,11 +691,6 @@ extern const AttribTooltipInfo ctAttribTooltipInfoTrailing[] =
     AttribTooltipInfo(StringListGetLabelHandle("Movement_Speed"), RT_PERCENT, TAT_CONSOLE, ATTRIBUTE_MOVEMENT_SCALAR, ATTRIBUTE_NONE, ATTRIBUTE_NONE, NULL, NULL, ATTRIBUTE_NONE, FALSE),
 };
 extern const int32 cgNumTooltipAttribsTrailing = sizeof(ctAttribTooltipInfoTrailing) / sizeof(ctAttribTooltipInfoTrailing[0]);  // line 669
-
-
-
-
-
 
 
 

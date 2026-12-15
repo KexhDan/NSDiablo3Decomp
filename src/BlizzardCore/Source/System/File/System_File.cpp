@@ -951,7 +951,7 @@ bool GetFileInfo(const char * path, FileInfo * info)
 // FileAPI.cpp:225
 const FileInfo * GetFileInfo(Stream file)
 {
-    static FileInfo s_noinfo;
+    static const FileInfo s_noinfo = { NULL, -1 };
     FileSystemPtr mgr = GetFilesystem<false>();
     System_File::Stacked::FileParms parms;
     parms.verb = &FileSystem::Functions::getfileinfo;

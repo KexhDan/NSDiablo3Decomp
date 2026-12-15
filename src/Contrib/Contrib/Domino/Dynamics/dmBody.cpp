@@ -12,7 +12,7 @@
 #include "../Include/dmShapes.h"
 #include <float.h>
 #include <string.h>
-
+#line 16 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/dmBody.cpp"
 extern const dmBodyId dm_nullBodyId;
 // Invented declaration (DWARF has only a declaration of class dmDestructionListener): Destroy calls vtable slots 2/3 with dmJointId / dmFixtureId; the name SayGoodbye fits columns 168:47 and 190:47.
 class dmDestructionListener

@@ -22,7 +22,7 @@ static blz::vector<unk_1a39a58_entry> unk_1a39a58 = {
     {GLOBALSNO_UBER_BOSS_WORLD_03, GLOBALSNO_UNK_708}
 };
 
-static blz::vector<int32> unk_1a39a70 = {3, 0, 1, 2};
+static blz::vector<uint32> unk_1a39a70 = {3, 0, 1, 2};
 
 extern "C" void sub_71007d4890(TimerID, DataID idOwner, void *param)
 {

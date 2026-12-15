@@ -5,7 +5,7 @@
 #include "../../Common/dmPoolAllocator.h"
 
 // NON_MATCHING: same 56 bytes, five instructions differ in zero-store scheduling (ours stores m_isTriangle first). On DWARF lines 47-66; all zero stores of 0x20-0x4b carry row 55:14 in the original. Tried three statement orders and a chained count assignment: no change.
-#line 47 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 47 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dmPolytope::dmPolytope()
 {
 	m_type = e_polytope;
@@ -26,7 +26,7 @@ dmPolytope::dmPolytope()
 	m_pAllocator = 0;
 	m_isTriangle = false;
 }
-#line 69 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 69 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dmPolytope::~dmPolytope()
 {
 
@@ -47,7 +47,7 @@ dmPolytope::~dmPolytope()
 
 }
 
-#line 147 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 147 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 void dmPolytope::SetAsTriangle(dm_vec4 * aVertices, dm_vec4 * aPlaneBuffer,
     dmSubEdge * aSubEdges, dm_uint8 * aFaceSubEdges)
 {
@@ -62,7 +62,7 @@ void dmPolytope::SetAsTriangle(dm_vec4 * aVertices, dm_vec4 * aPlaneBuffer,
     m_area = 0.5f * length;
     m_volume = 0.0f;
     const dm_float32 dm_epsilon = 1.1920928955078125e-7f;
-#line 163 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 163 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dmAssert(length > dm_epsilon);
     n = dmNormalize3(n);
     m_aPlanes[0] = n;
@@ -77,19 +77,19 @@ void dmPolytope::SetAsTriangle(dm_vec4 * aVertices, dm_vec4 * aPlaneBuffer,
     m_isTriangle = true;
 }
 
-#line 353 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 353 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_vec4 dmPolytope::ComputeSurfaceArea() const
 {
     return dmV4(m_area);
 }
 
-#line 359 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 359 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_vec4 dmPolytope::ComputeVolume() const
 {
     return dmV4(m_volume);
 }
 
-#line 733 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 733 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_float32 dmPolytope::ComputeMinRadius() const
 { // Inference: initial radius is the maximum finite float, from the original constant at 0x7100e3bf08.
 	dm_float32 radius = 3.4028234663852886e+38f;
@@ -103,7 +103,7 @@ dm_float32 dmPolytope::ComputeMinRadius() const
 	return radius;
 }
 
-#line 747 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 747 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_float32 dmPolytope::ComputeMaxRadius() const
 {
 	dm_float32 radius = 0.0f;
@@ -119,7 +119,7 @@ dm_float32 dmPolytope::ComputeMaxRadius() const
 #include "../../Include/dmCollision.h"
 #include "../Functions/dmDistance.h"
 
-#line 365 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 365 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dmAABB dmPolytope::GetAABB(const dmMtx & xf) const
 {
 	dm_vec4 lower =  dm_vec4_maxFloat;
@@ -142,7 +142,7 @@ dmAABB dmPolytope::GetAABB(const dmMtx & xf) const
 	return aabb;
 }
 
-#line 388 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 388 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dmAABB dmPolytope::GetSweptAABB(const dmMtx & xf1, const dmMtx & xf2) const
 {
 	dm_vec4 lower =  dm_vec4_maxFloat;
@@ -169,7 +169,7 @@ dmAABB dmPolytope::GetSweptAABB(const dmMtx & xf1, const dmMtx & xf2) const
 	return aabb;
 }
 
-#line 498 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 498 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 bool dmPolytope::TestOverlap(const dmSphere & sphere) const
 {
 	dmDistanceInput input;
@@ -191,13 +191,13 @@ bool dmPolytope::TestOverlap(const dmSphere & sphere) const
 	return false;
 }
 
-#line 1083 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1083 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_int32 dmPartialPolytope::GetSupport(dm_vec4 * pVertex, dm_vec4Arg direction) const
 {
 	dm_vec4 bestVertex = m_aVertices[0];
 	dm_vec4 bestDot = dmDot3(direction, bestVertex);
 	dmVecI32 bestIndexVec;
-#line 1087 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1087 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 	dmVecI32 indexVec;
 	// Inference: index zero initialization is eliminated; final selected indices are 0, 1, or 2.
 	bestIndexVec.i[0] = 0;
@@ -221,7 +221,7 @@ dm_int32 dmPartialPolytope::GetSupport(dm_vec4 * pVertex, dm_vec4Arg direction) 
 	return bestIndex;
 }
 
-#line 714 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 714 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_int32 dmPolytope::FindEdge(dm_int32 i1, dm_int32 i2) const
 {
 	for (dm_int32 i = 0; i < m_subEdgeCount; ++i)
@@ -240,7 +240,7 @@ dm_int32 dmPolytope::FindEdge(dm_int32 i1, dm_int32 i2) const
 	return -1;
 }
 
-#line 571 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 571 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_int32 dmPolytope::GetSupport(dm_vec4 * pVertex, dm_vec4Arg direction) const
 {
 	dmAssert(m_vertexCount > 0);
@@ -248,7 +248,7 @@ dm_int32 dmPolytope::GetSupport(dm_vec4 * pVertex, dm_vec4Arg direction) const
 	dm_vec4 bestVertex = m_aVertices[0];
 	dm_vec4 bestDot = dmDot3(direction, bestVertex); // Inference: the original zeroes both index vectors before the loop.
 	dmVecI32 bestIndexVec = { 0 };
-#line 577 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 577 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 	dmVecI32 indexVec = { 0 };
 
 
@@ -272,7 +272,7 @@ dm_int32 dmPolytope::GetSupport(dm_vec4 * pVertex, dm_vec4Arg direction) const
 	return bestIndex;
 }
 
-#line 601 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 601 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dm_int32 dmPolytope::GetSupportFace(dm_vec4Arg direction, dm_int32 vertexIndex) const
 {
 	dmAssert(0 < m_faceCount);
@@ -304,7 +304,7 @@ dm_int32 dmPolytope::GetSupportFace(dm_vec4Arg direction, dm_int32 vertexIndex) 
 	return face;
 }
 
-#line 520 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 520 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 void dmPolytope::ApplyScale(dm_vec4Arg scale)
 {
 	for (dm_int32 i = 0; i < m_vertexCount; ++i)
@@ -355,7 +355,7 @@ void dmPolytope::ApplyScale(dm_vec4Arg scale)
 	}
 }
 
-#line 970 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 970 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 void dmPartialPolytope::Create(const dmTriangle * pTri)
 { // Inference: tolerance literal is original immediate float bits 0x35a00000.
 	const dm_vec4 tol = dmVecSet(1.1920928955078125e-6f);
@@ -430,12 +430,12 @@ void dmPartialPolytope::Create(const dmTriangle * pTri)
 
 
 
-#line 1042 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1042 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 
 bool dmPartialPolytope::CheckAxis(dm_vec4Arg a) const
 {
 // Inference: literal spelling reproduces original cos5deg bits 0x3f7f064f.
-#line 1045 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1045 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     const dm_vec4 cos5deg = dmVecSet(0.99619f);
     const dm_vec4 n = m_aPlanes[0];
 
@@ -444,7 +444,7 @@ bool dmPartialPolytope::CheckAxis(dm_vec4Arg a) const
     if (dmGT(d, cos5deg))
     {
 // Inference: the original line-zero true result belongs to this early return.
-#line 1052 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1052 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         return true;
     }
 
@@ -461,7 +461,7 @@ bool dmPartialPolytope::CheckAxis(dm_vec4Arg a) const
     {
         dm_vec4 t1 = dmScalarTripleProduct(v2 - v1, a, m_aPlanes[1]);
 // Inference: original shared tail returns the nonnegative triple product for each selected edge.
-#line 1067 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1067 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         return dmGEZ(t1);
     }
 
@@ -470,7 +470,7 @@ bool dmPartialPolytope::CheckAxis(dm_vec4Arg a) const
     {
         dm_vec4 t2 = dmScalarTripleProduct(v3 - v2, a, m_aPlanes[2]);
 // Inference: original shared tail returns the nonnegative triple product for each selected edge.
-#line 1074 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 1074 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         return dmGEZ(t2);
     }
 
@@ -479,7 +479,7 @@ bool dmPartialPolytope::CheckAxis(dm_vec4Arg a) const
     return dmGEZ(t3);
 }
 
-#line 303 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 303 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 
 dm_vec4 dmPolytope::ComputeProjectedSurfaceArea(dm_vec4Arg dir) const
 { // Inference: original zero vector seeds the projected-area accumulator.
@@ -528,7 +528,7 @@ dm_vec4 dmPolytope::ComputeProjectedSurfaceArea(dm_vec4Arg dir) const
 
 }
 
-#line 418 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 418 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 
 bool dmPolytope::RayCast(dmRayCastOutput * pOutput, const dmRayCastInput * pInput, const dmTransform & xf) const
 {
@@ -608,7 +608,7 @@ bool dmPolytope::RayCast(dmRayCastOutput * pOutput, const dmRayCastInput * pInpu
     return false;
 }
 
-#line 203 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 203 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 // NON_MATCHING: 6 of 278 instructions differ (register/scheduling) after the dmPolytope.h accessor bodies landed.
 void dmPolytope::ComputeMass(dmMassData * pMassData, dm_float32 density) const
 {
@@ -645,25 +645,25 @@ void dmPolytope::ComputeMass(dmMassData * pMassData, dm_float32 density) const
             dm_vec4 d = dmCross(e1, e2);
 
             dm_vec4 f1;
-#line 238 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 238 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 f2;
-#line 238 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 238 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 f3;
-#line 238 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 238 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 g1;
-#line 238 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 238 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 g2;
-#line 238 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 238 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 g3;
             dm_vec4 temp0;
-#line 239 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 239 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 temp1;
-#line 239 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 239 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             dm_vec4 temp2;
             temp0 = v1 + v2;
             f1 = temp0 + v3;
     // Inference: invariant v1 square is hoisted from this source line in the original.
-#line 242 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 242 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
             temp1 = v1 * v1;
             temp2 = temp1 + v2 * temp0;
             f2 = temp2 + v3 * f1;
@@ -700,7 +700,7 @@ void dmPolytope::ComputeMass(dmMassData * pMassData, dm_float32 density) const
 
     dm_vec4 volume = integral1;
     // Inference: original zero result initializes the centroid for nonpositive volume.
-#line 277 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 277 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_vec4 centroid = dmVecSet(0.0f);
 
     if (dmGTZ(volume))
@@ -714,14 +714,14 @@ void dmPolytope::ComputeMass(dmMassData * pMassData, dm_float32 density) const
 
 
     dm_float32 xx = dmGetX(integral3);
-#line 289 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 289 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_float32 yy = dmGetY(integral3);
-#line 289 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 289 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_float32 zz = dmGetZ(integral3);
     dm_float32 xy = dmGetX(integral4);
-#line 290 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 290 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_float32 zx = dmGetZ(integral4);
-#line 290 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 290 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_float32 yz = dmGetY(integral4);
     // Inference: no original initialization of I.p is observable; retain default initialization.
     dmMtx I;
@@ -737,14 +737,14 @@ void dmPolytope::ComputeMass(dmMassData * pMassData, dm_float32 density) const
 
 
 
-#line 24 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 24 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 // DWARF 07de6751: no standalone body to check; recovered from its real Create inline instances.
 static dm_vec4 sConvert(const dmFloat3 & f)
 {
     return dmVecSet(f.x, f.y, f.z);
 }
 
-#line 90 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 90 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 
 void dmPolytope::Create(const dmPolytopeData * pData, const dmTransform & xf, dm_float32 scale, dmPoolAllocator * pAllocator)
 {
@@ -762,31 +762,31 @@ void dmPolytope::Create(const dmPolytopeData * pData, const dmTransform & xf, dm
     {
         m_pAllocator = pAllocator;
     // Inference: typed allocation casts convert the allocator void* result to the DWARF field types; no pointer arithmetic.
-#line 106 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 106 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aVertices = (dm_vec4 *)m_pAllocator->Allocate(m_vertexCount * sizeof(dm_vec4), false);
     // Inference: allocator void* result is converted to the DWARF dm_vec4* field type.
-#line 107 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 107 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aPlanes = (dm_vec4 *)m_pAllocator->Allocate(m_faceCount * sizeof(dm_vec4), false);
     // Inference: allocator void* result is converted to the DWARF dm_uint8* field type.
-#line 108 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 108 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aFaceSubEdges = (dm_uint8 *)m_pAllocator->Allocate(m_faceCount, false);
     // Inference: allocator void* result is converted to the DWARF dmSubEdge* field type.
-#line 109 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 109 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aSubEdges = (dmSubEdge *)m_pAllocator->Allocate(m_subEdgeCount * sizeof(dmSubEdge), false);
     }
     else
     {
     // Inference: dmAlloc void* result is converted to the DWARF dm_vec4* field type.
-#line 113 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 113 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aVertices = (dm_vec4 *)dmAlloc(m_vertexCount * sizeof(dm_vec4));
     // Inference: dmAlloc void* result is converted to the DWARF dm_vec4* field type.
-#line 114 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 114 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aPlanes = (dm_vec4 *)dmAlloc(m_faceCount * sizeof(dm_vec4));
     // Inference: dmAlloc void* result is converted to the DWARF dm_uint8* field type.
-#line 115 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 115 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aFaceSubEdges = (dm_uint8 *)dmAlloc(m_faceCount);
     // Inference: dmAlloc void* result is converted to the DWARF dmSubEdge* field type.
-#line 116 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 116 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         m_aSubEdges = (dmSubEdge *)dmAlloc(m_subEdgeCount * sizeof(dmSubEdge));
     }
 
@@ -810,7 +810,7 @@ void dmPolytope::Create(const dmPolytopeData * pData, const dmTransform & xf, dm
     }
 }
 
-#line 760 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 760 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 // No standalone original body to check; DWARF 07de96fc and real caller inline instructions supply this helper.
 static dm_vec4 sTetrahedronVolume(
     dm_vec4 * c,
@@ -837,7 +837,7 @@ static dm_vec4 sClipTriangle(dm_vec4 * c, dm_vec4Arg p,
 
     dm_vec4 vc1 = v1 + d1 / (d1 - d2) * (v2 - v1);
     // Inference: original branch sums begin with a zero-volume accumulator.
-#line 785 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 785 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
     dm_vec4 volume = dmVecSet(0.0f);
 
     if (dmLTZ(d1))
@@ -913,7 +913,7 @@ dm_vec4 dmPolytope::ComputeSubmergedVolume(dm_vec4 * pCentroid, const dmTransfor
     {
         *pCentroid = dmVecSet(0.0f);
     // Inference: original shared exit returns zero after clearing the centroid.
-#line 859 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 859 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         return dmVecSet(0.0f);
     }
 
@@ -991,10 +991,10 @@ dm_vec4 dmPolytope::ComputeSubmergedVolume(dm_vec4 * pCentroid, const dmTransfor
     if (dmLT(volume, dm_vec4_epsilon))
     {
     // Inference: original shared zero-volume tail clears the centroid.
-#line 935 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 935 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         *pCentroid = dmVecSet(0.0f);
     // Inference: original shared exit returns zero after clearing the centroid.
-#line 936 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
+#line 936 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
         return dmVecSet(0.0f);
     }
 

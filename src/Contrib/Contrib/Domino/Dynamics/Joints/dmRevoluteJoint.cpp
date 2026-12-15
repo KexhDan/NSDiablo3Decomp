@@ -451,13 +451,13 @@ void dmRevoluteJoint::SolvePositionConstraints(dmSolverData * pData, const dmJoi
         else if (angle <= m_lowerAngle)
         {
 
-            dm_float32 C = 0.2f * dmClamp(angle - m_lowerAngle + 0.034906585f, -0.5235988f, 0.0f);
+            dm_float32 C = 0.2f * dmClamp(angle - m_lowerAngle + 0.0349065885f, -0.5235988f, 0.0f);
             impulse = -mass * dmV4(C);
         }
         else if (angle >= m_upperAngle)
         {
 
-            dm_float32 C = 0.2f * dmClamp(angle - m_upperAngle - 0.034906585f, 0.0f, 0.5235988f);
+            dm_float32 C = 0.2f * dmClamp(angle - m_upperAngle - 0.0349065885f, 0.0f, 0.5235988f);
             impulse = -mass * dmV4(C);
         }
 

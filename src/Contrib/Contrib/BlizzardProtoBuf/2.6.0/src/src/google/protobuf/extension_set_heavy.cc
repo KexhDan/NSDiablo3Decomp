@@ -34,7 +34,7 @@
 //
 // Contains methods defined in extension_set.h which cannot be part of the
 // lite library because they use descriptors or reflection.
-
+#define D3_PROTOBUF_LIBRARY_SOURCE // the library saw its own headers as ../src
 #include "descriptor.h"
 #include "descriptor.pb.h"
 #include "extension_set.h"

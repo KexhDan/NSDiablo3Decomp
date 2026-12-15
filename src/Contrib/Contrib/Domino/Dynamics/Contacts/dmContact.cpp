@@ -47,7 +47,7 @@ bool dmContact::Create(dmWorld* pWorld, dm_int32 fixtureIndexA, dm_int32 fixture
     m_edges[1].m_ownerIndex = pFixtureB->m_ownerIndex;
     dmShape::Type typeA = pFixtureA->m_pShape->m_type;
     dmShape::Type typeB = pFixtureB->m_pShape->m_type;
-#line 48 "D:/BuildServer/2/work/code/branches/2_6_2/Contrib/Contrib/Domino/Dynamics/Contacts/dmContact.cpp"
+#line 48 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Dynamics/Contacts/dmContact.cpp"
     dmAssert(typeA >= typeB);
     m_isTouching = false;
     m_toiValid = false;

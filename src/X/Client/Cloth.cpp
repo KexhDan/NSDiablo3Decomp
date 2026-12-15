@@ -1106,7 +1106,7 @@ void Cloth::Staple()
 
                 const float flRealSqr = q.wdReal * q.wdReal;
                 const float flImagSqr = q.wvImag.x * q.wvImag.x + q.wvImag.y * q.wvImag.y + q.wvImag.z * q.wvImag.z;
-                if (flImagSqr + flRealSqr < EPSILON)
+                if (flImagSqr + flRealSqr < FLT_EPSILON)
                 {
                     q = ptIslandLoc->m_transform1.q;
                 }

@@ -176,8 +176,8 @@ inline void sGenerateStringHash(CHAR * szOutput, uint32 dwHash)
 const CHAR * MarkerNameGetString(uint32 dwHash)
 {
     static CHAR szServerMarkerName[128] = "#[0xXXXXXXXX]";
-    static CHAR szMainMarkerName[128] = "#[0x00000000]";
-    static CHAR szUnsafeMarkerName[128] = "#[0x00000000]";
+    static CHAR szMainMarkerName[128] = "#[0xXXXXXXXX]";
+    static CHAR szUnsafeMarkerName[128] = "#[0xXXXXXXXX]";
 
     if (ThreadGlobals::Get().m_nThreadIndex == THREADINDEX_SERVERWORKER)
     {
