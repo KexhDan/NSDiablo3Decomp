@@ -66,6 +66,13 @@ void UIInventoryAddSocketsView::SetAddSocketsRecipient(const ACDID idAddSocketsR
 
 
 
+// Reconstructed from the 2.7.7 targeted-use cancellation path.
+void UIInventoryAddSocketsView::ClearTargeting()
+{
+    SetAddSocketsItem(ACDID_INVALID);
+    SetAddSocketsRecipient(ACDID_INVALID);
+}
+
 // 2.7.7 calls separate state setters before the storyboard operations: sub_7100374540 / sub_7100374590
 // (declared in the header; defined in sub_7100374540.cpp because this file's Reset/StartAddingSockets must not inline them).
 void UIInventoryAddSocketsView::Reset()

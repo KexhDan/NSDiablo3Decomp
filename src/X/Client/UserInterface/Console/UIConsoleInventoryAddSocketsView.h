@@ -18,6 +18,8 @@ namespace Console {
 class UIInventoryAddSocketsView : public UIInventory::Console::UIInventoryView {  // size 0x70
 public:
     UIInventoryAddSocketsView(const UIID &);
+    // Clear both sides of a targeted item use when leaving the picker.
+    void ClearTargeting();
     void SetAddSocketsItem(const ACDID idAddSocketsItem);
     ACDID GetAddSocketsItem() const { return m_idAddSocketsItem; }  // line 33
     void SetAddSocketsRecipient(const ACDID idAddSocketsRecipient);
