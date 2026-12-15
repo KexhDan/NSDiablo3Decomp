@@ -124,7 +124,7 @@ bdUInt bdPacket::serialize(bdUByte8 *outBuffer,
     return totalBytesWritten;
 }
 
-bdBool bdPacket::deserialize(const bdUByte8 *inData, // NON_MATCHING: 1296 vs 1308; block placement only (one shared failure log at 242)
+bdBool bdPacket::deserialize(const bdUByte8 *inData,
                              const bdUInt inSize)
 {
     bdBool ok = false;
@@ -221,7 +221,7 @@ bdBool bdPacket::deserialize(const bdUByte8 *inData, // NON_MATCHING: 1296 vs 13
             ok = false;
             break;
         }
-        if (chunk.notNull())
+        if (chunk && ok)
         {
             if (type == BD_CT_DATA)
             {
