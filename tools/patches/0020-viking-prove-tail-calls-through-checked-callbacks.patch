@@ -1,0 +1,148 @@
+diff --git a/viking/src/tail_calls.rs b/viking/src/tail_calls.rs
+index 11e60aa..06b1638 100644
+--- a/viking/src/tail_calls.rs
++++ b/viking/src/tail_calls.rs
+@@ -7,10 +7,12 @@
+ //!   * SP is back at its entry value,
+ //!   * x30 holds the entry return address (never overwritten, or reloaded from
+ //!     the stack slot it was saved to), and
+-//!   * the branch register was produced in the same straight-line block by a
+-//!     plain 64-bit LDR (immediate forms) or a register MOV, never by address
+-//!     arithmetic (ADR/ADRP/ADD/SUB) or a register-offset load, which is how
+-//!     jump tables and other computed local targets are formed.
++//!   * the branch register was produced on every path by a plain 64-bit LDR
++//!     (immediate forms) or a register MOV whose source is such a load or an
++//!     argument the function was entered with; never by address arithmetic
++//!     (ADR/ADRP/ADD/SUB) or a register-offset load, which is how jump tables
++//!     and other computed local targets are formed. Conditional branches in
++//!     between, such as the null check in `if (callback) callback()`, are fine.
+ //! Anything else stays an unresolved edge.
+ use super::FlowNode;
+ use std::collections::BTreeSet;
+@@ -200,24 +202,34 @@ fn step(frame: &mut Frame, word: u32) {
+     }
+ }
+ 
+-fn frames(words: &[u32], nodes: &[FlowNode]) -> Vec<Option<Frame>> {
+-    let count = nodes.len();
+-    let mut reached = vec![false; count];
+-    let mut stack = if count == 0 { vec![] } else { vec![0] };
++fn reachable(nodes: &[FlowNode]) -> Vec<bool> {
++    let mut reached = vec![false; nodes.len()];
++    let mut stack = if nodes.is_empty() { vec![] } else { vec![0] };
+     while let Some(n) = stack.pop() {
+         if !reached[n] {
+             reached[n] = true;
+-            stack.extend(nodes[n].successors.iter().copied().filter(|&t| t < count));
++            stack.extend(nodes[n].successors.iter().copied().filter(|&t| t < nodes.len()));
+         }
+     }
+-    let mut incoming = vec![Vec::new(); count];
++    reached
++}
++
++fn predecessors(nodes: &[FlowNode]) -> Vec<Vec<usize>> {
++    let mut incoming = vec![Vec::new(); nodes.len()];
+     for (source, node) in nodes.iter().enumerate() {
+         for &target in &node.successors {
+-            if target < count {
++            if target < nodes.len() {
+                 incoming[target].push(source);
+             }
+         }
+     }
++    incoming
++}
++
++fn frames(words: &[u32], nodes: &[FlowNode]) -> Vec<Option<Frame>> {
++    let count = nodes.len();
++    let reached = reachable(nodes);
++    let incoming = predecessors(nodes);
+     let mut output: Vec<Option<Frame>> = vec![None; count];
+     let entry_of = |n: usize, output: &Vec<Option<Frame>>| -> Option<Frame> {
+         let mut result = if n == 0 { Some(Frame::entry()) } else { None };
+@@ -262,39 +274,60 @@ fn frames(words: &[u32], nodes: &[FlowNode]) -> Vec<Option<Frame>> {
+     (0..count).map(|n| if reached[n] { entry_of(n, &output) } else { None }).collect()
+ }
+ 
+-/// The branch register must come from a plain LDR (immediate forms) or MOV in
+-/// the same straight-line run, with no address arithmetic.
++/// Does this word write the 64-bit register `reg`? Errs towards "yes".
++fn writes(word: u32, node: &FlowNode, reg: u32) -> bool {
++    if node.killed.contains(&(reg as u8)) {
++        return true; // includes the caller-saved registers at BL / BLR
++    }
++    let branch = word & 0x1c00_0000 == 0x1400_0000;
++    let store = (word & 0x3a00_0000 == 0x3800_0000 && word & (3 << 22) == 0)
++        || (word & 0x3a00_0000 == 0x2800_0000 && (word >> 22) & 1 == 0);
++    word & 31 == reg && !branch && !store
++}
++
++/// On every modelled path back from the branch, the last value given to the
++/// branch register must be a plain 64-bit LDR (immediate forms), possibly
++/// passed on by full-width register MOVs, or a MOV from an argument register
++/// the function was entered with. A register the function never sets stays
++/// unresolved, as before. Conditional branches on the way (the null check in
++/// `if (callback) callback(...)`) do not change the value. Any other writer,
++/// and any predecessor the CFG cannot reach, refuses the proof.
+ fn plain_source(words: &[u32], nodes: &[FlowNode], branch: usize) -> bool {
+-    let target = (words[branch] >> 5) & 31;
+-    let mut at = branch;
+-    for _ in 0..32 {
+-        if at == 0 {
+-            return false;
+-        }
+-        let previous = at - 1;
+-        if nodes[previous].successors != [at] {
+-            return false;
++    let reached = reachable(nodes);
++    let incoming = predecessors(nodes);
++    let mut seen = BTreeSet::new();
++    let mut work = vec![(branch, (words[branch] >> 5) & 31, false)];
++    while let Some((at, reg, moved)) = work.pop() {
++        if !seen.insert((at, reg, moved)) {
++            continue;
+         }
+-        let word = words[previous];
+-        let writes_target = word & 31 == target
+-            && !(word & 0x3a00_0000 == 0x3800_0000 && word & (3 << 22) == 0) // store
+-            && !(word & 0x3a00_0000 == 0x2800_0000 && (word >> 22) & 1 == 0);
+-        let pair_writes = word & 0x3a00_0000 == 0x2800_0000
+-            && (word >> 22) & 1 == 1
+-            && (word >> 10) & 31 == target;
+-        if pair_writes {
++        if at == 0 && (reg > 7 || !moved) {
+             return false;
+         }
+-        if writes_target {
++        for &previous in &incoming[at] {
++            if !reached[previous] {
++                return false;
++            }
++            let word = words[previous];
++            if !writes(word, &nodes[previous], reg) {
++                work.push((previous, reg, moved));
++                continue;
++            }
+             // LDR Xt, [Xn, #imm] (unsigned offset), LDUR / pre / post index.
+             let ldr_unsigned = word & 0xffc0_0000 == 0xf940_0000;
+             let ldr_unscaled = word & 0xffe0_0000 == 0xf840_0000 && (word >> 10) & 3 != 2;
+-            let mov = word & 0xffe0_ffe0 == 0xaa00_03e0;
+-            return ldr_unsigned || ldr_unscaled || mov;
++            if word & 31 == reg && (ldr_unsigned || ldr_unscaled) {
++                continue;
++            }
++            let source = (word >> 16) & 31;
++            if word & 31 == reg && word & 0xffe0_ffe0 == 0xaa00_03e0 && source != 31 {
++                work.push((previous, source, true));
++                continue;
++            }
++            return false;
+         }
+-        at = previous;
+     }
+-    false
++    true
+ }
+ 
+ /// Marks proven tail calls as exits. Returns whether anything changed.

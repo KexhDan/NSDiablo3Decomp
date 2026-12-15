@@ -9462,6 +9462,25 @@ BOOL ItemIsAddSocketsItem(const ActorCommonData & tACDItem)
 
 
 
+// Console targeted-use actor tags in 2.7.7. Keep them local to these
+// predicates rather than changing the older ItemUseType count.
+static constexpr int32 ITEM_USE_SOUL_SHARD_EMBER = 71;
+static constexpr int32 ITEM_USE_ANGELIC_CRUCIBLE = 72;
+
+extern "C" BOOL sub_7100504970(const ActorCommonData & tACDItem)
+{
+    if (!tACDItem.IsItem())
+        return FALSE;
+    return ItemGetUseType(tACDItem) == ITEM_USE_SOUL_SHARD_EMBER;
+}
+
+extern "C" BOOL sub_71005049f0(const ActorCommonData & tACDItem)
+{
+    if (!tACDItem.IsItem())
+        return FALSE;
+    return ItemGetUseType(tACDItem) == ITEM_USE_ANGELIC_CRUCIBLE;
+}
+
 BOOL ItemIsTradeable(const Player & tOwner, const Player * ptPlayerDest, const ActorCommonData & tACDItem, const BOOL bCheckSockets)
 {
     if (!tACDItem.IsItem())

@@ -394,12 +394,12 @@ SeasonState GetSeasonState()  // line 1231
     return (SeasonState)s_varSeasonState.Get();
 }
 
-// NON_MATCHING: clang combines the false and low-bit return paths.
 extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags)
 {
-    if (!uSeasonCreated || GetSeasonNum() != uSeasonCreated)
-        return FALSE;
-    return GetSeasonState() != SEASON_STATE_ENDED && (uFlags & 1);
+    BOOL bActive = uFlags & 1;
+    if (!uSeasonCreated || GetSeasonNum() != uSeasonCreated || GetSeasonState() == SEASON_STATE_ENDED)
+        bActive = FALSE;
+    return bActive;
 }
 
 uint32 GetLeaderboardEra()  // line 1276
