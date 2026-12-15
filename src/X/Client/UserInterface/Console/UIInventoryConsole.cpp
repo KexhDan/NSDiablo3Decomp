@@ -3420,6 +3420,10 @@ public:
     BOOL AcceptsTarget(const ActorCommonData & item) const;
     void Reset();
     void ClearSelection();
+    void ClearTargeting();
+    BOOL HasSource(const ActorCommonData & item) const;
+    // Caller must validate the source with HasSource before selecting it.
+    void SelectForSource(ACDID id);
     void SelectItem(ACDID id);
     void SetSource(ACDID id);
     void SetRecipient(ACDID id);
@@ -3476,6 +3480,30 @@ BOOL TargetedUseManager::AcceptsTarget(const ActorCommonData & item) const
 void TargetedUseManager::Reset()
 {
     active->view->Reset();
+}
+
+void TargetedUseManager::ClearTargeting()
+{
+    active->view->ClearTargeting();
+}
+
+BOOL TargetedUseManager::HasSource(const ActorCommonData & item) const
+{
+    return blz::find_if(views.begin(), views.end(),
+        [&item](blz::shared_ptr<TargetedUseDescriptor> descriptor) {
+            return descriptor->acceptsSource(item);
+        }) != views.end();
+}
+
+void TargetedUseManager::SelectForSource(ACDID id)
+{
+    const ActorCommonData & item = ACDGet(id);
+    auto found = blz::find_if(views.begin(), views.end(),
+        [&item](blz::shared_ptr<TargetedUseDescriptor> descriptor) {
+            return descriptor->acceptsSource(item);
+        });
+    if (active.get() != found->get())
+        active = *found;
 }
 
 void TargetedUseManager::ClearSelection()
