@@ -174,7 +174,7 @@ void SplitPath(const char * path, char * dir, int dirlen, char * name, int namel
     const char * leaf = FindFilename(path);
     if (dir != NULL)
     {
-        Copy(dir, path, static_cast<int>(leaf - path) + 1 < dirlen ? static_cast<int>(leaf - path) + 1 : dirlen);
+        Copy(dir, path, std::min<int>(static_cast<int>(leaf - path) + 1, dirlen));
     }
     if (name != NULL)
     {
