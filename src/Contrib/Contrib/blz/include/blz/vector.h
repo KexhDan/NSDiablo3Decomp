@@ -605,7 +605,7 @@ public:
             _deallocate_elements();
             _set_elements(new_elements);
 
-            result.begin = result.mid = hole;
+            result.begin = hole; result.mid = hole;
             result.end = hole + n;
         }
 
