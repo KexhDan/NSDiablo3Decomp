@@ -5105,13 +5105,16 @@ DefDataElement * GroupDefinition::sGet(const SNO sno, const BOOL fWritable, cons
 
 
         TDataArrayIterator<PendingDefDataElement> tIt;
-        PendingDefDataElement * ptPending;
-        while ((ptPending = ptPendingInstances->Iterate(tIt)) != NULL)
+        PendingDefDataElement * ptPending = ptPendingInstances->Iterate(tIt);
+        while (ptPending != NULL)
         {
             if (ptPending->sno == sno)
+            {
+                ptDefData = ptPending;
                 break;
+            }
+            ptPending = ptPendingInstances->Iterate(tIt);
         }
-        ptDefData = ptPending;
         UnlockPendingSNOs();
         LockMapChange();
     }
