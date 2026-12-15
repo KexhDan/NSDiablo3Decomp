@@ -11679,7 +11679,7 @@ Address,File,Compiler
 0x0000007100438c10,Contrib/Contrib/Domino/Dynamics/Joints/dmSphericalJoint.cpp,7.1.0
 0x0000007100439190,Contrib/Contrib/Domino/Dynamics/Joints/dmSphericalJoint.cpp,7.1.0
 0x0000007100439420,Contrib/Contrib/Domino/Dynamics/Joints/dmSphericalJoint.cpp,7.1.0
-0x0000007100439a80,,
+0x0000007100439a80,Contrib/Contrib/Domino/Dynamics/dmWorld.cpp,7.1.0
 0x0000007100439a90,Contrib/Contrib/Domino/Dynamics/dmWorld.cpp,7.1.0
 0x0000007100439aa0,Contrib/Contrib/Domino/Dynamics/dmWorld.cpp,7.1.0
 0x0000007100439ab0,Contrib/Contrib/Domino/Dynamics/dmWorld.cpp,7.1.0
