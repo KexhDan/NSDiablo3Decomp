@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Asset-free tests for checker patch 0017: wrong data addresses are rejected.
+
+Each case pairs a correct rebuilt reference with wrong ones. The original image
+is stripped like 2.7.7's: it has .got.plt but no .got section header.
+"""
+import struct
+import unittest
+from unittest.mock import patch
+
+import test_checker as fixtures
+
+BASE_WRITER = fixtures.write_elf
+RODATA, DATA, GOT_PLT, GOT, INIT_ARRAY, BSS = 0x3000, 0x3800, 0x3C00, 0x3C40, 0x3D00, 0x3E00
+LDR_S, LDR_X, STR_W = 0xBD400000, 0xF9400000, 0xB9000000
+
+
+def image_elf(path, functions, objects, *, contents, slots, got_header):
+    """Split the fixture's single section into code, constants, data and GOT."""
+    BASE_WRITER(path, functions, objects)
+    data = bytearray(path.read_bytes())
+    for addr, value in contents.items():
+        data[addr:addr + len(value)] = value
+    shoff = struct.unpack_from('<Q', data, 40)[0]
+    count = struct.unpack_from('<H', data, 60)[0]
+    sections = [list(struct.unpack_from('<IIQQQQIIQQ', data, shoff + i * 64)) for i in range(count)]
+    sections[1][5] = RODATA - 0x1000
+    names = bytearray(data[sections[4][4]:sections[4][4] + sections[4][5]])
+    extra = [('.rodata', 1, 2, RODATA, DATA), ('.data', 1, 3, DATA, GOT_PLT),
+             ('.got.plt', 1, 3, GOT_PLT, GOT), ('.init_array', 14, 3, INIT_ARRAY, INIT_ARRAY + 8),
+             ('.bss', 8, 3, BSS, BSS + 0x100)]
+    if got_header:
+        extra.append(('.got', 1, 3, GOT, INIT_ARRAY))
+    for name, kind, flags, start, end in extra:
+        sections.append([len(names), kind, flags, start, start, end - start, 0, 0, 8, 0])
+        names += name.encode() + b'\0'
+    sections[4][4], sections[4][5] = len(data), len(names)
+    data.extend(names)
+    relocations = b''.join(struct.pack('<QQq', slot, 1027, target) for slot, target in slots.items())
+    sections[5][4], sections[5][5] = len(data), len(relocations)
+    data.extend(relocations)
+    shoff = len(data)
+    for section in sections:
+        data.extend(struct.pack('<IIQQQQIIQQ', *section))
+    struct.pack_into('<Q', data, 40, shoff)
+    struct.pack_into('<H', data, 60, len(sections))
+    struct.pack_into('<QQ', data, 64 + 32, len(data), len(data))
+    path.write_bytes(data)
+
+
+def access(at, target, instruction, width):
+    """adrp x8, page(target); instruction with lo12(target); ret."""
+    return fixtures.words(fixtures.adrp(at, target, 8),
+                          instruction | 8 << 5 | ((target & 0xFFF) // width) << 10, fixtures.RET)
+
+
+class DataReferenceTests(unittest.TestCase):
+    def check(self, original, rebuilt, *, contents=({}, {}), slots=({}, {}), objects=(), data=(),
+              helpers=(), got_header=False):
+        test = fixtures.CheckerTests(methodName='runTest')
+        test.setUp()
+        self.addCleanup(test.doCleanups)
+
+        def writer(path, functions, symbols=()):
+            side = 0 if path.parent.name == 'data' else 1
+            image_elf(path, functions, symbols, contents=contents[side], slots=slots[side],
+                      got_header=bool(side) or got_header)
+
+        with patch.object(fixtures, 'write_elf', writer):
+            return test.check([('reader', 0x1000, original), *[(n, a, c) for n, a, _, c in helpers]],
+                              [('reader', 0x2000, rebuilt), *[(n, b, c) for n, _, b, c in helpers]],
+                              objects=objects, data=data)
+
+    def assert_wrong(self, result, reason):
+        self.assertEqual(result['status'], 'mismatch', result)
+        self.assertIn(reason, result['reason'])
+
+    def test_named_variable_loads_and_stores(self):
+        objects = [('right', BSS + 0x40, 8), ('wrong', BSS + 0x48, 8)]
+        for instruction, width in ((LDR_X, 8), (STR_W, 4)):
+            for rebuilt, status in ((BSS + 0x40, 'ok'), (BSS + 0x48, 'mismatch')):
+                with self.subTest(instruction=hex(instruction), status=status):
+                    result = self.check(access(0x1000, BSS, instruction, width),
+                                        access(0x2000, rebuilt, instruction, width),
+                                        objects=objects, data=[('right', BSS)])
+                    self.assertEqual(result['status'], status, result)
+                    self.assertEqual(result['unverified_data'], [])
+
+    def test_literal_constant(self):
+        contents = ({RODATA: struct.pack('<f', 0.5)},
+                    {RODATA + 0x20: struct.pack('<f', 0.5), RODATA + 0x24: struct.pack('<f', 0.50000006)})
+        code = access(0x1000, RODATA, LDR_S, 4)
+        good = self.check(code, access(0x2000, RODATA + 0x20, LDR_S, 4), contents=contents)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(self.check(code, access(0x2000, RODATA + 0x24, LDR_S, 4), contents=contents),
+                          'hold different values')
+
+    def test_string_literal(self):
+        contents = ({RODATA: b'ready %d\0'}, {RODATA + 0x20: b'ready %d\0', RODATA + 0x40: b'ready %u\0'})
+        code = fixtures.data_address(0x1000, RODATA)
+        good = self.check(code, fixtures.data_address(0x2000, RODATA + 0x20), contents=contents)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(self.check(code, fixtures.data_address(0x2000, RODATA + 0x40),
+                                     contents=contents), 'hold different strings')
+
+    def test_unnamed_constant_object_is_compared_whole(self):
+        table = bytes(range(1, 17))
+        contents = ({RODATA: table}, {RODATA + 0x20: table, RODATA + 0x40: table[:15] + b'\0'})
+        objects = [('same', RODATA + 0x20, 16), ('changed', RODATA + 0x40, 16)]
+        code = fixtures.data_address(0x1000, RODATA)
+        good = self.check(code, fixtures.data_address(0x2000, RODATA + 0x20), contents=contents,
+                          objects=objects)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        self.assert_wrong(self.check(code, fixtures.data_address(0x2000, RODATA + 0x40),
+                                     contents=contents, objects=objects), 'hold different values')
+
+    def test_unnamed_variable_is_reported(self):
+        result = self.check(access(0x1000, BSS, LDR_X, 8), access(0x2000, BSS + 0x40, LDR_X, 8))
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual([int(a, 16) & 0xFFFFFFFF for a in result['unverified_data']], [BSS])
+
+    def test_unnamed_variable_may_not_use_data_known_elsewhere(self):
+        self.assert_wrong(self.check(access(0x1000, BSS, LDR_X, 8), access(0x2000, BSS + 0x40, LDR_X, 8),
+                                     objects=[('other', BSS + 0x40, 8)], data=[('other', BSS + 0x80)]),
+                          'known to be elsewhere')
+
+    def test_variable_with_another_initial_value(self):
+        self.assert_wrong(self.check(access(0x1000, DATA, LDR_X, 8), access(0x2000, BSS, LDR_X, 8),
+                                     contents=({DATA: b'\1'}, {})), 'hold different values')
+
+    def test_function_address(self):
+        helpers = [('right', 0x1100, 0x2100, fixtures.words(fixtures.RET)),
+                   ('wrong', 0x1200, 0x2200, fixtures.words(fixtures.RET))]
+        code = fixtures.data_address(0x1000, 0x1100)
+        self.assertEqual(self.check(code, fixtures.data_address(0x2000, 0x2100),
+                                    helpers=helpers)['status'], 'ok')
+        self.assert_wrong(self.check(code, fixtures.data_address(0x2000, 0x2200), helpers=helpers),
+                          'wrong function call')
+        self.assert_wrong(self.check(code, fixtures.data_address(0x2000, BSS)),
+                          'one address is code and the other is data')
+
+    def test_got_slot_without_section_header(self):
+        objects = [('right', BSS + 0x40, 8), ('wrong', BSS + 0x48, 8)]
+        slots = ({GOT: BSS}, {GOT + 8: BSS + 0x40, GOT + 16: BSS + 0x48})
+        code = access(0x1000, GOT, LDR_X, 8)
+        for slot, status in ((GOT + 8, 'ok'), (GOT + 16, 'mismatch'), (GOT + 24, 'mismatch')):
+            with self.subTest(slot=hex(slot)):
+                result = self.check(code, access(0x2000, slot, LDR_X, 8), slots=slots, objects=objects,
+                                    data=[('right', BSS)])
+                self.assertEqual(result['status'], status, result)
+
+    def test_got_slot_to_unnamed_data(self):
+        contents = ({RODATA: b'ready\0'}, {RODATA + 0x20: b'ready\0', RODATA + 0x40: b'steady\0'})
+        slots = ({GOT: RODATA, GOT + 8: BSS}, {GOT: RODATA + 0x20, GOT + 8: RODATA + 0x40, GOT + 16: BSS})
+        code = access(0x1000, GOT, LDR_X, 8)
+        self.assertEqual(self.check(code, access(0x2000, GOT, LDR_X, 8), contents=contents,
+                                    slots=slots)['status'], 'ok')
+        self.assert_wrong(self.check(code, access(0x2000, GOT + 8, LDR_X, 8), contents=contents,
+                                     slots=slots), 'hold different strings')
+        # Without a name or contents the pair is accepted only as unverified,
+        # and an image that still has its .got header keeps rejecting it.
+        unnamed = access(0x1000, GOT + 8, LDR_X, 8), access(0x2000, GOT + 16, LDR_X, 8)
+        result = self.check(*unnamed, slots=slots)
+        self.assertEqual([int(a, 16) & 0xFFFFFFFF for a in result['unverified_data']], [BSS])
+        self.assert_wrong(self.check(*unnamed, slots=slots, got_header=True),
+                          'lacks known data identity')
+
+    def test_got_slot_may_not_replace_a_direct_reference(self):
+        self.assert_wrong(self.check(access(0x1000, BSS, LDR_X, 8), access(0x2000, GOT, LDR_X, 8),
+                                     slots=({}, {GOT: BSS})), 'outside the GOT')
+
+
+if __name__ == '__main__':
+    unittest.main()

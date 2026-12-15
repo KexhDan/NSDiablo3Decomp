@@ -4455,7 +4455,9 @@
         "docs/p19_f04_evidence/implementation-regression.json",
         "docs/p19_f04_evidence/remaining.json",
         "tools/patches/0009-viking-verify-got-identity.patch",
-        "tools/test_checker_got.py"
+        "tools/test_checker_got.py",
+        "tools/patches/0017-viking-reject-wrong-data-addresses.patch",
+        "tools/test_checker_data_references.py"
       ],
       "deferred": {
         "reason": "Patch 0009 validates recognized GOT identity/offsets. The combined audit reports 1,175 GOT failures: 719 missing known original data identities, 453 undefined rebuilt symbols, 3 undefined original symbols. Original ranges and non-GOT references also remain open.",
