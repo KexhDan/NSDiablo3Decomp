@@ -95,7 +95,10 @@ static int32 sGetLevelReqForSkill(ActorCommonData & tACDOwner, SNO snoPower)
 
 
 
-static void sGetDamageData(SNO snoPower, ACDID idACDOwner, PowerDamageData & tData)
+#if defined(__clang__)
+__attribute__((always_inline))
+#endif
+static inline void sGetDamageData(SNO snoPower, ACDID idACDOwner, PowerDamageData & tData)
 {
 
 
@@ -113,57 +116,12 @@ static void sGetDamageData(SNO snoPower, ACDID idACDOwner, PowerDamageData & tDa
 
 
 
-static CRefString sParseTipTags(ActorCommonData & tACDOwner,
-                                SNO snoPower,
-                                int32 nLevelOffset,
-                                CRefString usTip)
-{
-    AttribGroupID idFastAttrib = tACDOwner.AttributesGetAttributeGroup();
-
-
-
-
-
-
-
-    int32 nOldLevel = FastAttribGetValueInt(idFastAttrib, MakeAttribKey(ATTRIBUTE_SKILL_TOTAL, snoPower));
-    int32 nNewLevel = nOldLevel + nLevelOffset;
-    FastAttribValue nNewValue = nNewLevel;
-    CACDAttributeSetValue(tACDOwner, MakeAttribKey(ATTRIBUTE_SKILL_TOTAL, snoPower), nNewValue, TRUE);
-
-    int32 nReqPlayerLevel = sGetLevelReqForSkill(tACDOwner, snoPower);
-    int32 nOldPlayerLevel = tACDOwner.AttributesGetInt(FastAttribKey(ATTRIBUTE_LEVEL));
-    int32 nAdjustedPlayerLevel = Math::Max(nReqPlayerLevel, nOldPlayerLevel);
-    CACDAttributeSetValue(tACDOwner, FastAttribKey(ATTRIBUTE_LEVEL), nAdjustedPlayerLevel, TRUE);
-
-    usTip = UIToolTips_ProcessTip(&tACDOwner, idFastAttrib, -1, snoPower, nNewLevel, usTip, TTVC_NORMAL_COLORING, UISkills::ResolvePowerTag, NULL, NULL);
-
-
-    PowerDamageData tDamageData;
-    float flDamageMin = 0.0f;
-    float flDamageMax = 0.0f;
-
-    sGetDamageData(snoPower, tACDOwner.id, tDamageData);
-    for (int32 nDamageType = 0; nDamageType < 7; nDamageType++)
-    {
-        ElementDamage & tDmg = tDamageData.tElementDamage[nDamageType];
-        flDamageMin += tDmg.flTotalMin;
-        flDamageMax += tDmg.flTotalMin + tDmg.flTotalDelta;
-    }
-
-    CRefString usDamageMin;
-    usDamageMin.Format("%d", (int32)flDamageMin);
-    CRefString usDamageMax;
-    usDamageMax.Format("%d", (int32)flDamageMax);
-    usTip = StringListEntryReplace(usTip, "{DamageMin}", usDamageMin, 999);
-    usTip = StringListEntryReplace(usTip, "{DamageMax}", usDamageMax, 999);
-
-
-    CACDAttributeSetValue(tACDOwner, FastAttribKey(ATTRIBUTE_LEVEL), nOldPlayerLevel, TRUE);
-    CACDAttributeSetValue(tACDOwner, MakeAttribKey(ATTRIBUTE_SKILL_TOTAL, snoPower), nOldLevel, TRUE);
-
-    return usTip;
+// The regular tooltip and the extra stat text use separate local parsers.
+#include "UISkillTipParser.inl"
+namespace StatText {
+#include "UISkillTipParser.inl"
 }
+
 
 
 
@@ -471,6 +429,7 @@ CRefString UISkills::GetSkillCategoryLabel(const SkillCategory eCategory)
     default:
 
 
+#line 474
         XASSERT(FALSE);
     }
 
@@ -478,14 +437,13 @@ CRefString UISkills::GetSkillCategoryLabel(const SkillCategory eCategory)
 }
 
 // Probably: stat text for an altar power at an explicit skill-level offset.
-// The 0x71003f4dd0 callee duplicates this unit's sParseTipTags at 0x7100248a50.
 extern "C" CRefString sub_71003f4ca0(ActorCommonData & actor, SNO power, int32 levelOffset)
 {
     CRefString label = PowerTrace(power) + CRefString("_var_stats");
     CRefString tip;
     if (StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_POWERS), label, tip))
     {
-        tip = sParseTipTags(actor, power, levelOffset, tip);
+        tip = StatText::sParseTipTags(actor, power, levelOffset, tip);
         tip += "\n";
         return LanguageRules::ApplyLanguageRules(tip.str());
     }
