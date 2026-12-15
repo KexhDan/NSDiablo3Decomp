@@ -58,8 +58,13 @@ class ReceiptTests(unittest.TestCase):
         (self.cache / 'out/bin').mkdir(parents=True)
         (self.cache / 'out/bin/llc').write_bytes(b'\x7fELF\x02\x01' + b'\0'*12 + (183).to_bytes(2, 'little') + b'fixture')
         (self.cache / 'out/bin/llc').chmod(0o755)
+        clang = self.cache / 'frontend/bin/clang'
+        clang.parent.mkdir(parents=True)
+        clang.write_bytes(b'front end fixture')
+        clang.chmod(0o755)
         c.write(self.cache / 'receipt.json', backend.spec(self.repo) | {
             'binary_sha256': c.sha(self.cache / 'out/bin/llc'), 'configure_options': backend.OPTIONS,
+            'libtom_frontend_sha256': backend.tree_sha(self.cache / 'frontend'),
             'gcc_version': 'gcc fixture', 'llc_version': 'LLVM version 5.0.1 with assertions aarch64'})
         self.targets = self.root / 'targets.json'
         c.write(self.targets, {'format': 1, 'functions': [{'address': '0x20', 'name': 'target'}]})

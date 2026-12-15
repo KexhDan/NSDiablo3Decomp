@@ -32,6 +32,22 @@ def sha(path):
     return h.hexdigest()
 
 
+def frontend_pin(config):
+    """LibTom's pinned older front end, or None where no archive is pinned for this platform."""
+    return config.get('libtom_frontend', {}).get(os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64'))
+
+
+def tree_sha(path):
+    """One digest over every file name and its bytes; a symlink anywhere is refused."""
+    h = hashlib.sha256()
+    for item in sorted(Path(path).rglob('*')):
+        if item.is_symlink():
+            raise BackendError('corrupted', 'symlink in LibTom front end: ' + str(item))
+        if item.is_file():
+            h.update((item.relative_to(path).as_posix() + '\0' + sha(item) + '\n').encode())
+    return h.hexdigest()
+
+
 def spec(root=ROOT):
     here = Path(root) / 'toolchain/lua'
     config = json.loads((here / 'config.json').read_text())
@@ -80,6 +96,11 @@ def validate(root=ROOT, base=None, expected=None):
         binary = base / 'out/bin/llc'
         if not binary.is_file() or not binary.stat().st_mode & 0o111 or sha(binary) != receipt.get('binary_sha256'):
             raise BackendError('corrupted', 'Lua binary hash/executable mismatch')
+        if frontend_pin(receipt['config']):
+            clang = base / 'frontend/bin/clang'
+            if ((base / 'frontend').is_symlink() or not clang.is_file() or not clang.stat().st_mode & 0o111
+                    or tree_sha(base / 'frontend') != receipt.get('libtom_frontend_sha256')):
+                raise BackendError('corrupted', 'LibTom front end hash/executable mismatch')
         with binary.open('rb') as stream:
             header = stream.read(20)
         machine = {'linux/arm64': 183, 'linux/amd64': 62}.get(os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64'))

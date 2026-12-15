@@ -25,7 +25,12 @@ class BackendTests(unittest.TestCase):
         binary = self.cache / 'out/bin/llc'
         binary.write_bytes(b'\x7fELF\x02\x01' + b'\0'*12 + (183).to_bytes(2, 'little') + b'fixture')
         binary.chmod(0o755)
-        self.receipt = backend.spec(self.root) | {'configure_options': backend.OPTIONS,
+        clang = self.cache / 'frontend/bin/clang'
+        clang.parent.mkdir(parents=True)
+        clang.write_bytes(b'front end fixture')
+        clang.chmod(0o755)
+        self.receipt = backend.spec(self.root) | {'libtom_frontend_sha256': backend.tree_sha(self.cache / 'frontend'),
+            'configure_options': backend.OPTIONS,
             'gcc_version': 'gcc fixture', 'llc_version': 'LLVM version 5.0.1 with assertions aarch64',
             'binary_sha256': backend.sha(binary)}
         self.write()
@@ -90,6 +95,15 @@ class BackendTests(unittest.TestCase):
         (self.cache / 'receipt.json').write_text('broken')
         with self.assertRaisesRegex(backend.BackendError, 'corrupted'):
             backend.validate(self.root, self.cache)
+
+    def test_libtom_front_end_is_verified_and_adopted(self):
+        path = b.adopt(self.root, self.cache)
+        self.assertEqual((path / 'frontend/bin/clang').read_bytes(), b'front end fixture')
+        (path / 'frontend/extra.h').write_text('planted')
+        with self.assertRaisesRegex(backend.BackendError, 'front end'):
+            backend.validate(self.root)
+        with patch.dict(os.environ, {'D3_DOCKER_PLATFORM': 'linux/amd64'}):
+            self.assertIsNone(backend.frontend_pin(backend.spec(self.root)['config']))
 
     def test_bad_archive_rejected_before_docker_or_writes(self):
         archive = self.root / 'bad.tar.xz'

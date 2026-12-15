@@ -11,6 +11,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "toolchain"))
+import backend as provenance
 import llvm_archive
 
 CONFIG = json.loads((HERE / 'config.json').read_text())
@@ -20,9 +21,27 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def install_frontend(archive, pin, target):
+    """Keep only the compiler and its own headers from the verified older release."""
+    prefix = pin['filename'][:-len('.tar.xz')] + '/'
+    headers = 'lib/clang/' + pin['version'] + '/include/'
+    compiler = 'bin/clang-' + pin['version'].rsplit('.', 1)[0]
+    with tarfile.open(archive) as bundle:
+        for member in bundle:
+            name = member.name[len(prefix):] if member.name.startswith(prefix) else ''
+            if not member.isfile() or not (name == compiler or name.startswith(headers)) or '..' in name.split('/'):
+                continue
+            output = target / ('bin/clang' if name == compiler else name)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(bundle.extractfile(member).read())
+            output.chmod(0o755 if name == compiler else 0o644)
+    return provenance.tree_sha(target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', required=True, type=Path)
+    parser.add_argument('--frontend-archive', type=Path, help='LibTom front end archive, where one is pinned')
     parser.add_argument('--jobs', type=int, default=6)
     args = parser.parse_args()
     archive = args.archive.absolute()
@@ -30,6 +49,11 @@ def main():
     llvm_archive.verify(archive, llvm_archive.select(CONFIG['archive_key']))
     if digest(patch) != CONFIG['patch_sha256']:
         raise SystemExit('LLVM patch checksum mismatch')
+    pin = provenance.frontend_pin(CONFIG)
+    if pin:
+        if args.frontend_archive is None:
+            raise SystemExit('--frontend-archive is required on this platform')
+        llvm_archive.verify(args.frontend_archive.absolute(), pin)
     recipe = {name: digest(HERE / name) for name in ('bootstrap.py', 'Dockerfile', '../llvm.lock.json', '../llvm_archive.py')}
     base = ROOT / 'build/lua-toolchain'
     base.mkdir(parents=True, exist_ok=True)
@@ -55,7 +79,8 @@ def main():
                '-DLLVM_ENABLE_TERMINFO=OFF', '-DLLVM_ENABLE_ZLIB=OFF']
     subprocess.run(['cmake', '-S', str(source), '-B', str(base / 'out')] + options, check=True)
     subprocess.run(['cmake', '--build', str(base / 'out'), '--target', 'llc', '--', '-j' + str(args.jobs)], check=True)
-    receipt.write_text(json.dumps({'config': CONFIG, 'recipe': recipe, 'binary_sha256': digest(binary),
+    extra = {'libtom_frontend_sha256': install_frontend(args.frontend_archive, pin, base / 'frontend')} if pin else {}
+    receipt.write_text(json.dumps({**extra, 'config': CONFIG, 'recipe': recipe, 'binary_sha256': digest(binary),
         'configure_options': options, 'gcc_version': subprocess.check_output(['/usr/bin/gcc', '--version'], text=True),
         'llc_version': subprocess.check_output([str(binary), '--version'], text=True)}, indent=2) + '\n')
 

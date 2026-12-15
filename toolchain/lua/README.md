@@ -62,8 +62,17 @@ files, receipt and backend are also explicit object dependencies.
 LibTomCrypt and LibTomMath were built at `-O0` by an LLVM older than 3.9. Three
 switches, off by default and unused by Lua, reproduce what differs: callee saves
 and locals get separate stack adjustments, wide constants are built from the
-highest 16-bit part down, and the link register is never allocated. Functions that
-still differ depend on the older clang front end, which is not reproduced here.
+highest 16-bit part down, and the link register is never allocated.
+
+The remaining `libtom_flags` switch off optimizations newer than LLVM 3.8. LibTom
+also needs the older clang front end, which evaluates an array index before its
+base. `libtom_frontend` in `config.json` pins the official clang 3.8.1 release for
+`linux/arm64`. Preparation fetches it like the LLVM source (or takes
+`--frontend-archive PATH` offline), checks its size and SHA-256, and keeps only the
+compiler and its headers inside the backend cache. The pin is the hash of the file
+served over HTTPS; its signature was not checked. LibTom is compiled without `-g`,
+because LLVM 5.0.1 cannot parse the older debug info. On `linux/amd64` nothing is
+pinned, so LibTom uses the normal front end and fewer functions match.
 
 Run the ordinary project checker after the linked build. The integration does
 not promote inventory entries or guarantee every function matches.
