@@ -9457,10 +9457,10 @@ Address,File,Compiler
 0x0000007100374190,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x00000071003741a0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x00000071003741c0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
-0x00000071003741d0,,
-0x00000071003741e0,,
-0x00000071003741f0,,
-0x0000007100374270,,
+0x00000071003741d0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
+0x00000071003741e0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
+0x00000071003741f0,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
+0x0000007100374270,X/Client/UserInterface/Console/UIInventoryConsole.cpp,7.1.0
 0x0000007100374290,,
 0x00000071003742c0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374320,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
