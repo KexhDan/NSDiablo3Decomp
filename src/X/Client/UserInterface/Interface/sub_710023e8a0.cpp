@@ -37,18 +37,21 @@ extern "C" uint32 sub_71004b72f0(const ActorCommonData & actor);
 extern "C" void sub_71003d0b70(ACDID id, SNO power);
 static uint32 unk_71017ff43c;
 
-// Screen order from the initializer at 0x710023f304.
-static blz::vector<uint32> unk_71017ff458 = {
-    0, 1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 8, 9, 10, 11,
-    12, 13, 23, 24, 25, 17, 18, 19, 20, 21, 22, 26, 27, 28, 29
-};
 static UIID unk_71017ff4b0[30];
 
 struct Unk23e590
 {
     UIID unk_00, unk_08, unk_10;
 };
+// Never used, but the initializer at 0x710023f260 constructs it. The types are a guess.
+static blz::unordered_map<uint64, UIID> unk_71017ff470;
 static blz::unordered_map<uint64, Unk23e590> unk_71017ff490;
+
+// Screen order from the initializer at 0x710023f304.
+static blz::vector<uint32> unk_71017ff458 = {
+    0, 1, 2, 3, 4, 5, 6, 7, 14, 15, 16, 8, 9, 10, 11,
+    12, 13, 23, 24, 25, 17, 18, 19, 20, 21, 22, 26, 27, 28, 29
+};
 extern UIID unk_7101862568;
 
 // Probably: find or cache the three controls for a line between two altar nodes.
@@ -108,7 +111,6 @@ extern "C" void sub_710023e7f0()
 }
 
 // Probably: get the glow control ID for a node in screen order.
-// NON_MATCHING: The table is addressed directly. The target adds the table offset to a merged data base.
 extern "C" UIID & sub_710023e8a0(uint32 index)
 {
     return unk_71017ff4b0[index];

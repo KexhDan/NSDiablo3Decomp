@@ -50,6 +50,10 @@ static blz::vector<blz::string> unk_7101901108 = {
     "x1_Diamond_05", "x1_Diamond_06", "x1_Diamond_07",
     "x1_Diamond_08", "x1_Diamond_09", "x1_Diamond_10"
 };
+static blz::vector<blz::string> unk_7101901120 = {"x1_Diamond_10"};
+static blz::vector<blz::string> unk_7101901138 = {"x1_Ruby_10"};
+static blz::vector<blz::string> unk_7101901150 = {"x1_Emerald_10"};
+static blz::vector<blz::string> unk_7101901168 = {"x1_Topaz_10"};
 static blz::vector<Unk4b1f10> unk_7101901180 = {
     {{{21, 55}}, {}},
     {{{21, 110}}, {}},
@@ -66,8 +70,8 @@ static blz::vector<Unk4b1f10> unk_7101901198 = {
     {{}, {{{"Unique_Bracer_103_x1"}, 1, 0, ""}}},
     {{{CURRENCY_FORGOTTEN_SOUL, 30}}, {}},
     {{{CURRENCY_BLOODSHARDS, 1100}}, {}},
-    {{{CURRENCY_DEATHS_BREATH, 20}}, {{{"x1_Ruby_10"}, 1, 0, ""}, {{"unique_ring_107_x1"}, 1, 0, ""}}},
-    {{{CURRENCY_KHANDURAN_RUNE, 30}, {CURRENCY_CALDEUM_NIGHTSHADE, 30}, {CURRENCY_ARREAT_WAR_TAPESTRY, 30}, {CURRENCY_CORRUPTED_ANGEL_FLESH, 30}, {CURRENCY_WESTMARCH_HOLY_WATER, 30}}, {{{"x1_Emerald_10"}, 1, 0, ""}}},
+    {{{CURRENCY_DEATHS_BREATH, 20}}, {{unk_7101901138, 1, 0, ""}, {{"unique_ring_107_x1"}, 1, 0, ""}}},
+    {{{CURRENCY_KHANDURAN_RUNE, 30}, {CURRENCY_CALDEUM_NIGHTSHADE, 30}, {CURRENCY_ARREAT_WAR_TAPESTRY, 30}, {CURRENCY_CORRUPTED_ANGEL_FLESH, 30}, {CURRENCY_WESTMARCH_HOLY_WATER, 30}}, {{unk_7101901150, 1, 0, ""}}},
     {{{20, 20}}, {{{"Consumable_Add_Sockets_1"}, 1, 1, ""}}},
     {{{CURRENCY_BLOODSHARDS, 1300}}, {}},
     {{}, {{{"SwarmRiftKey"}, 1, 0, ""}}},
@@ -529,7 +533,6 @@ extern "C" BOOL sub_71004b8ae0(const ActorCommonData * ptACD)
 }
 
 // Probably: get the power SNO for a Dark Alchemy node.
-// NON_MATCHING: The power lookup addresses the array directly. The target uses the merged unit-data base.
 extern "C" SNO sub_71004b8b50(uint32 index)
 {
     return sub_71004b81d0(index) ? unk_7101901218[index] : INVALID_SNO;

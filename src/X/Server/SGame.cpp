@@ -5833,7 +5833,7 @@ BOOL ReplayPlayerJoin(const OnlineService::PlayerResolveData & tResolvedPlayer);
 void SGamePlayerJoin(Player & tNewPlayer, const OnlineService::PlayerResolveData & tResolvedPlayer, XLocale eLocale, SWorldID idSWorld); uint32 XServerSocketSetMsgPermissions(ServerSocketID idServerSocket, uint32 dwNewPermissionsMask); BOOL ACDWarpToACD(ActorCommonData & tACDToWarp, const ActorCommonData & tACDTarget, const PlayerWarpReason eReason, float flMinWarpRadius); PlayerAvengerData * GetPlayerAvengerData(Player * ptPlayer, AvengerSource eAvengerSource);  // X/Server/SGame.cpp:4637, Network/XServerSocket.cpp:1367, AI/ActorAI.cpp:1802, X/Common/Player.cpp:1634
 void SItemCrafting_InitSavedData(Player &);  // X/Server/Crafting/SItemCrafting.cpp:3010
 SNO SGameGetStartWorld();  /* :7569 */  bool sub_71007b7080();  // 0x71007b7080, defined below
-// NON_MATCHING: 2 of 518 instructions: the original tests the player cap as cmp #5/b.hs, ours as cmp #4/b.hi.
+
 BOOL SGameJoinPendingPlayer(const OnlineService::HeroId uHeroId)
 
 {
@@ -5863,30 +5863,30 @@ BOOL SGameJoinPendingPlayer(const OnlineService::HeroId uHeroId)
     if (eGameType == GT_DIABLO3)
     {
         uint32 uNumPlayers = PlayersGetCount();
-        if (uNumPlayers >= 5 || ((SGameManager::GameGet().tStartParams.dwCreationFlags & (1 << 20)) && uNumPlayers != 0))
+        if (uNumPlayers >= 5)
+        {
+            SGameBootPendingPlayer(uHeroId, QUIT_REASON_JOIN_FAILED, NULL, tResolvedPlayer.idServerSocket);
+            return FALSE;
+        }
+        if ((SGameManager::GameGet().tStartParams.dwCreationFlags & (1 << 20)) && uNumPlayers != 0)
         {
             SGameBootPendingPlayer(uHeroId, QUIT_REASON_JOIN_FAILED, NULL, tResolvedPlayer.idServerSocket);
             return FALSE;
         }
     }
-
-
     SGameGlobals & tSGameGlobals = SGameGlobalsGet();
     if (tSGameGlobals.dwFlags & (1 << SGAMEGLOBALS_GAME_PAUSED_BIT))
     {
         SGamePause(FALSE);
     }
-
     if (tSGameGlobals.dwFlags & (1 << SGAMEGLOBALS_GAME_SOFT_PAUSED_BIT))
     {
         SGameSoftPause(FALSE);
     }
-
     if (ReplayIsRecordingGame() && ReplayPlayerJoin(tResolvedPlayer))
     {
         tSGame.tPendingJoinMap.SetPlayerReplayJoinRecorded(uHeroId, TRUE);
     }
-
     SNO snoWorldStart = SGameGetStartWorld();
     if (snoWorldStart == SNO_NONE || !SNOFileExists(WORLD_SNO, snoWorldStart))
     {

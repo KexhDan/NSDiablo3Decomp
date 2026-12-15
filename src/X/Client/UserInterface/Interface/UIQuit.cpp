@@ -16,14 +16,14 @@
 // X/Client/OnlineService/ClientService.h:227 and X/Client/OnlineService/Party.h (neither is adopted;
 // only what UIQuit_OnCancel reaches is declared). Party is a pure interface that the DWARF carries
 // as a declaration with no members, so its virtual list is not recoverable. The one slot the
-// function calls (2.6.2 vtable offset 0x2e0, slot 92) is therefore reached by index, and its name
+// function calls (2.7.7 vtable offset 0x2e8, slot 93) is therefore reached by index, and its name
 // is invented.
 namespace OnlineService {
 class Party {
 public:
-    void VSlot92(const BOOL bArg) {
+    void VSlot93(const BOOL bArg) {
         typedef void (*SlotFn)(Party *, BOOL);
-        (*reinterpret_cast<SlotFn **>(this))[92](this, bArg);
+        (*reinterpret_cast<SlotFn **>(this))[93](this, bArg);
     }
 };
 class ClientService {
@@ -152,7 +152,7 @@ void UIQuit_OnCancel()  // line 151
 
 {
 
-    HubGet().ClientServiceGet().Party().VSlot92(FALSE);
+    HubGet().ClientServiceGet().Party().VSlot93(FALSE);
 
     UIQuit_Reset();
 }
