@@ -92,3 +92,6 @@ void HeroDigest::Import(const GameAccountHandle & gameAccountHandle, const CRefS
 size_t blz::hash<OnlineService::QuestId>::operator()(const OnlineService::QuestId & tQuestEntry) const {
     return XHashKey<int>(tQuestEntry.snoQuest);
 }
+
+// Emit the C-string overload here rather than using the middleware instantiation.
+template blz::string& blz::string::assign(const char*);
