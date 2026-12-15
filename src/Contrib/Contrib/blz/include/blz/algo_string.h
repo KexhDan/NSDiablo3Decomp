@@ -95,9 +95,12 @@ inline size_t string_find_last_of(const typename Traits::char_type* s1, size_t s
 
     if (s1_size != 0)
     {
+        // pos is clamped to the size first: with pos = npos the original keeps a
+        // min(s1_size, s1_size - 1) in every inlined copy.
         size_t xpos = s1_size - 1;
-        if (xpos > pos)
-            xpos = pos;
+        if (pos > s1_size)
+            pos = s1_size;
+        xpos = pos < xpos ? pos : xpos;
 
         for (;;)
         {
