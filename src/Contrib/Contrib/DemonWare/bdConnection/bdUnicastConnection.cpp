@@ -363,8 +363,6 @@ bdUnicastConnection::~bdUnicastConnection()
     delete m_reliableSendWindow;
 }
 
-// NON_MATCHING: 1040 vs 1040, every row on its original line; only block placement differs: the original puts ~bdPacket
-// and the return right after the 492 log (later exits branch back to it), ours at the end. `else { log; return false; }` is worse.
 bdBool bdUnicastConnection::receive(const bdUByte8* buffer,
                                      const bdUInt32 bufferSize)
 {
@@ -496,7 +494,7 @@ bdBool bdUnicastConnection::receive(const bdUByte8* buffer,
 
 
 
-    if (dataHandled && m_state == BD_UC_SHUTDOWN_SENT)
+    if (m_state == BD_UC_SHUTDOWN_SENT && dataHandled)
     {
         if (!sendShutdown())
         {
@@ -1006,8 +1004,8 @@ bdBool bdUnicastConnection::handleInitAck(bdChunkRef& chunk, const bdUInt32 vtag
     return result;
 }
 
-// NON_MATCHING: 1212 vs 1212, on the original rows (tie case first at 1080, 1144/1172 blocks, closing brace 1195); block
-// placement only: after the peerTieTag test ours lays out the 1156 chain, the original the 1133 m_localTag re-test and body.
+// NON_MATCHING: 2 of 303 instructions; the original has b.eq then b where ours has b.ne then b, with the same two targets
+// swapped, after the m_peerTag test of the second condition. About 3,000 orders and spellings of the conditions tried.
 bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
 {
     bdBool result = false;
@@ -1130,7 +1128,7 @@ bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
 
 
             } else if ((m_localTag == localTag && m_peerTag != peerTag)
-                || (peerTieTag == 0 && m_localTag == localTag)) {
+                || (m_localTag == localTag && !peerTieTag)) {
 
 
 
@@ -1257,7 +1255,7 @@ bdBool bdUnicastConnection::handleShutdown(bdChunkRef&)
         result = sendShutdownAck();
         break;
     default:
-        bdUseVAArgs();
+        bdUseVAArgs(m_state);
         result = false;
         break;
     }
