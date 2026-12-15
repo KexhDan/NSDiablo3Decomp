@@ -99,8 +99,9 @@ LUA_CACHES = ROOT / "build/lua-backends"
 
 
 def is_lua(src):
-    """Lua was built with a different code generator; use it when it is prepared (tools/build.py does)."""
-    return src.parent == ROOT / "src/Contrib/Contrib/lua/src" and LUA_CACHES.exists() and any(LUA_CACHES.iterdir())
+    """Lua and LibTom were built with a different code generator; use it when it is prepared (tools/build.py does)."""
+    lua = src.parent == ROOT / "src/Contrib/Contrib/lua/src"
+    return (lua or ROOT / "src/Contrib/Contrib/DemonWare/external" in src.parents) and LUA_CACHES.exists() and any(LUA_CACHES.iterdir())
 
 
 def lua_command(cmd):

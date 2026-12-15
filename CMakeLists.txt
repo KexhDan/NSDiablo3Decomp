@@ -170,8 +170,9 @@ if(MIDDLEWARE_SOURCES)
         INCLUDE_DIRECTORIES "${OGGVORBIS_ROOT}/libogg/include;${OGGVORBIS_ROOT}/libvorbis/include;${OGGVORBIS_ROOT}/libvorbis/lib;${OGGVORBIS_ROOT}/libtheora/include")
     # LibTomCrypt 1.10 / LibTomMath 0.38, pristine upstream source (see
     # src/Contrib/Contrib/DemonWare/external/README.md). The original objects have no DWARF
-    # and were built unoptimised by a compiler stock clang does not reproduce, so these are
-    # faithful source that does not byte-match. Feature macros follow the descriptor tables
+    # and were built unoptimised by an LLVM older than 3.9. Stock clang does not reproduce it;
+    # toolchain/lua/compile.py sends these files through the Lua backend with its own flag list
+    # (libtom_flags), which matches most of them. Feature macros follow the descriptor tables
     # and symbols present in the binary; the allocator hooks are DemonWare's (bdMemory.cpp).
     set(LIBTOM_ROOT ${PROJECT_SOURCE_DIR}/src/Contrib/Contrib/DemonWare/external)
     file(GLOB_RECURSE LIBTOM_SOURCES CONFIGURE_DEPENDS ${LIBTOM_ROOT}/libtomcrypt/src/*.c ${LIBTOM_ROOT}/libtommath/*.c)
