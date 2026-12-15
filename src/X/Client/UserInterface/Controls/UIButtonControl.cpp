@@ -1371,7 +1371,7 @@ void UIButton::sCustomDraw( const uint8 bLayerAlpha, float & flZSlice )
         break;
     }
 }
-// NON_MATCHING: rectPadding left/right land in swapped float registers, and the no-icon UIText::Draw is merged with the other call instead of a tail call.
+
 void UIButton::sDraw(
     const uint8 bLayerAlpha,
     float & flZSlice,
@@ -1416,15 +1416,15 @@ void UIButton::sDraw(
         case UIJH_RIGHT:
             {
                 Vector2D vecTextDim;
-                GetTextRenderedSizeUIC( vecTextDim, TRUE ); vecIconTL.x = m_vecDim.x - rectPadding.right - m_vecTextInsetUIC.x;
+                GetTextRenderedSizeUIC( vecTextDim, TRUE );
 
                 if ( m_eButtonIconAlignment == BUTTON_ICON_RIGHT )
                 {
-                    vecIconTL.x = Math::Max( 0.0f, vecIconTL.x - vecIconDim.x );
+                    vecIconTL.x = Math::Max( 0.0f, m_vecDim.x - rectPadding.right - m_vecTextInsetUIC.x - vecIconDim.x );
                 }
                 else
                 {
-                    vecIconTL.x = Math::Max( 0.0f, vecIconTL.x - vecTextDim.x - vecIconDim.x );
+                    vecIconTL.x = Math::Max( 0.0f, m_vecDim.x - rectPadding.right - m_vecTextInsetUIC.x - vecTextDim.x - vecIconDim.x );
                 }
             }
             break;
