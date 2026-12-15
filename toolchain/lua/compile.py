@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CMake launcher: preserve normal compile commands; replace only Lua's backend."""
+"""CMake launcher: preserve normal compile commands; replace only the Lua and LibTom backends."""
 import hashlib
 import json
 import os
@@ -14,19 +14,35 @@ sys.path.insert(0, str(ROOT / 'toolchain'))
 import backend as provenance
 
 
+# Flag list in config.json for each library an older LLVM built at -O0.
+LIBRARIES = (
+    (ROOT / 'src/Contrib/Contrib/lua/src', False, 'flags'),
+    (ROOT / 'src/Contrib/Contrib/DemonWare/external', True, 'libtom_flags'),
+)
+
+
+def flags_key(source):
+    for directory, recursive, key in LIBRARIES:
+        if source.parent == directory or (recursive and directory in source.parents):
+            return key
+    return None
+
+
 def main():
     command = sys.argv[1:]
-    lua_dir = ROOT / 'src/Contrib/Contrib/lua/src'
     sources = [Path(arg).resolve() for arg in command if arg.endswith('.c')]
-    if not any(path.parent == lua_dir for path in sources):
+    keys = {key for key in map(flags_key, sources) if key}
+    if not keys:
         os.execvp(command[0], command)
+    if len(keys) != 1:
+        raise SystemExit('Unsupported compile command: sources need different backend flags')
     config = json.loads((HERE / 'config.json').read_text())
     base = provenance.resolve(ROOT)
     receipt = provenance.validate(ROOT, base)
     binary = base / 'out/bin/llc'
     digest = provenance.sha
     if '-c' not in command or command.count('-o') != 1:
-        raise SystemExit('Unsupported Lua compile command: expected -c and one -o')
+        raise SystemExit('Unsupported compile command: expected -c and one -o')
     output_index = command.index('-o') + 1
     output = Path(command[output_index])
     ir = Path(str(output) + '.ll')
@@ -38,7 +54,7 @@ def main():
     frontend.insert(2, '-S')
     section_options = [arg for arg in command if arg in ('-ffunction-sections', '-fno-function-sections')]
     section_flags = ['-function-sections'] if section_options and section_options[-1] == '-ffunction-sections' else []
-    backend = [str(binary)] + config['flags'] + section_flags + ['-filetype=obj', str(ir), '-o', str(temporary)]
+    backend = [str(binary)] + config[keys.pop()] + section_flags + ['-filetype=obj', str(ir), '-o', str(temporary)]
     try:
         subprocess.run(frontend, check=True)
         subprocess.run(backend, check=True)
