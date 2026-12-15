@@ -3899,8 +3899,8 @@ Address,File,Compiler
 0x0000007100184150,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
 0x0000007100184220,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
 0x0000007100184230,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
-0x0000007100184370,X/Client/OnlineService/OnlineServiceClientBase.cpp,7.1.0
-0x0000007100184450,,
+0x0000007100184370,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
+0x0000007100184450,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
 0x0000007100184580,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
 0x00000071001849a0,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0
 0x0000007100184fe0,X/Client/UserInterface/Console/UIConsoleGameSettings.cpp,7.1.0

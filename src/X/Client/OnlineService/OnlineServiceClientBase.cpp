@@ -4,6 +4,12 @@
 #include "../../Common/Definitions/ActDefinition.h"
 #include "../../Sigma/DataStructures/XBaseMap.h"
 
+// Game settings supplies both operations with an out-of-line quest hash.
+extern template int & OnlineService::QuestCompletionMap::operator[](const OnlineService::QuestId &);
+extern template void blz::chained_hash_table<
+    blz::unordered_map_traits<OnlineService::QuestId, int>, blz::hash<OnlineService::QuestId>,
+    blz::equal_to<OnlineService::QuestId>, OnlineService::QuestCompletionMap::allocator_type>::rehash(size_t);
+
 namespace OnlineService {
 // Original line 192. The optional values themselves are intentionally uninitialized.
 inline HeroBasics::HeroBasics()
