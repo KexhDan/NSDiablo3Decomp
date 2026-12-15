@@ -9480,11 +9480,11 @@ Address,File,Compiler
 0x0000007100374680,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374980,,
 0x0000007100374990,,
-0x00000071003749d0,,
-0x0000007100374a50,,
+0x00000071003749d0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
+0x0000007100374a50,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374b40,,
 0x0000007100374b70,,
-0x0000007100374ba0,,
+0x0000007100374ba0,X/Client/UserInterface/Console/UIConsoleInventoryAddSocketsView.cpp,7.1.0
 0x0000007100374c70,,
 0x0000007100374ca0,X/Client/UserInterface/Console/UIShopConsole.cpp,7.1.0
 0x0000007100375120,X/Client/UserInterface/Console/UIShopConsole.cpp,7.1.0
