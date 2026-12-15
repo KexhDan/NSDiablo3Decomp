@@ -12773,7 +12773,7 @@ Address,File,Compiler
 0x00000071004a5510,X/Common/CombatLog.cpp,7.1.0
 0x00000071004a5570,X/Common/CombatLog.cpp,7.1.0
 0x00000071004a5600,X/Common/CombatLog.cpp,7.1.0
-0x00000071004a57e0,,
+0x00000071004a57e0,X/Common/Achievements/AchievementDefines.cpp,7.1.0
 0x00000071004a5860,X/Common/Achievements/AchievementDefines.cpp,7.1.0
 0x00000071004a5a60,X/Common/Achievements/AchievementDefines.cpp,7.1.0
 0x00000071004a5a90,X/Common/Achievements/AchievementDefines.cpp,7.1.0

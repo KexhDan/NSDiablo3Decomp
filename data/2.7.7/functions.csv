@@ -12773,7 +12773,7 @@ Address,Quality,Size,Name
 0x00000071004a5510,O,000092,_ZN9CombatLog17InitializeForGameEv
 0x00000071004a5570,O,000140,_ZN9CombatLog14DisposeForGameEv
 0x00000071004a5600,O,000480,_GLOBAL__sub_I_CombatLog.cpp
-0x00000071004a57e0,U,000124,sub_71004a57e0
+0x00000071004a57e0,O,000124,__cxx_global_array_dtor@AchievementDefines.cpp
 0x00000071004a5860,O,000500,_GLOBAL__sub_I_AchievementDefines.cpp
 0x00000071004a5a60,O,000040,_ZN11Achievement19IsHealTypeEvaluableEj
 0x00000071004a5a90,O,000040,_ZN11Achievement18IsPetTypeEvaluableEj
