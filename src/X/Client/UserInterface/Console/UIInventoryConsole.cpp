@@ -224,9 +224,8 @@ enum ButtonActions {
 
 class PlayerInventoryScreen : public UIInventory::Console::UIInventoryScreen {  // size 0x13a8 (InitializeForGame: operator new(0x13a8))
 public:
-    // 2.7.7: a blz::function the constructor clears and OnOpen sets to a lambda capturing this
-    // that calls OnButton1(0) (impl vtable 0x71010a5fc0, call slot 0x7100371f30).
-    blz::function<void()> unk_200;  // 0x200
+    // Defer automatic selection until the controller actions are ready.
+    blz::function<void()> m_deferredSelection;  // 0x200
     UIInventory::Console::InventoryItems tItemsProvider;  // 0x228
     UIInventory::Console::EquippedItem tEquippedItemProvider;  // 0xb10
     UIInventory::Console::SingleItemProvider tSyncedDetailsProvider;  // 0xb48
@@ -2205,6 +2204,8 @@ extern const UIID UITXT_CONSOLE_BUTTON_LEGEND_TEXT, UITXT_INVENTORY_CONSOLE_GOLD
 namespace UIInventory { namespace Console {
 // DWARF: UIConsoleInventoryViewUtilities.cpp:1949.
 void SwitchToInfoPanel(const InfoPanelType eInfoPanel);
+extern "C" BOOL sub_710016aa70();
+extern "C" BOOL sub_710016aa90(int32 n);
 #line 2852 "X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was linker-removed (DWARF low_pc 0); not independently checkable. Needed by OnOpen.
 BOOL PlayerInventoryScreen::RestoreCachedRingSelection()
@@ -2246,7 +2247,29 @@ void PlayerInventoryScreen::OnOpen()
     // Inference: the helper success skips default selection; its return is folded into the cached-filter branch.
     if (!RestoreCachedRingSelection())
     {
-        SetFilterType(GetInitialRingSelection(FILTER_PLAYER_START, FILTER_PLAYER_END));
+        if (!sub_710016aa70())
+        {
+            SetFilterType(GetInitialRingSelection(FILTER_PLAYER_START, FILTER_PLAYER_END));
+        }
+        else
+        {
+            int32 nFilter = FILTER_PLAYER_START;
+            while (nFilter <= FILTER_PLAYER_END && !sub_710016aa90(nFilter))
+                ++nFilter;
+            if (nFilter <= FILTER_PLAYER_END)
+            {
+                SetFilterType(static_cast<UIFilterType>(nFilter));
+                m_deferredSelection = blz::function<void()>([this] { OnButton1(0); });
+            }
+            else if (sub_710016aa90(FILTER_UPGRADEABLE_JEWEL))
+            {
+                SetFilterType(FILTER_BAG);
+                m_deferredSelection = blz::function<void()>([this] {
+                    OnButton1(0);
+                    OpenCategory(CATEGORY_UPGRADEABLE_JEWEL);
+                });
+            }
+        }
     }
 
     UpdateEquippedPrompt();
@@ -2894,6 +2917,11 @@ void PlayerInventoryScreen::OnUpdate()
     if (GetPrimaryView())
     {
         GetPrimaryView()->ShowBagSpace(tItemsProvider, StringListFetch("ConsoleInventory:Inventory"));
+    }
+    if (m_deferredSelection && !::Console::Screens::GetActionManager().AreActionsDirty())
+    {
+        blz::function<void()> tSelect(blz::move(m_deferredSelection));
+        tSelect();
     }
 }
 #line 1614 "D:/BuildServer/1/work/code/branches/2_7_7/X/Client/UserInterface/Console/UIInventoryConsole.cpp"
