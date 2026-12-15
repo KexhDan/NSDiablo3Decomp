@@ -719,11 +719,11 @@ const char * FindWholeWord(const char * string, const char * search, size_t stri
             return NULL;
         }
         char chTrailingCharacter = pResult[strlen(search)];
-        char chLeadingCharacter = (pResult == start) ? '\0' : pResult[-1];
-        if (((chLeadingCharacter | chTrailingCharacter) & 0x80) == 0)
+        unsigned char chLeadingCharacter = (pResult == start) ? '\0' : pResult[-1];
+        if (static_cast<signed char>(chLeadingCharacter | chTrailingCharacter) >= 0)
         {
             bool bBackOkay = (chTrailingCharacter == '\0') || (!isalnum(chTrailingCharacter) && chTrailingCharacter != '_');
-            bool bFrontOkay = (chLeadingCharacter == '\0') || (!isalnum(chLeadingCharacter) && chLeadingCharacter != '_');
+            bool bFrontOkay = (chLeadingCharacter == '\0') || (!isalnum(static_cast<char>(chLeadingCharacter)) && chLeadingCharacter != '_');
             if (bBackOkay && bFrontOkay)
             {
                 return pResult;
@@ -747,11 +747,11 @@ const char * FindWholeWordI(const char * string, const char * search, size_t str
             return NULL;
         }
         char chTrailingCharacter = pResult[strlen(search)];
-        char chLeadingCharacter = (pResult == start) ? '\0' : pResult[-1];
-        if (((chLeadingCharacter | chTrailingCharacter) & 0x80) == 0)
+        unsigned char chLeadingCharacter = (pResult == start) ? '\0' : pResult[-1];
+        if (static_cast<signed char>(chLeadingCharacter | chTrailingCharacter) >= 0)
         {
             bool bBackOkay = (chTrailingCharacter == '\0') || (!isalnum(chTrailingCharacter) && chTrailingCharacter != '_');
-            bool bFrontOkay = (chLeadingCharacter == '\0') || (!isalnum(chLeadingCharacter) && chLeadingCharacter != '_');
+            bool bFrontOkay = (chLeadingCharacter == '\0') || (!isalnum(static_cast<char>(chLeadingCharacter)) && chLeadingCharacter != '_');
             if (bBackOkay && bFrontOkay)
             {
                 return pResult;
