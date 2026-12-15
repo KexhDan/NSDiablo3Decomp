@@ -314,7 +314,7 @@ function never sets still refuse the proof. Patch 0014 looked at one path only a
 local address arriving on another; that is now refused too.
 `tools/test_checker_tail_calls.py` covers right and wrong cases without game files.
 
-### Patches 0021 and 0022: more jump-table proofs
+### Patches 0021 to 0024: more jump-table proofs
 
 - 0021 fixes how patch 0013 finds a table address that is set once before a loop. It visited code
   in address order and recorded "unknown" for a block whose predecessors it had not seen yet. In a
@@ -324,10 +324,14 @@ local address arriving on another; that is now refused too.
   stores the copy on the stack, compares with a `SUBS` that overwrites the original and reloads the
   copy. A register or stack slot counts as the index only when it holds the same zero-extended value
   within one straight run of code. A store that overlaps the slot, a store through another base, a
-  call or a moved stack pointer ends the proof. Up to four plain stores may now stand between the
-  compare and the branch, instead of one.
+  call or a moved stack pointer ends the proof.
+- 0023 allows up to eight scheduled instructions between the compare and its branch, instead of one
+  store. Only encodings that cannot change the flags are on the list (stores without writeback,
+  `ADRP`, `ADD`/`SUB` immediate, constants and register moves), and what they overwrite is tracked.
+- 0024 accepts a dispatch that a rotated loop enters from several places. Each entrance must pass
+  the whole guard proof by itself, with the same limit and the same table address.
 
-`tools/test_checker_switches.py` has right and wrong cases for both.
+`tools/test_checker_switches.py` has right and wrong cases for each.
 
 ### Naming an unverified address
 

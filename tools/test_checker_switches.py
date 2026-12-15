@@ -179,6 +179,59 @@ class SwitchTests(unittest.TestCase):
                     original_code=unoptimised(0x1000, 0x3100, changes),
                     rebuilt_code=unoptimised(0x2000, 0x4200, changes))['status'], expected)
 
+    def test_scheduled_instructions_between_compare_and_branch(self):
+        def scheduled(at, table, words):
+            # cmp w0,#1; <words>; b.hi default; mov w9,w0; ldrsw; add; br x10
+            code = [0x7100041F, *words]
+            code += [0x54000000 | (9 - len(words) + 1) << 5 | 8] + [common.NOP] * (3 - len(words))
+            return (code + [common.adrp(at + 20, table, 8), common.add_immediate(8, 8, table & 0xFFF)]
+                    + dispatch(at, table)[5:6] + dispatch(at, table)[7:])
+
+        stp, movz, mov, orr = 0xA9017FE2, 0x52800063, 0x2A0403E3, 0x320003E3
+        for name, words, expected in (
+                ('paired store, constant, move', (stp, movz, mov), 'ok'),
+                ('byte store, ORR constant, SUB', (0x39000064, orr, 0xD1000463), 'ok'),
+                ('index replaced', (stp, 0x528000A0), 'mismatch'),        # mov w0,#5
+                ('index moved over', (stp, 0x2A0403E0), 'mismatch'),      # mov w0,w4
+                ('flags replaced by SUBS', (stp, 0x71000463), 'mismatch'),
+                ('flags replaced by ANDS', (0x6A04007F,), 'mismatch'),    # tst w3,w4
+                ('flags replaced by CCMP', (0x7A401864,), 'mismatch'),
+                ('flags replaced by FCMP', (0x1E212000,), 'mismatch'),
+                ('paired store with writeback', (0xA9BF7FE2,), 'mismatch'),
+                ('load', (0xB9400063,), 'mismatch')):
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(44, 52), rebuilt_targets=(44, 52),
+                    original_code=scheduled(0x1000, 0x3100, words),
+                    rebuilt_code=scheduled(0x2000, 0x4200, words))['status'], expected)
+
+    def test_rotated_loop_with_a_guard_at_each_entrance(self):
+        def rotated(at, table, changes):
+            code = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                    0x7100041F, 0x54000128,                       # cmp w0,#1; b.hi +48
+                    0x2A0003E9, 0xB8A9790A, 0x8B08014A, 0xD61F0140,  # +16: mov w9,w0; ldrsw; add; br
+                    0x2A0103E0, 0x7100041F, 0x54FFFF49,           # +32: mov w0,w1; cmp w0,#1; b.ls +16
+                    common.RET, common.RET]
+            for position, word in changes.items():
+                code[position] = word
+            return code
+
+        for name, changes, expected in (
+                ('same guard', {}, 'ok'),
+                ('higher limit', {9: 0x7100081F}, 'mismatch'),
+                ('lower limit', {9: 0x7100001F}, 'mismatch'),
+                ('another register', {9: 0x7100045F}, 'mismatch'),
+                ('signed condition', {10: 0x54FFFF4D}, 'mismatch'),
+                ('opposite condition', {10: 0x54FFFF48}, 'mismatch'),
+                ('no guard', {10: common.branch(0x1028, 0x1010, False)}, 'mismatch'),
+                ('index replaced after the compare', {8: 0x7100041F, 9: 0x2A0103E0}, 'mismatch'),
+                ('table address moved', {8: common.add_immediate(8, 8, 4)}, 'mismatch')):
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(32, 48), rebuilt_targets=(32, 48),
+                    original_code=rotated(0x1000, 0x3100, changes),
+                    rebuilt_code=rotated(0x2000, 0x4200, changes))['status'], expected)
+
     def test_cycle_cannot_supply_its_own_guard_or_base(self):
         for bypass in (12, 20, 28):
             with self.subTest(bypass=bypass):
