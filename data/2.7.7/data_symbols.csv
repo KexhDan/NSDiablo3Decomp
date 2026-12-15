@@ -1,5 +1,6 @@
 Address,Name
 0x000000710006f1f0,_ZN7Console6Online24sbSeasonsDownloadPendingE
+0x0000007100e02580,_ZL17sRoomCountFailure
 0x0000007100e1ad27,_ZL27sSaturationValueTextureName
 0x0000007100e7b35f,_ZL15pszBulletPrefix
 0x0000007100e942a0,_ZN8Blizzard4Util6DigestILi16EE9k_invalidE

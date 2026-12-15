@@ -5038,6 +5038,8 @@ static void sSetTilePortalWorlds(
 }
 
 
+static constexpr char sRoomCountFailure[] = "Failed to add specified number of rooms.";
+
 void DRLGDungeonGenerator::CmdAddTiles(
     DRLGCommand * ptCommand)
 {
@@ -5074,7 +5076,7 @@ void DRLGDungeonGenerator::CmdAddTiles(
             DRLGTestEvent tEvent(
                 m_dwSeed,
                 m_bWarningsAsErrors ? DRLGTestEvent::STATUS_ERROR : DRLGTestEvent::STATUS_WARNING,
-                CRefString("Failed to add specified number of rooms."),
+                CRefString(sRoomCountFailure),
                 ptCommand->nCommandType,
                 DRLG_ERROR_RESOLUTION_TILES_OMITTED,
                 nTileType,
@@ -5723,7 +5725,7 @@ void DRLGDungeonGenerator::CmdAddSpoke(
     SigmaMemoryCopy(arTypedDirectionWeights, arDirectionWeights, sizeof(arTypedDirectionWeights));
     sZeroExitWeightsForTileType(arTypedDirectionWeights, nTileType);
 
-    nRoomCnt += PickRandRange(0, nRoomCntDelta);
+    nRoomCnt = PickRandRange(nRoomCnt, nRoomCntDelta);
 
     DRLGCommand * ptCommandParent = GetParentTileCommand();
     DRLGTileConstraint tConstraint;
@@ -5788,7 +5790,7 @@ void DRLGDungeonGenerator::CmdAddSpoke(
         DRLGTestEvent tEvent(
             m_dwSeed,
             m_bWarningsAsErrors ? DRLGTestEvent::STATUS_ERROR : DRLGTestEvent::STATUS_WARNING,
-            CRefString("Failed to add specified number of rooms."),
+            CRefString(sRoomCountFailure),
             ptCommand->nCommandType,
             DRLG_ERROR_RESOLUTION_TILES_OMITTED,
             DRLG_TILE_NONE,
