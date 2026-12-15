@@ -2685,7 +2685,9 @@ static BOOL sSlotIsOnVisiblePage(
     UIID idSlot;
     sSlotGetPage(eSlot, idSlot);
 
-    return idSlot != GetUIIDNone() && UI_GetControlFromID(idSlot).IsActive();
+    if (idSlot != GetUIIDNone() && UI_GetControlFromID(idSlot).IsActive())
+        return TRUE;
+    return FALSE;
 }
 
 
@@ -2694,8 +2696,6 @@ static BOOL sSlotIsOnVisiblePage(
 
 
 
-
-// NON_MATCHING: 192 vs 192 bytes; visible-page flag load is ldrh versus original ldrb after genuine halo callers; retained canonical UIControl flag access.
 void UIInventory::DrawSlotHighlights(
     InventorySlotType eSlot,
     const RGBAColor & rgbaColor,

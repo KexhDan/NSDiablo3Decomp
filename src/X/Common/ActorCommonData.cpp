@@ -994,7 +994,7 @@ ActorMovement * ActorCommonData::GetActorMovement()
 
 
 
-// NON_MATCHING: 1/652 insns: the SGAME_SIMULATING test near the end loads SGameGlobals::dwFlags (+0x198) as a word (ldr w8) in the original; ours narrows it to ldrb. Same size and logic.
+
 void ACDDelete(
     const ACDID idACD,
     BOOL bWorldDeleted)
@@ -1200,7 +1200,7 @@ void ACDDelete(
     if (GameActiveGameCommonDataIsServer())
     {
         SGameGlobals & tSGameGlobals = SGameGlobalsGet();
-        if (fGCDIsServer && !(tSGameGlobals.dwFlags & (1 << SGAME_SIMULATING)))
+        if (!(tSGameGlobals.dwFlags & (1 << SGAME_SIMULATING)) && fGCDIsServer)
         {
             ServerQueueClientUpdate();
         }
