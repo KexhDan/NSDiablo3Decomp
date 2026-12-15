@@ -1,7 +1,6 @@
 // New in 2.7.7: the community buff table (0x71004a5ac0..0x71004a8140) and the "Perk" cvars,
 // which 2.6.2 kept in SPlayer.cpp. See CommunityBuffs.h.
 #include "CommunityBuffs.h"
-#include "../Client/Gfx/GfxVB.h"  // Its per-unit vertex normals open this file's initializer (0x71004a7bb0).
 #include "Attributes/FastAttribConstantsSwig.h"
 #include "Attributes/FastAttribute.h"
 #include "ActorCommonData.h"
@@ -10,10 +9,10 @@
 #include "../Server/Powers/PowerAPI.h"
 #include "../Sigma/Math/MathGeneral.h"
 #include "../Sigma/UnicodeText.h"
+#include "../Client/Gfx/GfxVB.h"
 
 // Initializer 0x71004a7bb0, in this order.
-// NON_MATCHING (the initializer only): the GfxVB vertex-normal constants at its start are
-// materialized and stored in another order (stp x8, x9 vs x9, x8); the cvars match.
+// Initialize the SNO and place constants before the vertex normals, then the Perk cvars.
 static XVarScope s_scopePerk("Perk", NULL);
 static XVarFloat s_varCommunityEventPerkXP(s_scopePerk, "CommunityEventXP", 0.0f);
 static XVarFloat s_varCommunityEventPerkLegendaryFind(s_scopePerk, "CommunityEventLegendaryFind", 0.0f);
