@@ -214,11 +214,11 @@ static void sQuestsRemoveIneligibleBounties(
         if (snoBountyQuest == snoQuestAnniversaryEventDisabledBounty)
         {
             listSNOFiles.RemoveAt(posPrevious);
-            // Inference: the original leaves the loop right after the removal (no line row; the RemoveAt tail jumps to the end).
-            break;
+            return;
         }
     }
 }
+
 static void sQuestsRemoveConflictingBounties(
     PooledSNONameList & listSNOFiles,
     const QuestDefinition * ptChosenBounty)
@@ -243,7 +243,7 @@ static void sQuestsRemoveConflictingBounties(
         }
     }
 }
-// NON_MATCHING: 3364 vs 3444 bytes. Calls, constants and control flow agree; differences: the inlined blz::vector<int>::push_back grow (original keeps separate size/capacity induction values: lsr+add+sub, csel vs our add-lsr, csinc; header vector.h), placement of the shared pick-order store block (original after the push loops, ours at the loop top), and register allocation/spill slots (frame 0x130 vs 0x120). Tried switch case orders, an if/else-if chain (line 313 column 27 is the || of it; matches the compare chain), loop-condition order at 377.
+
 void sQuestsPickBounties()
 
 {
@@ -309,7 +309,7 @@ void sQuestsPickBounties()
 
 
 
-        // Inference: the per-act orders below come from the merged stores at +0x64c (no line rows of their own); no default case (other acts store nothing).
+        // Inference: 2.7.7 shares the five stores at +0x2d4 across Acts I through V.
         if (eAct == ACT_1 || eAct == ACT_2 || eAct == ACT_3)
         {
             arrBountyPickOrder[0] = BOUNTY_TYPE_CAMPS;
@@ -383,9 +383,9 @@ void sQuestsPickBounties()
 
             BountyType eAdditionalBounty = (BountyType)listBountySelection.back();
             arrBountyCounts[eAdditionalBounty]++;
-            // Inference: pop_back has no line row; the post-decrement walk of back() at +0x750 needs it.
             listBountySelection.pop_back();
         }
+
 
         for (int32 i = 0; i < NUM_NORMAL_BOUNTY_TYPES; i++)
         {
