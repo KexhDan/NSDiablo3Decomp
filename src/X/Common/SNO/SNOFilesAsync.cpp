@@ -1592,10 +1592,10 @@ static void sSortRecordToProcess()
             }
 
             int32 nPrevLocationCount = 0;
-            while (ptRecord)
+            while (checkRecordPos)
             {
 
-                ptNextRecord = NULL;
+                AsyncRecordRef nextRecordPos = recordPos; ptNextRecord = NULL;
 
                 if (recordPos)
                 {
@@ -1606,7 +1606,7 @@ static void sSortRecordToProcess()
 
 
 
-                if (ptRecord->nLocationCount > 1)
+                const int32 nLocationCount = ptRecord->nLocationCount; if (nLocationCount > 1)
                 {
                     int32 nScorePrev = 0;
                     int32 nScoreNext = 0;
@@ -1614,22 +1614,24 @@ static void sSortRecordToProcess()
                     {
                         nScorePrev = sComputeScore(ptPrevRecord->nLocation, ptPrevRecord->nSize, ptPrevRecord->ptArchive, ptRecord->nLocation, ptRecord->ptArchive);
                     }
-
                     if (ptNextRecord != NULL)
                     {
                         nScoreNext = sComputeScore(ptRecord->nLocation, ptRecord->nSize, ptRecord->ptArchive, ptNextRecord->nLocation, ptNextRecord->ptArchive);
                     }
-
                     if (ptRecord->ptArchive == s_globals->m_ptLastArchive && ptRecord->nLocation < s_globals->m_nLastLocation)
                     {
                         nScorePrev = (int32)Math::Min<int64>(nScorePrev + 100LL, INT_MAX);
                         nScoreNext = (int32)Math::Min<int64>(nScoreNext + 100LL, INT_MAX);
                     }
-
-
-                    if ((ptRecord->nScorePrev == nScorePrev && (nPrevLocationCount == 1 || (ptPrevRecord != NULL && ptRecord->nScoreNext == nScoreNext && ptNextRecord != NULL))) || (ptNextRecord != NULL && ptRecord->nScoreNext == nScoreNext && ptNextRecord->nLocationCount == 1))
+                    const int32 nOldScoreNext = ptRecord->nScoreNext; BOOL fDone = FALSE;
+                    if (nScorePrev == ptRecord->nScorePrev)
                     {
-
+                        BOOL fPrevSame = ptPrevRecord != NULL && nScoreNext == nOldScoreNext;
+                        if (nPrevLocationCount == 1 || (ptNextRecord != NULL && fPrevSame)) fDone = TRUE;
+                    }
+                    if (!fDone) fDone = ptNextRecord != NULL && nScoreNext == nOldScoreNext && ptNextRecord->nLocationCount == 1;
+                    if (fDone)
+                    {
                         ptRecord->nLocationCount = 1;
                     }
                     else
@@ -1638,13 +1640,11 @@ static void sSortRecordToProcess()
                         fKeepSorting = TRUE;
                     }
                 }
-
-                nPrevLocationCount = ptRecord->nLocationCount;
+                nPrevLocationCount = nLocationCount;
                 ptPrevRecord = ptRecord;
-                ptRecord = ptNextRecord;
+                ptRecord = ptNextRecord; checkRecordPos = nextRecordPos;
             }
         }
-
         fMoveToTempList = FALSE;
     }
 
@@ -1901,7 +1901,7 @@ static void sSuggestReadAhead(
 
 static void sAsyncThreadLoop();  // X/Common/Sno/SNOFilesAsync.cpp:2068
 
-// NON_MATCHING: 6496 vs 6496 bytes; sGetBestRecordToProcess and sAsyncThreadLoop are identical. Inlined sSortRecordToProcess differs: register allocation (nCount/nMulti), the score pass re-reads nPrevLocationCount after the store at 1629 where the original keeps the old count, and the 1626 condition uses branches where the original uses ldp+cset+and. Tried 3 shapes of the 1626 condition.
+
 static uint32 SNOFilesAsyncThread(void *)
 {
     ThreadGlobals::InitializeForThread();
@@ -2076,7 +2076,7 @@ static void sAsyncThreadLoop()
     {
         s_globals->m_theresWorkToDoEvent.WaitForever();
 
-        while (TRUE)
+        for (;;)
         {
 
 
