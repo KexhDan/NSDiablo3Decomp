@@ -1416,7 +1416,7 @@ void DRLGDungeonGenerator::PlaceTiles()
         m_bErrors = TRUE;
     }
 }
-// NON_MATCHING: 2520 vs 2524 bytes; height-offset arithmetic uses MADD instead of two MULs and ADD, with different register allocation.
+
 void DRLGDungeonGenerator::PlaceTile(
     DRLGTile * ptTile)
 {
@@ -1532,8 +1532,8 @@ void DRLGDungeonGenerator::PlaceTile(
 
     LayoutPointToStitchPoint(pointLocation, pointStitchSpace);
 
-    int32 nHeightOffsetX = pointLocation.x * m_nHeightChangeToNorth;
-    int32 nHeightOffsetY = pointLocation.y * m_nHeightChangeToWest;
+    int32 nHeightOffsetX = -pointLocation.x * m_nHeightChangeToNorth;
+    int32 nHeightOffsetY = -pointLocation.y * m_nHeightChangeToWest;
 
 
 
@@ -1607,7 +1607,7 @@ void DRLGDungeonGenerator::PlaceTile(
 
             }
 
-            tNewPlacedScene.tSceneSpec.dHeight += ptTile->nHeight - nHeightOffsetX - nHeightOffsetY;
+            tNewPlacedScene.tSceneSpec.dHeight += ptTile->nHeight + nHeightOffsetX + nHeightOffsetY;
             tNewPlacedScene.tSceneSpec.pointGridLocation.x = pointStitchSpaceScene.x;
             tNewPlacedScene.tSceneSpec.pointGridLocation.y = pointStitchSpaceScene.y;
             tNewPlacedScene.tSceneSpec.nDRLGIndex = m_nDRLGIndex++;
