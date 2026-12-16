@@ -405,7 +405,7 @@ static BOOL sApplyLabelToAllScenes(
 
 
 
-// NON_MATCHING: same size; the original places the "return FALSE" of the last test before the list cleanup and tests the applied counts the other way round, ours places it last.
+// NON_MATCHING: 2224 vs 2216 bytes; ours repeats the loop test in the apply-to-all loop, and the original places the "return FALSE" of the last test before the list cleanup and tests the applied counts the other way round, ours places it last.
 static BOOL sApplyLabel(
     DRLGGenerator & tDRLGGenerator,
     const LabelEntry & tEntry,
