@@ -321,7 +321,11 @@ static ItemUseResult sUseHealthGlyph(
     {
         ACDID idACDTarget = (ACDID)listTargets.GetNext(pos);
 
-        ActorCommonData & tACDTarget = ACDGet(idACDTarget);
+        ActorCommonData * ptACDTarget = ACDTryToGet(idACDTarget);
+        if (!ptACDTarget)
+            continue;
+
+        ActorCommonData & tACDTarget = *ptACDTarget;
 
         if (ACDAffectedByHealthGlobes(tACDTarget) &&
             ACDIsFriendly(tACDTarget, tACDUser, FALSE))
@@ -1217,6 +1221,7 @@ static ItemUseResult sUseScroll(
                     break;
 
                 default:
+#line 1259
                     DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
                     break;
                 }
@@ -1834,9 +1839,9 @@ static ItemUseResult sUseHoradricReagent(
 
     return ITEM_USE_RESULT_CONSUMED;
 }
-// NON_MATCHING: 2.7.7 logic (use types 71 and 72) reproduced; ours 15248 vs original 15260 bytes. Register allocation differs (the 0x360 ACD stride
-// lives in x27, original x28, so one ACDGet result is spilled), and the Horadric reagent loop hoists a shared constant 1 that the original loads in
-// each branch. Tested negative guards, act-switch return placement and explicit BOOL comparisons.
+
+// NON_MATCHING: 2.7.7 matches all 15260 bytes outside relocations. The linked checker
+// cannot prove the outer switch at +0x12c with the player class switch at +0x348c.
 ItemUseResult ItemUse(
     const PowerID idPower,
     const ACDID idACDUser,
@@ -1991,9 +1996,11 @@ ItemUseResult ItemUse(
 
     case (ItemUseType)72:  // 2.7.7 use type 72 (no enumerator in Items.h yet)
     {
-        ActorCommonData & tACDTarget = ACDGet(ptTarget->idACDTarget);
+        const ACDID idACDTarget = ptTarget->idACDTarget;
+        const ACDID idACDItem = tACDItemToUse.id;
+        ActorCommonData & tACDTarget = ACDGet(idACDTarget);
         ActorCommonData & tACDUser = ACDGet(idACDUser);
-        if (sub_71007e07f0(tACDTarget, tACDUser, ACDGet(tACDItemToUse.id)))
+        if (sub_71007e07f0(tACDTarget, tACDUser, ACDGet(idACDItem)))
         {
             eResult = ITEM_USE_RESULT_CONSUMED;
         }
