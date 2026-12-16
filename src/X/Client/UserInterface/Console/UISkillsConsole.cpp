@@ -1459,7 +1459,7 @@ void PlayerSkillsGlobals::SetSelectionMode(const SelectionMode eMode)  // line 1
             UI_SetControllerFocus(UIWND_SKILLS_CONSOLE_ACTIVE_SKILLS);
             const SNO snoPower = GetSkillForSlot(*ptPlayer, GetSelectedSlot());
             const int32 nIndex = GetIndexOfSkill(m_nCurrentlyViewedSkillSlot, snoPower);
-            m_tSkillSelector.SetSelectedIndex(Math::Max(nIndex, 0), FALSE);
+            m_tSkillSelector.SetSelectedIndex(Math::Max(0, nIndex), FALSE);
             m_tRuneSelector.SetSelectedIndex(-1, FALSE);
             break;
         }
@@ -1476,8 +1476,8 @@ void PlayerSkillsGlobals::SetSelectionMode(const SelectionMode eMode)  // line 1
             UI_SetControllerFocus(UIWND_SKILLS_CONSOLE_PASSIVE_SKILLS);
             const int32 nSlot = GetTraitSlotNumber(GetSelectedSlot());
             const SNO snoPower = GetTraitForSlot(*ptPlayer, nSlot);
-            const int32 nIndex = GetIndexOfTrait(snoPower);
-            m_tTraitSelector.SetSelectedIndex(Math::Max(nIndex, 0), FALSE);
+            const int32 nIndex = Math::Max(0, GetIndexOfTrait(snoPower));
+            m_tTraitSelector.SetSelectedIndex(nIndex, FALSE);
             break;
         }
     }

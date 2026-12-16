@@ -452,12 +452,12 @@ bool dmHullBuilder::CreateInitialSimplex()
         dm_vec4 px = dmSplatX(p);
         dm_vec4 py = dmSplatY(p);
         dm_vec4 pz = dmSplatZ(p);
-        dm_vec4 maxX = dmSplatX(maxPoint);
-        dm_vec4 maxY = dmSplatY(maxPoint);
-        dm_vec4 maxZ = dmSplatZ(maxPoint);
         dm_vec4 minX = dmSplatX(minPoint);
         dm_vec4 minY = dmSplatY(minPoint);
         dm_vec4 minZ = dmSplatZ(minPoint);
+        dm_vec4 maxX = dmSplatX(maxPoint);
+        dm_vec4 maxY = dmSplatY(maxPoint);
+        dm_vec4 maxZ = dmSplatZ(maxPoint);
 
         if (dmGT(px, maxX))
         {
