@@ -5258,7 +5258,7 @@ static BOOL sGetLegendaryAffixesFromFamily(LootSpecifier & tSpecifier,
 
             int32 itemRand = Rand_Internal(SGameGlobalsGet().rng, lstWinnerAffixes.Count() - 1);
             POS itemPos = lstWinnerAffixes.GetHeadPosition();
-            for (int32 i = 0; i < itemRand; i++) { lstWinnerAffixes.GetNext(itemPos); }
+            if (itemRand > 0) { int32 i = 0; do { lstWinnerAffixes.GetNext(itemPos); } while (++i < itemRand); }
             hGBWinner = lstWinnerAffixes.GetAt(itemPos);
             lstPossibleAffixes.AddTail_Tracked(hGBWinner);
         }
