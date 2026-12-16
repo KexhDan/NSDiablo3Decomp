@@ -249,6 +249,7 @@ void XBaseList<TYPE, ARG_TYPE, NODE_ALLOCATOR>::Initialize() {
     m_pHead = NULL;
     m_pTail = NULL;
     m_nCount = 0;
+    m_ptNodeAllocator = NULL;
 }
 
 

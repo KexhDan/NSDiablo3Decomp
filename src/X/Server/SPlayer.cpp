@@ -1408,7 +1408,7 @@ void sOnGameSaved(SGameID idSGame, GameSaveData * ptGameSaveData, const OnlineSe
 
 
 
-// NON_MATCHING: same instructions, but the address temporaries of the three XGrowableList::Initialize store groups are materialised in a different order (50 of 300 insns)
+
 void SPlayersInitializeForGame(
     void)
 {
