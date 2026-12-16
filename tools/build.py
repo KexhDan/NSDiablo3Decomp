@@ -62,15 +62,30 @@ def build_legacy(args):
     lua_container(*build, "--", "-j" + str(args.jobs))
 
 
+# Official clang 7.1.0 release per Docker platform: archive name and observed SHA-256.
+CLANG7 = {
+    "linux/arm64": ("clang+llvm-7.1.0-aarch64-linux-gnu.tar.xz",
+                    "b7369d91279cfc470f82528c23318b902adea8e345b7d64a59332c7f6900acfe"),
+    "linux/amd64": ("clang+llvm-7.1.0-x86_64-linux-gnu-ubuntu-14.04.tar.xz",
+                    "66fba27749e0e02182d14c8b2364167fb90d19e0e01d558562b4598695ea0bfc"),
+}
+
+
 def setup_image():
     """Build d3-build:7.1.0 from the archive in build/toolchains/downloads (SHA-256 pinned)."""
     if project_version.CLANG != "7.1.0":
         sys.exit(f"--setup-image only knows clang 7.1.0, not {project_version.CLANG}")
-    archive = DOWNLOADS / "clang+llvm-7.1.0-aarch64-linux-gnu.tar.xz"
+    platform = os.environ.get("D3_DOCKER_PLATFORM", "linux/arm64")
+    if platform not in CLANG7:
+        sys.exit(f"no pinned clang 7.1.0 archive for {platform}")
+    name, digest = CLANG7[platform]
+    archive = DOWNLOADS / name
     if not archive.is_file():
         sys.exit(f"{archive} not found: download it from "
                  "https://github.com/llvm/llvm-project/releases/tag/llvmorg-7.1.0")
-    subprocess.run(["docker", "build", "--platform", "linux/arm64", "-t", project_version.IMAGE,
+    subprocess.run(["docker", "build", "--platform", platform, "-t", project_version.IMAGE,
+                    "--build-arg", "D3_DOCKER_PLATFORM=" + platform,
+                    "--build-arg", "CLANG_ARCHIVE=" + name, "--build-arg", "CLANG_SHA256=" + digest,
                     "-f", str(ROOT / "toolchain" / "Dockerfile.clang7"), str(DOWNLOADS)], check=True)
 
 

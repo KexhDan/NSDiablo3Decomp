@@ -131,8 +131,7 @@ Expected report:
 
 | Result | Includes |
 |---|---|
-| match the 2.7.7 pins | `account_attribs`, `account_wide_attribs`, `actor_particles`, `gbid_rows`, `hero_attribs`, `lua_tables` (and its SWIG evidence), `nvn_entry_points`, `partition_attribs` |
-| differ from the pin | `sno_calls` (see below) |
+| match the 2.7.7 pins | `account_attribs`, `account_wide_attribs`, `actor_particles`, `gbid_rows`, `hero_attribs`, `lua_tables` (and its SWIG evidence), `nvn_entry_points`, `partition_attribs`, `sno_calls` |
 | not pinned for 2.7.7 | `achievement_events`, `button_maps`, `error_sounds`, `font_colors`, `hotbar_anchors`, `issuer_mapping`, `mirror_attacks` |
 
 ## 3. Generate the protobuf bindings
@@ -192,8 +191,8 @@ Things that look wrong but are not:
   each) and by content: FULL's rows test single face-button bits (`0x1`, `0x2`, `0x8`),
   LEFT's are labelled with the arrow buttons (`Rarrow_label`, ...), and RIGHT's add bit
   `0x20` to the face buttons.
-- `sno_calls.inc` differs from its pin only in text. Each line is built from its decoded
-  fields instead of reusing 2.6.2's reviewed line.
+- The first 53 extras calls in `sno_calls.inc` name their path through an `ACTOR_DEFAULT_EFFECT_*`
+  variable, not the string itself. Writing the string makes `GlobalSNOListRefresh` 204 bytes short.
 
 ## What is not verified
 

@@ -7,6 +7,7 @@
             "-D_GNU_SOURCE", "-D__STDC_CONSTANT_MACROS", "-D__STDC_FORMAT_MACROS", "-D__STDC_LIMIT_MACROS",
             "-I/opt/llvm/include", "-Wl,-z,nodelete"],
   "plugin_sha256": {
-    "linux/arm64": "f135310a8c8f216282e7459ab0d85d15eef25909f4bfa2cb649e3d488ccd43d3"
+    "linux/arm64": "f135310a8c8f216282e7459ab0d85d15eef25909f4bfa2cb649e3d488ccd43d3",
+    "linux/amd64": "e4772e34ea68eb4683eb5e8f8aa9359be24829654e510ae0cfc4736c0dc91e72"
   }
 }

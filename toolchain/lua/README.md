@@ -75,8 +75,9 @@ base. `libtom_frontend` in `config.json` pins the official clang 3.8.1 release f
 `--frontend-archive PATH` offline), checks its size and SHA-256, and keeps only the
 compiler and its headers inside the backend cache. The pin is the hash of the file
 served over HTTPS; its signature was not checked. LibTom is compiled without `-g`,
-because LLVM 5.0.1 cannot parse the older debug info. On `linux/amd64` nothing is
-pinned, so LibTom uses the normal front end and fewer functions match.
+because LLVM 5.0.1 cannot parse the older debug info. The `linux/amd64`
+release is pinned in `toolchain/backend.py` instead, so that it does not change the
+`linux/arm64` cache key.
 
 Run the ordinary project checker after the linked build. The integration does
 not promote inventory entries or guarantee every function matches.

@@ -83,9 +83,7 @@ the steps below use Python 3.10+ and a prebuilt `protoc` 2.6.0.
 What this path cannot prove:
 
 - Its `main.elf` is not byte-identical to `nx2elf`'s, so the SHA-256 above does not apply.
-  The 8 includes the manifest pins for 2.7.7 still match their pins exactly.
-- `sno_calls.inc` is rendered from the decoded calls rather than 2.6.2's reviewed lines,
-  so it differs from its pin. It makes the same calls.
+  The 9 includes the manifest pins for 2.7.7 still match their pins exactly.
 - Seven includes are pinned only for 2.6.2, from its `.nss`, so nothing checks their
   2.7.7 contents: `achievement_events`, `button_maps`, `error_sounds`, `font_colors`,
   `hotbar_anchors`, `issuer_mapping` and `mirror_attacks`.

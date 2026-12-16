@@ -122,8 +122,8 @@ Provision prerequisites explicitly; the script never installs them:
 macOS/Linux ARM64 and x86_64 are the existing code paths. On **x86_64**, set
 `export D3_DOCKER_PLATFORM=linux/amd64`; Compose defaults to `linux/arm64`.
 On ARM64 use `linux/arm64`. Both cross-compile to AArch64. Native Windows is not
-supported by Unix lock/venv paths. A Linux checkout inside WSL2 with working local
-Docker integration is a possible path, **untested here**. Remote daemons need the
+supported by Unix lock/venv paths. A Linux checkout inside WSL2 with a local Docker
+Engine works (Ubuntu 24.04, x86_64): the full 2.7.7 build and `tools/check` pass there. Remote daemons need the
 same checkout available for their bind mount; these instructions assume a local
 Engine/Desktop context. Do not expose personal files or a Docker socket to fork code.
 

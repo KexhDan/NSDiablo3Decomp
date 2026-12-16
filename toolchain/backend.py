@@ -32,9 +32,23 @@ def sha(path):
     return h.hexdigest()
 
 
+# LibTom front ends for platforms config.json does not pin. They live here, not there, because
+# config.json is part of every platform's cache key and receipt.
+LIBTOM_FRONTENDS = {
+    'linux/amd64': {
+        'version': '3.8.1',
+        'filename': 'clang+llvm-3.8.1-x86_64-linux-gnu-ubuntu-16.04.tar.xz',
+        'url': 'https://releases.llvm.org/3.8.1/clang+llvm-3.8.1-x86_64-linux-gnu-ubuntu-16.04.tar.xz',
+        'size_bytes': 150328908,
+        'sha256': 'fa20346ffd086f376bf7ec4b2122c5e9ada76c727d2a92d58fe1f71093c67c30',
+    },
+}
+
+
 def frontend_pin(config):
     """LibTom's pinned older front end, or None where no archive is pinned for this platform."""
-    return config.get('libtom_frontend', {}).get(os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64'))
+    platform = os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64')
+    return config.get('libtom_frontend', {}).get(platform) or LIBTOM_FRONTENDS.get(platform)
 
 
 def tree_sha(path):
@@ -59,6 +73,8 @@ def spec(root=ROOT):
 def cache_path(root=ROOT):
     identity = spec(root)
     identity['platform'] = os.environ.get('D3_DOCKER_PLATFORM', 'linux/arm64')
+    if identity['platform'] in LIBTOM_FRONTENDS:
+        identity['libtom_frontend'] = LIBTOM_FRONTENDS[identity['platform']]
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     return Path(root) / 'build/lua-backends' / key
 
