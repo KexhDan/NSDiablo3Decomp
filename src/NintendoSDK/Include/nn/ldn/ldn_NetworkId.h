@@ -15,6 +15,14 @@ struct IntentId {  // size 0x10
 };
 static_assert(sizeof(IntentId) == 0x10, "IntentId");
 
+// Inference: no debug information for it. Returning the ID by value is what makes ADHocUpdateHost
+// store bytes 0x08-0x0f as one word.
+inline const IntentId MakeIntentId(Bit64 localCommunicationId, Bit16 sceneId)
+{
+    IntentId intentId = {localCommunicationId, {}, sceneId, {}};
+    return intentId;
+}
+
 struct SessionId {  // size 0x10
     nn::Bit8 random[16];  // 0x00
 };

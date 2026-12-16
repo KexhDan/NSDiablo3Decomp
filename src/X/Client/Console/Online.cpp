@@ -5031,8 +5031,8 @@ void ADHocUpdateHost(
         else if (nn::ldn::GetState() == nn::ldn::State_Initialized)
         {
             nn::ldn::NetworkConfig networkConfig = {};
-            networkConfig.intentId.localCommunicationId = 0x01001b300b9be000;
-            networkConfig.intentId.sceneId = 1;
+            // Inference: the helper; the original stores the scene and its reserved bytes as one word.
+            networkConfig.intentId = nn::ldn::MakeIntentId(0x01001b300b9be000, 1);
             networkConfig.channel = 0;
             networkConfig.nodeCountMax = 4;
             networkConfig.localCommunicationVersion = 0;
