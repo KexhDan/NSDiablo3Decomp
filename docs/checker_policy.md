@@ -385,6 +385,14 @@ function differed.
 
 The tests are in `viking/src/value_tables.rs`, which the patch adds. Run them with `cargo test` there.
 
+### Patch 0030: vector code before a table jump
+
+Patch 0027 lets sixteen instructions stand between the load of the entry and the jump, and knows a few
+floating-point ones that cannot touch a general register. Vector functions schedule whole calculations
+there. All SIMD instructions now count as writing only vector registers, except `SMOV` and `UMOV`, and
+up to 128 instructions may stand in between. Each must still leave the target, entry and base registers
+alone, and the guard and table checks are the same.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
