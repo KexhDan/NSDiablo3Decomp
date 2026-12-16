@@ -194,6 +194,7 @@ public:
         PROVIDERMODE_TRADE_SELECT = 5,
         PROVIDERMODE_MAIL_SELECT = 6,
         PROVIDERMODE_MYSTIC_ENCHANT = 7,
+        PROVIDERMODE_UNK_8 = 8,  // 2.7.7; name unknown
     };
     enum ItemOptionsFlags {
         INCLUDE_EQUIPPED_ITEMS = 0,

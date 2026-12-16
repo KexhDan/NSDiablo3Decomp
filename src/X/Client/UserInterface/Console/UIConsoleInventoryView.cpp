@@ -125,7 +125,7 @@ void InventoryItems::Refresh()
         break;
     }
     case PROVIDERMODE_MAIL_SELECT:
-    case (ProviderMode)8:  // in the 2.7.7 jump table; name unknown
+    case PROVIDERMODE_UNK_8:
         m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, 0, m_eMinimumItemQuality); break;
     case PROVIDERMODE_FOLLOWER:
     {
