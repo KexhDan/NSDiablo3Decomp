@@ -1464,7 +1464,7 @@ void SSceneForceDeactivationCheckThisTick()
     ptSSceneGlobals->uNextDeactivationTime = 0;
 }
 
-// NON_MATCHING: 2836/1492 bytes; level-area loop unrolls and visibility loop does not unswitch; tried negative/positive visibility guards and nested/sentinel-continue level-area guards.
+
 void sScenePrefetchAroundPlace(
     Player * ptPlayer,
     WorldPlace tPlace,
@@ -1493,6 +1493,7 @@ void sScenePrefetchAroundPlace(
     {
         if (ptSCD->idSWorld != tPlace.idSWorld)
         { continue; }
+        nSceneCount++;
 
         // Inference: unmatched worlds are skipped; visibility uses the highest surviving parent scene.
 
@@ -1535,6 +1536,7 @@ void sScenePrefetchAroundPlace(
                 SNO snoLevelArea = ptSCD->tSceneSpec.arSnoLevelAreas[i];
                 if (snoLevelArea == SNO_NONE)
                 { continue; }
+                nLevelAreaCount++;
                 if (!ptSSceneGlobals->tPrefetchedSNOs.LookupPtr(snoLevelArea))
                 {
                     if (ptPlayer)
