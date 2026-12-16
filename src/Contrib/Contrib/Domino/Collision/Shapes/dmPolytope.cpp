@@ -4,12 +4,12 @@
 #include "../../Include/dmPolytopeData.h"
 #include "../../Common/dmPoolAllocator.h"
 
-// NON_MATCHING: same 56 bytes, five instructions differ in zero-store scheduling (ours stores m_isTriangle first). On DWARF lines 47-66; all zero stores of 0x20-0x4b carry row 55:14 in the original. Tried three statement orders and a chained count assignment: no change.
+
 #line 47 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmPolytope.cpp"
 dmPolytope::dmPolytope()
 {
 	m_type = e_polytope;
-	m_radius = 0.032808397f;
+
 
 
 
@@ -21,7 +21,7 @@ dmPolytope::dmPolytope()
 	m_vertexCount = 0;
 	m_faceCount = 0;
 	m_subEdgeCount = 0;
-
+	m_radius = 0.032808397f;
 
 	m_pAllocator = 0;
 	m_isTriangle = false;

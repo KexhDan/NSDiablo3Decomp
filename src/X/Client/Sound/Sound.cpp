@@ -3695,7 +3695,7 @@ namespace SoundManager { void Update(); }
 const float DUCK_IN_SPEED = -12.0f;
 const float DUCK_OUT_SPEED = -9.0f;
 #line 1557
-// NON_MATCHING: 644 vs 648 bytes; original materialises w0=1 before the eDSM test (early skip returns straight to the epilogue) while the "neither mode" path shares the final return block; ours shares one return-TRUE block for all. Tried switch, early `return TRUE` (gives b.ls), inner second `return TRUE`. Inference: diagnostic formatting kept via its calls.
+
 static BOOL sSoundPlaySample(
     SoundInstance * ptSound,
     const SNO snoSoundBank,
@@ -3726,7 +3726,7 @@ static BOOL sSoundPlaySample(
         SoundPlatform::SetOcclusion(ptSound, 1.0f);
     }
 
-    if (eDSM && tParams.flVolume > 0.000001f)
+    if (tParams.flVolume > 0.000001f && eDSM)
     {
 
         if (eDSM == DSM_MINIMAL)

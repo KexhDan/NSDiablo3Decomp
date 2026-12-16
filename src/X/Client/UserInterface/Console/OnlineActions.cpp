@@ -1805,8 +1805,8 @@ HeroValidationError ValidateHeroForPartyMember(const Online::PartyMember & tPart
 
 
 
-// NON_MATCHING: the CONTENT_NOT_READY_YET case's last GameParams destructor call is tail-merged with the
-// CHALLENGE_RIFT_ENDED case's (one bl short).
+
+
 CRefString GetGameStartErrorMessage(
     GameStartValidationError eReason,
     BOOL bForHost,
@@ -2062,6 +2062,21 @@ CRefString GetGameStartErrorMessage(
             sMessage = LocalizedSprintf(StringListFetch("Console:SeasonEndingWarning"), UnicodeText::FormatNumber(1, TRUE, FNS_NORMAL, 0).str());
             break;
         }
+    case GAME_START_ERROR_CONTENT_NOT_READY_YET:
+        {
+            Online::GameParams tGameParams;
+            if (Online::PartyGetGameParams(tGameParams))
+            {
+                sMessage = LocalizedSprintf(
+                    StringListFetch("ConsoleErrors:CannotProceedGenericContentNotReady").str(),
+                    UnicodeText::FormatNumber(SNOPackChunkGetActLoadPercentComplete(tGameParams.m_eAct) * 100.0f, TRUE, FNS_NORMAL, 2, 2, 0).str(),
+                    NULL);
+
+
+                SNOPackChunkRequestLoad(tGameParams.m_eAct);
+            }
+            break;
+        }
     case GAME_START_ERROR_CHALLENGE_RIFT_ENDED:
         {
             Online::GameParams tGameParams;
@@ -2125,21 +2140,6 @@ CRefString GetGameStartErrorMessage(
             break;
         }
 
-    case GAME_START_ERROR_CONTENT_NOT_READY_YET:
-        {
-            Online::GameParams tGameParams;
-            if (Online::PartyGetGameParams(tGameParams))
-            {
-                sMessage = LocalizedSprintf(
-                    StringListFetch("ConsoleErrors:CannotProceedGenericContentNotReady").str(),
-                    UnicodeText::FormatNumber(SNOPackChunkGetActLoadPercentComplete(tGameParams.m_eAct) * 100.0f, TRUE, FNS_NORMAL, 2, 2, 0).str(),
-                    NULL);
-
-
-                SNOPackChunkRequestLoad(tGameParams.m_eAct);
-            }
-            break;
-        }
     default:
         break;
     }

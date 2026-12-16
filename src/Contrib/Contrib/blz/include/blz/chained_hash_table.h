@@ -338,7 +338,7 @@ public:
                 ++it;
             return it;
         }
-        return iterator();
+        return end();
     }
 
     // line 573
@@ -354,7 +354,7 @@ public:
                 ++it;
             return it;
         }
-        return const_iterator();
+        return end();
     }
 
     // line 594
@@ -370,7 +370,7 @@ public:
                 ++it;
             return it;
         }
-        return const_iterator();
+        return cend();
     }
 
     // line 615
