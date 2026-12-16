@@ -12663,6 +12663,70 @@ static void sPopulateLegendaryGemNameData(
 
 
 
+// Append a gem power and, when locked, its rank requirement to the item tooltip.
+extern "C" void sub_710050d0e0(const ActorCommonData & tACD, int32 nUnlockRank,
+    const AttributeSpecifier * ptAttribute, GBID gbidItem, CRefString sUtilityDelimiter,
+    PlayerClass ePlayerClass, ACDID idACDPlayer, CRefString & usResult)
+{
+    BOOL bUnlocked = tACD.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) >= nUnlockRank;
+    ToolTipValueColoring eColoring = bUnlocked ? TTVC_NORMAL_COLORING : TTVC_NO_COLORING;
+
+    AttribGroupID idSecondaryAttribGroupMin = FastAttribGroupCreate(FAT_ITEM, -1);
+    AttribGroupID idSecondaryAttribGroupMax = ATTRIBGROUPID_INVALID;
+
+    if (bUnlocked)
+    {
+
+        FastAttribKey tKey = MakeAttribKey(ptAttribute->eAttribute, ptAttribute->nParam);
+        FastAttribSetValue(idSecondaryAttribGroupMin, tKey, FastAttribGetValue(tACD.idFastAttrib, tKey));
+    }
+    else
+    {
+        idSecondaryAttribGroupMax = FastAttribGroupCreate(FAT_ITEM, -1);
+        ItemUpdateMinMaxAttributeStats(idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, gbidItem, ptAttribute, 1, TRUE, NULL, NULL, &tACD);
+    }
+
+    CRefString usSecondaryEffect = ItemGetAttributeTip(NULL, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, eColoring);
+
+    usSecondaryEffect += ItemGetPowerBonusAttributeDescriptions(sUtilityDelimiter, NULL, idSecondaryAttribGroupMin, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, ePlayerClass, eColoring, NULL, NULL, FALSE);
+
+    CRefString usSecondaryPassivePowerString;
+    CRefString usSecondaryPassivePowerClassString;
+    ItemGetPassivePowerAttributeDescriptions(usSecondaryPassivePowerString, usSecondaryPassivePowerClassString, NULL, eColoring, ePlayerClass, FALSE, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, NULL, idACDPlayer);
+    usSecondaryEffect += usSecondaryPassivePowerString;
+    usSecondaryEffect += usSecondaryPassivePowerClassString;
+
+    FastAttribGroupDelete(idSecondaryAttribGroupMin);
+    if (idSecondaryAttribGroupMax != ATTRIBGROUPID_INVALID)
+        FastAttribGroupDelete(idSecondaryAttribGroupMax);
+
+    if (usSecondaryEffect.Length())
+    {
+
+        if (bUnlocked)
+        {
+            RGBAColor rgbaLegendaryColor = FontGetColorForFontSpecifier(FONTCOLOR_LEGENDARY, FALSE);
+            Set_Text_Color(usSecondaryEffect, rgbaLegendaryColor);
+            usResult += usSecondaryEffect;
+        }
+        else
+        {
+            Set_Text_Color(usSecondaryEffect, FONTCOLOR_LIGHTGREY);
+
+            CHAR szSecondaryEffect[1024];
+            Blizzard::String::Copy(szSecondaryEffect, usSecondaryEffect.str(), sizeof(szSecondaryEffect));
+
+            usResult += StripWhitespace(CRefString(szSecondaryEffect));
+
+            const SNO snoUIToolTips = GlobalSNOGet(GLOBALSNO_STRINGLIST_UI_TOOLTIPS);
+            CRefString usRankRequirement = UnicodeText::FormatNumber(nUnlockRank, TRUE, FNS_NORMAL, FALSE);
+            const CRefString usRankFormat = StringListFetch(snoUIToolTips, "UpgradeableJewelSecondaryEffectRank");
+            usResult += LocalizedSprintf(usRankFormat, usRankRequirement.str(), NULL);
+            usResult += "\n";
+        }
+    }
+}
+
 CRefString ItemGetAttributeDescriptions(
     const ActorCommonData & tACD,
     const PlayerClass ePlayerClass,
@@ -12869,69 +12933,9 @@ CRefString ItemGetAttributeDescriptions(
         if (pdefItem && pdefItem->nJewelSecondaryEffectUnlockRank > 0)
         {
 
-            BOOL bUnlocked = tACD.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) >= pdefItem->nJewelSecondaryEffectUnlockRank;
-            ToolTipValueColoring eColoring = bUnlocked ? TTVC_NORMAL_COLORING : TTVC_NO_COLORING;
-
-            AttribGroupID idSecondaryAttribGroupMin = FastAttribGroupCreate(FAT_ITEM, -1);
-            AttribGroupID idSecondaryAttribGroupMax = ATTRIBGROUPID_INVALID;
-
-            if (bUnlocked)
-            {
-
-                FastAttribKey tKey = MakeAttribKey(pdefItem->tJewelSecondaryEffectAttribute.eAttribute, pdefItem->tJewelSecondaryEffectAttribute.nParam);
-                FastAttribSetValue(idSecondaryAttribGroupMin, tKey, FastAttribGetValue(tACD.idFastAttrib, tKey));
-            }
-            else
-            {
-                idSecondaryAttribGroupMax = FastAttribGroupCreate(FAT_ITEM, -1);
-                ItemUpdateMinMaxAttributeStats(idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, gbidItem, &pdefItem->tJewelSecondaryEffectAttribute, 1, TRUE, NULL, NULL, &tACD);
-            }
-
-            CRefString usSecondaryEffect = ItemGetAttributeTip(NULL, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, eColoring);
-
-            usSecondaryEffect += ItemGetPowerBonusAttributeDescriptions(sUtilityDelimiter, NULL, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, ePlayerClass, eColoring, NULL, NULL);
-
-            CRefString usSecondaryPassivePowerString;
-            CRefString usSecondaryPassivePowerClassString;
-            ItemGetPassivePowerAttributeDescriptions(usSecondaryPassivePowerString, usSecondaryPassivePowerClassString, NULL, eColoring, ePlayerClass, FALSE, idSecondaryAttribGroupMin, idSecondaryAttribGroupMax, NULL, idACDPlayer);
-            usSecondaryEffect += usSecondaryPassivePowerString;
-            usSecondaryEffect += usSecondaryPassivePowerClassString;
-
-            FastAttribGroupDelete(idSecondaryAttribGroupMin);
-            if (idSecondaryAttribGroupMax != ATTRIBGROUPID_INVALID)
-                FastAttribGroupDelete(idSecondaryAttribGroupMax);
-
-
-
-
-
-
-
-
-            if (usSecondaryEffect.Length())
-            {
-                CRefString * ptLegendaryGemSecondaryRankString = &usPassivePowerString;
-
-                if (bUnlocked)
-                {
-                    RGBAColor rgbaLegendaryColor = FontGetColorForFontSpecifier(FONTCOLOR_LEGENDARY, FALSE);
-                    Set_Text_Color(usSecondaryEffect, rgbaLegendaryColor);
-                    *ptLegendaryGemSecondaryRankString += usSecondaryEffect;
-                }
-                else
-                {
-                    Set_Text_Color(usSecondaryEffect, FONTCOLOR_LIGHTGREY);
-
-                    CHAR szSecondaryEffect[1024];
-                    Blizzard::String::Copy(szSecondaryEffect, usSecondaryEffect.str(), sizeof(szSecondaryEffect));
-
-                    *ptLegendaryGemSecondaryRankString += StripWhitespace(CRefString(szSecondaryEffect));
-
-                    CRefString usRankRequirement = UnicodeText::FormatNumber(pdefItem->nJewelSecondaryEffectUnlockRank, TRUE, FNS_NORMAL, FALSE);
-                    *ptLegendaryGemSecondaryRankString += LocalizedSprintf(StringListFetch(snoUIToolTips, "UpgradeableJewelSecondaryEffectRank"), usRankRequirement.str(), NULL);
-                    *ptLegendaryGemSecondaryRankString += "\n";
-                }
-            }
+            sub_710050d0e0(tACD, pdefItem->nJewelSecondaryEffectUnlockRank,
+                &pdefItem->tJewelSecondaryEffectAttribute, gbidItem, sUtilityDelimiter,
+                ePlayerClass, idACDPlayer, usPassivePowerString);
         }
     }
 
