@@ -57,11 +57,15 @@ const T median(T a, T b, T c, Compare comp) {
     if (comp(a, b)) {
         if (comp(b, c))
             return b;
-        return comp(a, c) ? c : a;
+        if (comp(a, c))
+            return c;
+        return a;
     }
     if (comp(a, c))
         return a;
-    return comp(b, c) ? c : b;
+    if (comp(b, c))
+        return c;
+    return b;
 }
 
 // line 171
@@ -107,13 +111,13 @@ void insertion_sort(RandomIt first, RandomIt last, Compare comp) {
     if (first == last)
         return;
     for (RandomIt sorted = first + 1; sorted != last; ++sorted) {
-        T tmp = *sorted;
+        T tmp = blz::move(*sorted);
         RandomIt next = sorted;
         while (next != first && comp(tmp, *(next - 1))) {
-            *next = *(next - 1);
+            *next = blz::move(*(next - 1));
             --next;
         }
-        *next = tmp;
+        *next = blz::move(tmp);
     }
 }
 

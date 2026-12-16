@@ -5502,6 +5502,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
 
 #include "../../Common/Crafting/ItemCrafting.h"
 #include "../Crafting/SItemCrafting.h"
+#include "../../../Contrib/Contrib/blz/include/blz/algo_sort.h"
 
 extern "C" int32 sub_71004b83e0(uint32 index);
 extern "C" BOOL sub_71004b8b80(const ActorCommonData & first, const ActorCommonData & second);
@@ -5550,12 +5551,7 @@ static void sDarkAlchemyDeleteItem(ActorCommonData & tACDPlayer, ActorCommonData
     SACDInventoryDeleteItem(tACDItem, 1, TRUE, FALSE);
 }
 
-// Probably: take a Dark Alchemy node's costs from the player: currencies and items from the
-// bags or the stash, then the item the player chose on the altar screen.
-// NON_MATCHING: written from the 2.7.7 machine code. The original sorts each requirement's
-// alternatives with an introsort helper (sub_710096c2e0) and an insertion pass; this is the
-// insertion pass alone, with the same order (most available first). When one item stack is
-// not enough, the original keeps using the item it already deleted; this looks for the next.
+// Take the node's costs from the backpack or stash, then sacrifice the selected item.
 extern "C" BOOL sub_710096b4c0(ActorCommonData & tACDPlayer, uint32 nNode, ActorCommonData * ptACDItem)
 {
     Unk1784d0 costs;
@@ -5567,51 +5563,47 @@ extern "C" BOOL sub_710096b4c0(ActorCommonData & tACDPlayer, uint32 nNode, Actor
     {
         blz::vector<Unk4b8080> alternatives(requirement.unk_00);
         uint64 nRemaining = requirement.unk_18;
-        if (nRemaining == 0 || alternatives.empty())
-            continue;
-
-        for (size_t i = 1; i < alternatives.size(); ++i)
+        if (nRemaining != 0)
         {
-            Unk4b8080 tCurrent = alternatives[i];
-            size_t j = i;
-            for (; j > 0 && tCurrent.unk_38 > alternatives[j - 1].unk_38; --j)
-                alternatives[j] = alternatives[j - 1];
-            alternatives[j] = tCurrent;
-        }
+            // 96cda0 copies only the second operand (including its string)
+            // and compares the unsigned amounts at +0x38, largest first.
+            blz::sort(alternatives.begin(), alternatives.end(), [](const Unk4b8080 & a, Unk4b8080 b) {
+                return a.unk_38 > b.unk_38;
+            });
 
-        for (const Unk4b8080 & alternative : alternatives)
-        {
-            if (nRemaining == 0)
-                break;
-            if (alternative.unk_38 == 0)
-                continue;
-            if (alternative.unk_00 == 0)
+            for (const Unk4b8080 alternative : alternatives)
             {
-                uint64 nTake = nRemaining < alternative.unk_38 ? nRemaining : alternative.unk_38;
-                tACDPlayer.ModifyCurrencyAmount(-(int64)nTake, alternative.unk_04, GMR_PURCHASE, FALSE);
-                nRemaining -= nTake;
-            }
-            else if (alternative.unk_00 == 1)
-            {
-                uint64 nNeeded = nRemaining;
-                ActorCommonData * ptACDFound = sDarkAlchemyFindItemInBags(tACDPlayer, alternative.unk_08);
-                while (ptACDFound != NULL)
+                if (nRemaining == 0)
+                    break;
+                if (alternative.unk_38 == 0)
+                    continue;
+                if (alternative.unk_00 == 0)
                 {
-                    uint64 nStack = ptACDFound->GetStackCount();
-                    if (nStack < 1)
-                        nStack = 1;
-                    if (nNeeded < nStack)
-                    {
-                        ptACDFound->SetStackCount(nStack - nNeeded);
-                        break;
-                    }
-                    sDarkAlchemyDeleteItem(tACDPlayer, *ptACDFound, bReturnedGems);
-                    nNeeded -= nStack;
-                    if (nNeeded == 0)
-                        break;
-                    ptACDFound = sDarkAlchemyFindItemInBags(tACDPlayer, alternative.unk_08);
+                    uint64 nTake = nRemaining < alternative.unk_38 ? nRemaining : alternative.unk_38;
+                    tACDPlayer.ModifyCurrencyAmount(-(int64)nTake, alternative.unk_04, GMR_PURCHASE, FALSE);
+                    nRemaining -= nTake;
                 }
-                nRemaining = 0;
+                else if (alternative.unk_00 == 1)
+                {
+                    uint64 nNeeded = nRemaining;
+                    ActorCommonData * ptACDFound = sDarkAlchemyFindItemInBags(tACDPlayer, alternative.unk_08);
+                    // 96b80c reuses this item even after deletion. The loop
+                    // does not search the bags again if one stack falls short.
+                    while (nNeeded != 0)
+                    {
+                        uint64 nStack = ptACDFound->GetStackCount();
+                        if (nStack <= 1)
+                            nStack = 1;
+                        if (nNeeded < nStack)
+                        {
+                            ptACDFound->SetStackCount(nStack - nNeeded);
+                            break;
+                        }
+                        sDarkAlchemyDeleteItem(tACDPlayer, *ptACDFound, bReturnedGems);
+                        nNeeded -= nStack;
+                    }
+                    nRemaining = 0;
+                }
             }
         }
     }
