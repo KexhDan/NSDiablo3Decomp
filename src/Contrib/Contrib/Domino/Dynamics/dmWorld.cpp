@@ -2094,7 +2094,7 @@ void dmWorld::QueryAABB(dmBuffer<dmFixtureId, 32> & fixtures, const dmAABB & aab
     m_broadPhase.QueryAABB(&callback, aabb);
 }
 
-// NON_MATCHING: dmDynamicTree::RayCast<dmBroadPhaseRayCastWrapper<dmRayCastClosestCallback>> (dmDynamicTree.h:228) is 1480 vs 1492 bytes; same instructions but point2 stays in a register across the loop and the loop test is cmp #0/b.gt instead of cmp #1/b.ge.
+
 bool dmWorld::RayCastClosest(dmWorldRayCastOutput * pOutput, const dmWorldRayCastInput * pInput)
 {
     dmRayCastClosestCallback callback;

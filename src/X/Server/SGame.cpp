@@ -9036,28 +9036,29 @@ inline void sub_71007bd950(const Vector3D & wpMin, const Vector3D & wpMax, const
                            const blz::vector<SplashDamageDealt> & arDealt, const blz::vector<SplashDamageTotal> & arTotals,
                            int32 nHits, bool bUnk22c0, float flRadius)
 {
-    float flWidth = wpMax.x - wpMin.x;
-    float flDepth = wpMax.y - wpMin.y;
-    float flHeight = wpMax.z - wpMin.z;
+    float flExtent = wpMax.x - wpMin.x;
+    flExtent = blz::max(wpMax.y - wpMin.y, flExtent);
+    flExtent = blz::max(wpMax.z - wpMin.z, flExtent);
+    flExtent *= 0.5f;
+    flExtent = blz::max(flExtent, flRadius);
 
     WorldPlace placeCenter;
-    placeCenter.wp.x = flWidth * 0.5f + wpMin.x;
-    placeCenter.wp.y = flDepth * 0.5f + wpMin.y;
-    placeCenter.wp.z = flHeight * 0.5f + wpMin.z;
     placeCenter.idSWorld = idSWorld;
-
-    float flSearchRadius = blz::max(flRadius, blz::max(blz::max(flWidth, flDepth), flHeight) * 0.5f);
+    placeCenter.wp = wpMin;
+    placeCenter.wp.x += (wpMax.x - wpMin.x) * 0.5f;
+    placeCenter.wp.y += (wpMax.y - wpMin.y) * 0.5f;
+    placeCenter.wp.z += (wpMax.z - wpMin.z) * 0.5f;
 
     XPooledDataIDList listTargets(MemoryPoolsGetDATAIDListPool());
     PowerAPIChooseTargets tChooseTargets;
     tChooseTargets.idPower = POWER_NONE;
     tChooseTargets.ePassabilityType = 2;
-    PowerHelper_ChooseTargetsInitGeometrySphere(placeCenter, flSearchRadius, tChooseTargets.tGeometry);
+    PowerHelper_ChooseTargetsInitGeometrySphere(placeCenter, flExtent, tChooseTargets.tGeometry);
     PowerAPI_DoChooseTargets(tChooseTargets, listTargets);
 
     int32 nTargetCap = PowerGetMaxAreaEffectTargetCount();
-    const SplashDamageTotal * ptTotal = blz::lower_bound(arTotals.begin(), arTotals.end(), tACDAttacker.id,
-        [](const SplashDamageTotal & tTotal, ACDID idACD) { return tTotal.idACDAttacker < idACD; });
+    float flTotalDamage = blz::lower_bound(arTotals.begin(), arTotals.end(), tACDAttacker.id,
+        [](const SplashDamageTotal & tTotal, ACDID idACD) { return tTotal.idACDAttacker < idACD; })->flDamage;
 
     int32 nTargetsHit = 0;
     POS pos = listTargets.GetHeadPosition();
@@ -9070,19 +9071,28 @@ inline void sub_71007bd950(const Vector3D & wpMin, const Vector3D & wpMax, const
         if (ACDIsFriendly(tACDAttacker, *ptACDTarget, FALSE) && !ptACDTarget->IsWreckableObject())
             continue;
 
-        float flDamage = ptTotal->flDamage;
-        const SplashDamageDealt * ptDealt = blz::lower_bound(arDealt.begin(), arDealt.end(), idACDTarget,
-            [&tACDAttacker](const SplashDamageDealt & tDealt, ACDID idACD) {
-                return tDealt.idACDAttacker < tACDAttacker.id || (tDealt.idACDAttacker == tACDAttacker.id && tDealt.idACDTarget < idACD);
+        float flDamage = flTotalDamage;
+        SplashDamageDealt tKey = { tACDAttacker.id, idACDTarget, 0.0f };
+        const SplashDamageDealt * ptDealt = blz::lower_bound(arDealt.begin(), arDealt.end(), tKey,
+            [](const SplashDamageDealt & tA, const SplashDamageDealt & tB) {
+                return tA.idACDAttacker < tB.idACDAttacker || (tA.idACDAttacker == tB.idACDAttacker && tA.idACDTarget < tB.idACDTarget);
             });
         if (ptDealt != arDealt.end() && ptDealt->idACDTarget == idACDTarget)
-        {
             flDamage -= ptDealt->flDamage;
-        }
-        if (flDamage > 0.0f)
+        // The original has the loop once for each value of bUnk22c0, and both do the same.
+        // Inference: the flag chooses something here that is compiled out of this build.
+        if (bUnk22c0)
         {
-            ActorAccumulateAreaDamage(tACDAttacker.id, idACDTarget, flDamage);
+            if (flDamage > 0.0f)
+            {
+                nTargetsHit++;
+                ActorAccumulateAreaDamage(tACDAttacker.id, idACDTarget, flDamage);
+            }
+        }
+        else if (flDamage > 0.0f)
+        {
             nTargetsHit++;
+            ActorAccumulateAreaDamage(tACDAttacker.id, idACDTarget, flDamage);
         }
     }
 }
