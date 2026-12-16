@@ -1202,9 +1202,9 @@ inline LPCSTR SNOEntry::GetName() const { return (LPCSTR)pNameOrHash; }  // X/Co
 static uint64 sSNOFileToHash(
     SNOGroup snoGroup,
     const char * szSNOFile,
-    BOOL fWithExtension)
+    BOOL fWithExtension,
+    CHAR (&szFilePath)[4096])
 {
-    CHAR szFilePath[4096];
     Blizzard::String::Copy(szFilePath, SNOGroupGetName(snoGroup), sizeof(szFilePath));
     strcat_safe(szFilePath, sizeof(szFilePath), "\\");
     strcat_safe(szFilePath, sizeof(szFilePath), szSNOFile);
@@ -1216,11 +1216,11 @@ static uint64 sSNOFileToHash(
     return Console::IO::CPKArchive::GetFileHash(szFilePath);
 }
 
-
-
-
-
-
+static uint64 sSNOFileToHash(SNOGroup snoGroup, const char * szSNOFile, BOOL fWithExtension)
+{
+    CHAR szFilePath[4096];
+    return sSNOFileToHash(snoGroup, szSNOFile, fWithExtension, szFilePath);
+}
 void SNOEntry::SetName(SNOTOC::TOCType eType, const CHAR * szFileNameNoExtension)
 
 
@@ -6252,33 +6252,35 @@ void SNOFileGetFilenameForLocalCacheFile(
 
 
 
-// NON_MATCHING: 440 vs 424; same blocks, calls and line table; the final GetSubFileHash (6257) is tail-called here (IR marks it `tail`, CodeGenPrepare duplicates the ret), the original calls it and shares `mov x19,x0` with the GetFileHash path before one epilogue. Not caused by else/early-return form or child-test polarity (tried).
+// Inference: pass the path buffer to both name lookups and end its lifetime before formatting a child name.
 uint64 SNOFileGetFileHash(
     SNOElement * ptSNOElement,
     BOOL fWithExtension)
 {
-    if (sSNOGroupNeedsName(ptSNOElement->tEntry.snoGroup))
+    uint64 dwHash;
     {
-        if (ptSNOElement->dwFlags & SNOENTRY_FLAG_CHILD_FILE)
+        CHAR szFilePath[4096];
+        if (sSNOGroupNeedsName(ptSNOElement->tEntry.snoGroup))
         {
-            return Console::IO::CPKArchive::GetSubFileHash(sSNOFileToHash(ptSNOElement->tEntry.snoGroup, ptSNOElement->tEntry.GetName(), FALSE), CRefString().Format("\\%s", ((SNOElementChild *)ptSNOElement)->szChildFile));
-        }
-        else
-        {
-            return sSNOFileToHash(ptSNOElement->tEntry.snoGroup, ptSNOElement->tEntry.GetName(), fWithExtension);
-        }
-    }
-    else
-    {
-        if (ptSNOElement->dwFlags & SNOENTRY_FLAG_CHILD_FILE)
-        {
-            return Console::IO::CPKArchive::GetSubFileHash(sSNOEntryGetHash(ptSNOElement->tEntry), CRefString().Format("\\%s", ((SNOElementChild *)ptSNOElement)->szChildFile));
-        }
-        else
-        {
-            if (fWithExtension)
+            if (ptSNOElement->dwFlags & SNOENTRY_FLAG_CHILD_FILE)
             {
-                return Console::IO::CPKArchive::GetSubFileHash(sSNOEntryGetHash(ptSNOElement->tEntry), SNOGetGroupExtension(ptSNOElement->tEntry.snoGroup));
+                dwHash = sSNOFileToHash(ptSNOElement->tEntry.snoGroup, ptSNOElement->tEntry.GetName(), FALSE, szFilePath);
+            }
+            else
+            {
+                return sSNOFileToHash(ptSNOElement->tEntry.snoGroup, ptSNOElement->tEntry.GetName(), fWithExtension, szFilePath);
+            }
+        }
+        else
+        {
+            if (ptSNOElement->dwFlags & SNOENTRY_FLAG_CHILD_FILE)
+            {
+                dwHash = sSNOEntryGetHash(ptSNOElement->tEntry);
+            }
+            else if (fWithExtension)
+            {
+                return Console::IO::CPKArchive::GetSubFileHash(sSNOEntryGetHash(ptSNOElement->tEntry),
+                    SNOGetGroupExtension(ptSNOElement->tEntry.snoGroup));
             }
             else
             {
@@ -6286,11 +6288,9 @@ uint64 SNOFileGetFileHash(
             }
         }
     }
+    return Console::IO::CPKArchive::GetSubFileHash(dwHash,
+        CRefString().Format("\\%s", ((SNOElementChild *)ptSNOElement)->szChildFile));
 }
-
-
-
-
 
 void SNOFileGetFilePath(const SNOName & snoname, char * szFilePath, int32 nFilePathMaxSize)
 {

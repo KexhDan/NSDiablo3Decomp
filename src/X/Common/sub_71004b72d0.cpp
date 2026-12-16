@@ -380,16 +380,16 @@ static blz::vector<blz::vector<uint32>> unk_71019011e0 = {
      15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28}
 };
 
-// Probably: test whether the node is locked and its prerequisites have been met.
-// NON_MATCHING: The two prerequisite scans allocate and advance their iterators differently.
+
+// Inference: test whether the node is locked and its prerequisites have been met.
 extern "C" BOOL sub_71004b8230(const ActorCommonData & tACD, uint32 index)
 {
     if (!sub_71004b81d0(index))
         return FALSE;
     uint32 nodes = sub_71004b72f0(tACD);
+    const auto & prerequisites = unk_71019011e0[index];
     if (nodes & (1u << index))
         return FALSE;
-    const auto & prerequisites = unk_71019011e0[index];
     if (prerequisites.empty())
         return TRUE;
     if (index == 29)

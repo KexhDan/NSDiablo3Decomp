@@ -960,7 +960,6 @@ fail:
 }
 
 // Original LuaScriptInterface_wrap.cpp:1743.
-// NON_MATCHING: 12 bytes long: equality return-block placement and duplicated initial comparison differ.
 #line 1743
 static int _wrap_NavMeshHandle___eq(lua_State *L) {
     int SWIG_arg = 0;
@@ -975,7 +974,8 @@ static int _wrap_NavMeshHandle___eq(lua_State *L) {
 
     result = (*arg1 == *arg2);
 
-    lua_pushboolean(L, result != 0); SWIG_arg++;
+    lua_pushboolean(L, result);
+    SWIG_arg++;
     return SWIG_arg;
 
 
