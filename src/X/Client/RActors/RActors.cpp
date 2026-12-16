@@ -1042,7 +1042,7 @@ static RActorID sRActorCreate(
     ptRActor->snoIrradianceTexHighlight = SNO_NONE;
     ptRActor->snoAmbientOcclusionOverrideTex = snoAmbientOcclusionOverrideTex;
 
-    ScopedAppearanceDefinitionLockR pdefAppearance(pdefActor->snoAppearance);
+    ScopedAppearanceDefinitionLockR pdefAppearance(ptRActor->snoAppearance);
     const Structure & tStructure = pdefAppearance->tStructure;
 
     ptRActor->dwFlags = 0;

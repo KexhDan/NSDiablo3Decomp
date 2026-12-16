@@ -304,10 +304,10 @@ bool Achievements::InsertReward(AchievementsEngine::AchievementsStaticData * sta
     ptNewReward->m_parentAchievements.push_back(achievementIt->second);
     return true;
 }
-// NON_MATCHING: ours 1248 vs 1228 bytes in 2.7.7. Re-laid on DWARF lines 813-947 (`if (CreateItemRewardCurrency(...))`, `(CurrencyType) atoi`
-// read from columns 891:21 / 893:40). Remaining: the RewardDefinition ctor's m_hIcon/m_currency 64-bit store is sunk into
-// `stp x23, x8, [sp, #0x38]` (with m_pszNameKey) in the original; ours stores it right after the first call in each
-// transmog/cosmetic/item branch. 945:9 is one row in the original (likely a macro; ours is an if/else).
+
+
+
+
 #line 813
 void Achievements::LoadAchievementsRewards(
     AchievementsEngine::AchievementsStaticData * staticData,
@@ -516,6 +516,7 @@ void Achievements::CreateItemTransmogReward(AchievementsEngine::AchievementsStat
     tReward.m_type = REWARD_TYPE_ITEM_TRANSMOG;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 bool Achievements::CreateItemRewardCurrency(AchievementsEngine::AchievementsStaticData * staticData, CurrencyType eCurrencyType, uint32 nQuantity, AchievementId achId, uint32 uRewardFlags)  // line 1076
@@ -566,6 +567,7 @@ void Achievements::CreateCosmeticReward(AchievementsEngine::AchievementsStaticDa
     tReward.m_type = REWARD_TYPE_COSMETIC;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 void Achievements::CreateItemReward(AchievementsEngine::AchievementsStaticData * staticData, const char * pszItemName, AchievementId achId, uint32 uRewardFlags)  // line 1190
@@ -576,6 +578,7 @@ void Achievements::CreateItemReward(AchievementsEngine::AchievementsStaticData *
     tReward.m_type = REWARD_TYPE_ITEM;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 bool Achievements::LoadAchievementsDataRaw(const uint8 * pData, size_t dwDataSize, const blz::string & contentHandleHash)
