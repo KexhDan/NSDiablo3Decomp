@@ -5961,7 +5961,7 @@ static AttribGroupID sMergeOutCubeEnchantBonuses(
 }
 
 
-// NON_MATCHING: 4324 vs 4344; the original materialises (ptACDItemInSlot != NULL) and (eSlotSwapped == ceSlotLeftHand) at 6011/6012:34 as bools reused by the inlined helpers (5619/5653) and at 6149:38/42 (and, not a branch), 16 more frame bytes; 6149/6153 rows are 4 columns deeper than ours, spelling unknown
+
 BOOL UIInventory::GetComparisonValues(
     ActorCommonData * ptACDOwner,
     ACDID idACDItem,
@@ -6059,8 +6059,8 @@ BOOL UIInventory::GetComparisonValues(
                 ACDID idACDItemRightHand = ACDInventoryGetItemInSlot(tInvLocRightHand);
                 ActorCommonData * ptACDItemRightHand = ACDTryToGet(idACDItemRightHand);
                 ActorCommonData * ptACDItemInSecondSlot = NULL;
-                if (ptACDItemInSlot &&
-                    eSlotSwapped == ceSlotLeftHand && ptACDItemRightHand &&
+                if (ptACDItemRightHand &&
+                    ptACDItemInSlot && eSlotSwapped == ceSlotLeftHand &&
                     ACDInventoryDoItemsConflict(*ptACDOwner, *ptACDItem, *ptACDItemRightHand))
                 {
                     ptACDItemInSecondSlot = ptACDItemRightHand;
@@ -6268,7 +6268,7 @@ BOOL UIInventory::GetComparisonValues(
 
                 flComparisonDeltaPctEHP = sComputePercent(flComparisonDeltaEHP, flOrigEHP);
                 flComparisonDeltaPctDmg = sComputePercent(flComparisonDeltaDmg, flOrigDPS);
-                flComparisonDeltaPctHealing = Math::Min(sComputePercent(flComparisonDeltaHealing, flOrigHealing), 9.999f);
+                flComparisonDeltaPctHealing = Math::Min(9.999f, sComputePercent(flComparisonDeltaHealing, flOrigHealing));
                 bRet = TRUE;
             }
         }

@@ -1472,7 +1472,7 @@ void sStopNetwork()
         ptNet->stop();
     }
 }
-// Inference: branch spellings and empty source spans reconstructed from original line columns, blocks and branch targets. NON_MATCHING: 3996 vs 3988 bytes; at line 1535 the original branches on bNetworkIsRunning first and lays the else-if (1555) block first, ours tests bNetworkAvailable first; swapped else-if operands tried (3992, worse layout).
+// Inference: branch spellings and empty source spans reconstructed from original line columns, blocks and branch targets.
 uint sNetworkThread(void * pUnused)
 {
 
@@ -1533,7 +1533,7 @@ uint sNetworkThread(void * pUnused)
 
 
         if (!bNetworkIsRunning &&
-            bNetworkAvailable && !IsNetworkChanging())
+            !IsNetworkChanging() && bNetworkAvailable)
         {
             // Original line 1539 calls GetPrimaryProfileUserIndex even though nPrimaryUser has no surviving use.
             int32 nPrimaryUser = GamerProfile::GetPrimaryProfileUserIndex();
@@ -1676,6 +1676,7 @@ uint sNetworkThread(void * pUnused)
                 sbNetworkModeReady = TRUE;
                 seNetworkMode = seNetworkModeChangingTo;
                 sbNetworkModeChanging = seNetworkMode != seDesiredNetworkMode;
+                // 2.7.7 does not connect the lobbies here; a signed-in user starts that through AttemptConnectOnUser.
 
 
 
@@ -1691,10 +1692,9 @@ uint sNetworkThread(void * pUnused)
 
 
 
-                if (seNetworkMode == NET_ONLINE && !sbNetworkModeChanging)
-                {
-                    LobbyService::ConnectAll();
-                }
+
+
+
                 break;
             }
 
@@ -1707,7 +1707,7 @@ uint sNetworkThread(void * pUnused)
 
                     // Inference: original compares state >=3, then the inclusive ADHOC/LAN range 1..2 against offline mode.
                     if ((ptParty->IsOnline() && seNetworkMode != NET_ONLINE) ||
-                        ((ptParty->m_eOnlineState == PARTY_ADHOC || ptParty->m_eOnlineState == PARTY_LAN) && seNetworkMode == NET_OFFLINE))
+                        (seNetworkMode == NET_OFFLINE && (ptParty->m_eOnlineState >= PARTY_ADHOC && ptParty->m_eOnlineState <= PARTY_LAN)))
                     {
 
 

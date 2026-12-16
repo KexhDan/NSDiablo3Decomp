@@ -1225,7 +1225,7 @@ static void sCutsceneRenderUpdate(
 
 
             uint32 dwTickCount = GetMachineTicks();
-            uint32 dwFakeAudioPos = (uint32)((uint64)(tOVT.dwFrequency * tOVT.dwChannels) * (dwTickCount - tOVT.dwStartTick) / 1000);
+            uint32 dwFakeAudioPos = (uint32)((uint64)(dwTickCount - tOVT.dwStartTick) * (tOVT.dwFrequency * tOVT.dwChannels) / 1000);
             tOVT.dwFakeAudioPos = Math::Max(tOVT.dwFakeAudioPos, dwFakeAudioPos);
 
 
@@ -1234,13 +1234,13 @@ static void sCutsceneRenderUpdate(
 
             if (s_bCutsceneAudioSync)
             {
-                const uint32 dwSamplesPerFrame = tOVT.dwFrequency / tOVT.dwFPS * tOVT.dwChannels;
+                const uint32 dwSamplesPerFrame = tOVT.dwFrequency / tOVT.dwFPS;
 
                 float flStreamPos = 0.0f;
                 BOOL bAudioStreamPosValid = SoundManager::GetOVTStreamPos(flStreamPos);
 
                 int32 nAudioBufferFrame = (int32)(flStreamPos * ptCutscene->flFrameRate);
-                int32 nTimeBasedFrame = tOVT.dwFakeAudioPos / dwSamplesPerFrame;
+                int32 nTimeBasedFrame = tOVT.dwFakeAudioPos / (dwSamplesPerFrame * tOVT.dwChannels);
 
                 s_nCutsceneAudioFrame = nAudioBufferFrame;
                 s_nCutsceneTimeBasedFrame = nTimeBasedFrame;
@@ -1323,7 +1323,7 @@ void CutscenesUpdate()
 
 
 
-// NON_MATCHING: 3264/3276 bytes; the call to CutsceneDecodeFrameConsole is present (not inlined): the original tail-duplicates it into both 1235 branches because its merge block is mov/bl/cbz only, ours reloads a spilled index after the call; ours also keeps GlobalSNO 637 (1079) in w21 where the original rematerialises it. Register pressure, no source lead.
+
 void CutscenesRenderUpdate()
 
 {
@@ -2872,7 +2872,7 @@ static BOOL sInitCutscene(
 
 
 
-        ptCutscene->tOVT.dwAudioBufferSize = ptCutscene->vorbisInfo.rate * ptCutscene->vorbisInfo.channels * AUDIO_BUF_SIZE_SEC;
+        ptCutscene->tOVT.dwAudioBufferSize = ptCutscene->vorbisInfo.channels * ptCutscene->vorbisInfo.rate * AUDIO_BUF_SIZE_SEC;
         size_t dwSize = ptCutscene->tOVT.dwAudioBufferSize * sizeof(int16);
 
 
@@ -2883,7 +2883,7 @@ static BOOL sInitCutscene(
 
         ptCutscene->tOVT.dwFrequency = ptCutscene->vorbisInfo.rate;
         ptCutscene->tOVT.dwChannels = ptCutscene->vorbisInfo.channels;
-        ptCutscene->tOVT.dwFPS = (int32)ptCutscene->flFrameRate;
+        ptCutscene->tOVT.dwFPS = (uint32)ptCutscene->flFrameRate;
         ptCutscene->tOVT.dwStartTick = GetMachineTicks();
 
         switch (ptCutscene->vorbisInfo.channels)

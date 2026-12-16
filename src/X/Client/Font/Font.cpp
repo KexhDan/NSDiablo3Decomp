@@ -234,7 +234,7 @@ float FontGetBulletIndentAdvanceUIC( const TextRenderProperties & tProps, const 
 
 
 
-// NON_MATCHING: 3056 B vs 3048 B. The drop-shadow test at 564 is folded into one flag hoisted out of the loop; the original keeps a per-character fcmp of flStereoDepth (s14 = 1.0) and saves d14/d15. Tried `== 1.0f` in the test (3044 B, reloads in the loop) and both icon-advance operand orders.
+
 static void sFontStringDraw(
     const TextRenderProperties & tProps,
     const FormattedText & tFormattedText,
@@ -561,7 +561,7 @@ static void sFontStringDraw(
             Vector2D vecCurPos = Vector2D( FontF26Dot6_To_Float( flX ), FontF26Dot6_To_Float( flY ) );
 
 
-            if ( prgbaColorDropShadow && !f3DText && bUseDropShadow && prgbaColorDropShadow->a )
+            if ( prgbaColorDropShadow && prgbaColorDropShadow->a && bUseDropShadow && !f3DText )
             {
                 static Vector2D vecOffset = Vector2D( 1.0f, 1.0f );
 

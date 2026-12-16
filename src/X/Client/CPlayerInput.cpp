@@ -434,6 +434,10 @@ static void sUpdateFindNewHighlights(
     default:
     {
 
+
+
+
+
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
     }
@@ -449,15 +453,11 @@ static void sUpdateFindNewHighlights(
     }
 }
 
-
-
-
-
 static BOOL sDoHighlight(
     const RActorID idRActor,
     const Player * ptPlayer)
 {
-    if (idRActor == RACTORID_INVALID || (sgtAppGlobals.dwDebugFlags & (1 << APP_DRAW_NO_ACTORS_BIT)))
+    if ((sgtAppGlobals.dwDebugFlags & (1 << APP_DRAW_NO_ACTORS_BIT)) || idRActor == RACTORID_INVALID)
         return FALSE;
 
 
@@ -483,7 +483,7 @@ static BOOL sDoHighlight(
                     !ptACD->IsWreckableObject() &&
                     !ptACD->IsGizmo() &&
 
-                    ptACD->ConvertsDamageToDamageState())
+                    !ptACD->ConvertsDamageToDamageState())
                     fShow = TRUE;
             }
         }
@@ -2516,7 +2516,7 @@ static void sPlayerUpdateClosing(
 }
 
 
-// NON_MATCHING: 7580 vs 7512 bytes; highlight/cached-input branch scheduling differs, UIID globals load through GOT and UIItemTag::GetRActor stays out of line; sDoHighlight's dwDebugFlags bit-20 test is a word load in the original, ours narrows it to ldrb (tried >>&1 and !=0 forms).
+
 void PlayerInputUpdate(
     Player * ptPlayer)
 {
@@ -2578,20 +2578,20 @@ void PlayerInputUpdate(
 
     uint32 dwNow = CGameGetClientTicks();
     if (ptPlayer->tClientInfo.snoCurrentChannelledPower != SNO_NONE &&
-        dwNow >= ptPlayer->tClientInfo.dwInterruptedAnimCompleteTime)
+        ptPlayer->tClientInfo.dwInterruptedAnimCompleteTime <= dwNow)
     {
 
         sAbortChannelledPower(ptPlayer);
     }
     if (ptPlayer->tClientInfo.snoCurrentClientWalkPower != SNO_NONE &&
-        dwNow >= ptPlayer->tClientInfo.dwInterruptedAnimCompleteTime)
+        ptPlayer->tClientInfo.dwInterruptedAnimCompleteTime <= dwNow)
     {
 
         CPlayerInputAbortClientWalkPower(ptPlayer);
     }
 
     ScopedGlobalDefinitionLockR pdefGlobal;
-    if (dwNow > ptPlayer->tClientInfo.dwTimeLastComboAttack + Math::FloatToInt(pdefGlobal->flComboClientTimeout * 60.0f))
+    if (ptPlayer->tClientInfo.dwTimeLastComboAttack + Math::FloatToInt(pdefGlobal->flComboClientTimeout * 60.0f) < dwNow)
     {
         CPlayerInputSetComboLevel(0, ptPlayer);
     }
@@ -2641,7 +2641,7 @@ void PlayerInputUpdate(
             {
                 ResolvedClick tResolvedClick;
                 eGameError = CPlayerUtilResolveConsoleButton(tTargetLock.snoOriginalPower, tResolvedClick, ptPlayer, FALSE, TRUE, FALSE);
-                fAttacked = tResolvedClick.snoPower != SNO_NONE && CPlayerConsoleUseSkill(ptPlayer, tResolvedClick, FALSE, FALSE);
+                fAttacked = tResolvedClick.snoPower != SNO_NONE ? CPlayerConsoleUseSkill(ptPlayer, tResolvedClick, FALSE, FALSE) : FALSE;
             }
 
 
