@@ -36,6 +36,7 @@ from validation.elf import Elf  # noqa: E402
 VERSION = "2.7.7"
 BUILD = f"build/{VERSION}"
 DATA = f"data/{VERSION}"
+NOP = 0xD503201F
 CALL_MASK = 0x03FFFFFF
 TABLES = ("functions.csv", "function_files.csv", "data_symbols.csv", "duplicate_names.csv", "main.elf")
 
@@ -146,9 +147,18 @@ class Trials:
             start = symbols[source, name]
             linked = self.rebuilt.read_vaddr(start, size)
             sites, pages = [], set()
-            for at in sorted(masks):
+            for at in range(0, size, 4):
                 instruction = word(linked, at)
-                if masks[at] == CALL_MASK:
+                if at not in masks:
+                    # MOV Xd, Xn: a page may be used through a copy.
+                    if instruction & 0xFFE0FFE0 == 0xAA0003E0 and (instruction >> 16) & 31 in pages:
+                        pages.add(instruction & 31)
+                    continue
+                if instruction == NOP:
+                    continue  # left over where the linker shortened a thread-local access
+                if instruction & 0xFFE0001F in (0xD2A00000, 0xF2800000):
+                    kind = "thread"  # MOVZ and MOVK X0: a thread-local variable's fixed offset
+                elif masks[at] == CALL_MASK:
                     kind = "call"
                 elif instruction & 0x9F000000 == 0x90000000:
                     kind = "page"
@@ -170,6 +180,8 @@ class Trials:
             target = start + at + 4 * signed(u & CALL_MASK, 26)
             new = next(x for x in self.stand_ins if x != target) if variant == 0 else target + 4
             u = (u & 0xFC000000) | (((new - start - at) >> 2) & CALL_MASK)
+        elif kind == "thread":
+            u = (u & ~(0xFFFF << 5)) | ((((u >> 5) & 0xFFFF) + (4, 16)[variant]) & 0xFFFF) << 5
         elif kind == "page":
             page = ((((u >> 5) & 0x7FFFF) << 2) | ((u >> 29) & 3)) + (1 if variant == 0 else 2)
             u = (u & 0x9F00001F) | ((page & 3) << 29) | (((page >> 2) & 0x7FFFF) << 5)
