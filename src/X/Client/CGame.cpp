@@ -1590,9 +1590,9 @@ static void sPerTileInitHighResScreenshot(const uint32 dwTile, const uint32 dwSc
     CameraManagerSetHighResScreenshotMode(dwTile, dwScreenShotTiles);
 }
 static void sPerTileFinishHighResScreenshot(FileReference & tRefHighResScreenshot, const uint32 dwTile, const uint32 dwScreenShotTiles) {
-    uint32 dwPitch;
-    uint32 dwHeight;
     uint32 dwWidth;
+    uint32 dwHeight;
+    uint32 dwPitch;
     Pixel32 * lpBuffer;
     GfxScreenshot(lpBuffer, dwWidth, dwHeight, dwPitch);
     Pixel32 * lpBufferOffset = lpBuffer;
@@ -1977,7 +1977,7 @@ static void sDrawReleaseFPS() {
 
     if (tElapsedTime < 5000) {
 
-        s_frameTimeFiltered = nElapsedTimeMs * 0.1f + s_frameTimeFiltered * 0.9f;
+        s_frameTimeFiltered = s_frameTimeFiltered * 0.9f + nElapsedTimeMs * 0.1f;
     }
 
     CRefString strFPS;
@@ -2227,9 +2227,9 @@ static void sRenderUpdate(GameMode eGameMode, RWindowMgr & tRWindowMgr, BOOL fUI
 
 
 
-
+    // Inference: bool, not BOOL. The retail code treats the test of fDrawUI below as an even chance.
     DebugRenderMode eDRM = sgtAppGlobals.eDebugRenderMode;
-    BOOL fDrawUI;
+    bool fDrawUI;
     if (eDRM == DRM_AO || eDRM == DRM_AO_SM || eDRM == DRM_ENVMAP || eDRM == DRM_GLOSS ||
 
 
@@ -3115,8 +3115,8 @@ static void sStopDrawingLoadingScreen(BOOL bResetTooltip);
 static void sConnectedToGameServer();
 static void sSendLoadCompleteMessage(Player * ptPlayer);
 
-// NON_MATCHING: 5628 vs 5632 on DWARF lines 3086-3308 (fDraw 3190 added). It MATCHES when the code after
-// 6352 is numbered 9 or 25 lines later (o01, cause unknown: no line constants differ); see notes.
+
+
 #line 3086
 static void sDraw(
     BOOL fUIOnly,
@@ -3266,11 +3266,11 @@ static void sDraw(
             }
 
             sFinishHighResScreenshot();
+
+            tRWindowMgr.DisplayListsEnd();
+
+            SubObjectGfxOcclusionHighlightingFrameEnd();
         }
-        tRWindowMgr.DisplayListsEnd();
-
-
-        SubObjectGfxOcclusionHighlightingFrameEnd();
     } else {
 
 
