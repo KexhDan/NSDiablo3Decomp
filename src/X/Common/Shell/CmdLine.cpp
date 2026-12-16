@@ -60,14 +60,14 @@ enum ParamType {
     PARAMTYPE_DEBUG_D3D = 38,
     PARAMTYPE_OVERRIDE_LOG_FOLDER = 39,
     PARAMTYPE_OVERRIDE_FMOD_EMERGENCY_MEMORY = 40,
-    NUMBER_OF_PARAMTYPES = 41,
+    PARAMTYPE_NO_D4_LICENSE = 41,  // parsed but has no handler in 2.7.7
+    NUMBER_OF_PARAMTYPES = 42,
 };
 #line 191 "X/Common/Shell/CmdLine.cpp"
 struct CmdLineParam
 {
     char szString[32];
 };
-
 
 
 
@@ -202,6 +202,7 @@ static const CmdLineParam ctParams[NUMBER_OF_PARAMTYPES] = {
     {"-debugd3d"},
     {"-overridelogfolder"},
     {"-overridefmodemergencymem"},
+    {"-nod4license"},
 };
 // Forward declaration (inferred: C++ needs it; the definition is at line 637, the call at 484).
 static void sHandleCmdLineParam(const ParamType ceParamType, const char* szCmdLine);
@@ -214,7 +215,6 @@ namespace String {
 void StripWhitespace(char* buff);
 }
 }
-
 
 
 

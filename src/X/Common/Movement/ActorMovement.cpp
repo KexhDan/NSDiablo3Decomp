@@ -1102,8 +1102,8 @@ void ActorMovement::UpdateStoppedProjectile()
 
 
 const int32 MAX_NUM_PROJECTILE_COLLISIONS_PER_TICK = 5;
-// NON_MATCHING: same size (1852 B), same calls/control flow; FP register allocation differs: the original keeps tCollisionResult.flT in s14 (loaded right after the PerformCollision call) and spills the 2500.0f cap to the stack, ours spills flT and keeps 2500.0f in a register (~60 insns differ). Tried return/break at 1118, bCollision init, condition orders.
 void ActorMovement::UpdateFixed()
+
 
 {
     BOOL bStopIterations = FALSE;
@@ -1955,12 +1955,13 @@ ACDID ActorMovement::PerformCollision(uint32 & uTicksToTravel, WorldCollResult *
 	ACDID idACDHit;
 	WorldCollResult tResult;
 	BOOL bCollided = PerformCollision(vToDest, tResult);
+	float flT = tResult.flT;
 	idACDHit = tResult.idACDHit;
 	if (bCollided)
 	{
 		if (flTravelDist > 1e-6f)
 		{
-			float flTotalDist = Math::Max(0.0f, flTravelDist * tResult.flT - 0.1f);
+			float flTotalDist = Math::Max(0.0f, flTravelDist * flT - 0.1f);
 			uTicksToTravel = Math::FloatFloorToInt((flTotalDist / flTravelDist) * uTicksToTravel);
 		}
 		else
@@ -1975,7 +1976,6 @@ ACDID ActorMovement::PerformCollision(uint32 & uTicksToTravel, WorldCollResult *
 	}
 	return idACDHit;
 }
-
 
 
 
