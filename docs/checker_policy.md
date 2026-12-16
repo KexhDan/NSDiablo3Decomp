@@ -429,6 +429,21 @@ the compiler multiplies it once, before both loads (`SBFIZ Xd,Xn,#2,#32`). The s
 too: the multiplier must equal the load's width, and the register it multiplies needs the same range
 check. 1605c0's tables are proved this way, and every function marked `O` still passes.
 
+### Patch 0033: an index copied long before its range check
+
+The compiler may copy a switch value into two registers at the top of a function, compare one copy
+and look up the table with the other. The checker only followed copies back to the nearest place
+where two paths meet, so it couldn't tell that the two were still equal.
+
+It now finds the registers with equal low halves at that place, over every path from the start of
+the function. Only a plain register move makes two registers equal, and anything that writes one of
+them, a call included, ends it. The index must still have a zero upper half, and after the tables are
+found everything is proved again with all their targets in place.
+
+This changes the expected result of one earlier test. "Another way to the compare" was refused
+because the checker couldn't see along both ways. The copy is the same on both, so it now passes,
+and two new cases where the second way replaces a register are refused.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the

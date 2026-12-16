@@ -352,7 +352,10 @@ class SwitchTests(unittest.TestCase):
                 ('copy of the compared register', {}, 'ok'),
                 ('copy of another register', {2: 0x2A0303E9}, 'mismatch'),
                 ('full copy', {2: 0xAA0003E9}, 'mismatch'),
-                ('another way to the compare', {11: 0x17FFFFF9}, 'mismatch')))
+                # Patch 0033 follows both ways; before it, any second way was refused.
+                ('another way to the compare', {11: 0x17FFFFF9}, 'ok'),
+                ('another way that replaces the copy', {10: 0x2A0303E9, 11: 0x17FFFFF9, 3: 0xB50000E1}, 'mismatch'),
+                ('another way that replaces the index', {10: 0x2A0303E0, 11: 0x17FFFFF9, 3: 0xB50000E1}, 'mismatch')))
 
     def test_registers_reused_after_the_target_is_known(self):
         # +8: cmp w0,#1; b.hi +48; mov w9,w0; ldrsw x10; add x11,x10,x8; two moves; br x11
@@ -418,6 +421,23 @@ class SwitchTests(unittest.TestCase):
                 ('first of a pair', {2: 0xB8404420, 5: 0x29C10C20}, 'mismatch'),               # ldp w0,w3,[x1,#8]!
                 ('second of a pair', {2: 0xB8404420, 5: 0x28C10023}, 'mismatch'),              # ldp w3,w0,[x1],#8
                 ('store with writeback', {2: 0xB8404420, 5: 0xB8004C22}, 'ok')))
+
+    def test_index_and_compared_copy_made_before_a_join(self):
+        # +8: mov w9,w0; mov w12,w0; cbz w2,+24; <word>; +24: cmp w12,#1; b.hi +52;
+        # ldrsw x10,[x8,x9,lsl#2]; add; br
+        self.check_layouts(lambda at: [
+            0x2A0003E9, 0x2A0003EC, 0x34000042, common.NOP, 0x7100059F, 0x540000C8,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (44, 48), (
+                ('kept', {}, 'ok'),
+                ('source replaced on one path', {5: 0x2A0103E0}, 'ok'),            # mov w0,w1
+                ('copied again on one path', {5: 0x2A0C03E9}, 'ok'),               # mov w9,w12
+                ('compared copy with its high half', {3: 0xAA0003EC}, 'ok'),       # mov x12,x0
+                ('index with its high half', {2: 0xAA0003E9}, 'mismatch'),         # mov x9,x0
+                ('index replaced on one path', {5: 0x2A0103E9}, 'mismatch'),       # mov w9,w1
+                ('compared copy replaced on one path', {5: 0x2A0103EC}, 'mismatch'),
+                ('call on one path', {5: 0xD63F0060}, 'mismatch'),  # blr x3
+                ('one added on one path', {5: 0x11000529}, 'mismatch'),
+                ('copies of different registers', {2: 0x2A0103E9}, 'mismatch')))
 
     def test_table_behind_another_table(self):
         # The second table's address (x12) is set before the first dispatch, and
