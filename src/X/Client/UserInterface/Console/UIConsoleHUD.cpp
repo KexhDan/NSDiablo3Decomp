@@ -1021,8 +1021,12 @@ void UpdateXPBar(const UIID & idMain, const UIID & idBar, const UIID & idAltBar,
         tRestXPMarker.GetRelativePosition(vecTL, vecDim);
 
         // the marker sits where the bar would end with the rest XP added; odd slots fill right to left
-        vecTL.x = vecBarTL.x + (((PlayerGetHUDSlot(ptPlayer) & 1) ? vecBarDim.x - vecBarDim.x * flXPBarScalar : vecBarDim.x * flXPBarScalar) - vecDim.x * 0.5f);
-        vecTL.y = vecBarTL.y - (vecDim.y - vecBarDim.y) * 0.5f;
+        vecTL = vecBarTL;
+        if (PlayerGetHUDSlot(ptPlayer) & 1)
+            vecTL.x += vecBarDim.x - vecBarDim.x * flXPBarScalar - vecDim.x * 0.5f;
+        else
+            vecTL.x += vecBarDim.x * flXPBarScalar - vecDim.x * 0.5f;
+        vecTL.y -= (vecDim.y - vecBarDim.y) * 0.5f;
 
         tRestXPMarker.SetRelativePosition(vecTL, vecDim);
 
@@ -1094,10 +1098,6 @@ void UpdateXPBar(const UIID & idMain, const UIID & idBar, const UIID & idAltBar,
 
     sgarLastKnownRestXP[ptPlayer->nPlayerIndex] = nRestXP;
 }
-
-
-
-
 
 
 

@@ -690,6 +690,7 @@ static void sSNOFilesAsyncRead(SNOElement * ptSnoElement, SNOFilesAsyncPriority 
     unk_71010aba28 = -1;
     if (!ptArchive) {
         if (!(ptSnoElement->dwFlags & SNOENTRY_FLAG_NOT_IN_CPK)) {
+            (void)ptSnoElement->dwFlags;
             Blizzard::Lock::Atomic::Or(SNOENTRY_FLAG_NOT_IN_CPK, &ptSnoElement->dwFlags);
         }
         return;
@@ -697,8 +698,8 @@ static void sSNOFilesAsyncRead(SNOElement * ptSnoElement, SNOFilesAsyncPriority 
 
     ptArchive->AddFileReference();
     record.ptArchive = ptArchive;
-    record.info = info;
     record.dwHash = dwHash;
+    record.info = info;
     record.nSize = info.nSize;
     record.nLocationCount = info.nLocationCount;
     if (info.nLocationCount == 1) {
@@ -720,16 +721,15 @@ static void sSNOFilesAsyncRead(SNOElement * ptSnoElement, SNOFilesAsyncPriority 
     record.reapable = false;
     record.status = e_pending;
 
+    int32 nLocationCount = record.nLocationCount;
     AsyncRecordRef result = sInsertBestLocation(record);
     s_globals->m_pNextRecordPos = NULL;
-    if (record.nLocationCount != 1) {
+    if (nLocationCount != 1) {
         s_globals->m_recordListDirty = true;
     }
     SNOFileAssignAsyncRecord(record.snoElement, result);
     s_globals->m_hasNewQuerySinceKick = true;
 }
-
-
 
 
 
@@ -863,7 +863,7 @@ void SNOFilesAsyncUnpause() {
     }
 
 }
-// NON_MATCHING: 556 vs 560 bytes; sSNOFilesAsyncRead is inlined with a slightly different tail (sInsertBestLocation is now out of line).
+// sSNOFilesAsyncRead reads dwFlags once more before the atomic Or, as 2.7.7 does (a dead load at 0x751cf0).
 void SNOFilesAsyncRead(
     SNOElement * ptSNOElement,
     SNOFilesAsyncPriority ePriority)
@@ -1077,7 +1077,7 @@ static void sRemoveRecord(
     s_globals->m_pendingRecordList.RemoveAt(pos);
 }
 
-// NON_MATCHING: 1224 vs 1268 bytes. 1091 tests pCurrentRecordPos (original latch cbnz x28 at 0x69c73c; the record pointer is known non-null and folds fRecordFound, the POS does not; --i col 87 vs 85). Remaining: 1164 FALSE path shares the 1286 tail where the original selects (cset/csel at 1164:13); x27=0x1008 hoisted and i spilled in the original.
+
 static BOOL sGetNextRecord(
     AsyncRecordRef pBaseRecordPos,
     AsyncRecord *ptBaseRecord,
@@ -1092,7 +1092,7 @@ static BOOL sGetNextRecord(
     if (!pCurrentRecordPos)
     {
         BOOL fRecordFound = FALSE;
-        for (int32 i = SNOFilesAsyncPriority_Count - 1; !pCurrentRecordPos && i >= 0; --i)
+        for (int32 i = SNOFilesAsyncPriority_Count - 1; i >= 0; --i)
         {
             PriorityBoundaryList &tList = s_globals->m_priorityBoundaryLists[i];
             POS pos = tList.GetHeadPosition();
@@ -1157,9 +1157,9 @@ static BOOL sGetNextRecord(
                     }
                 } while (checkRecordPos != lastRecordPos);
             }
+            if (pCurrentRecordPos)
+                break;
         }
-
-
 
 
 

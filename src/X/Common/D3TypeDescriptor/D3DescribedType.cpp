@@ -2181,7 +2181,7 @@ void TypeDescriptorClass_DT_TAGMAP::SerializeToBinary(void * lpDefinition, const
 }
 
 // Original line 3062.
-// NON_MATCHING: same size; branch-folding and register allocation retain wider flag loads and one extra saved register.
+// Each XPtr64 / CTagMap * store goes through a reference: 2.7.7 keeps the two calls per branch until late branch folding.
 void TypeDescriptorClass_DT_TAGMAP::SerializeFromBinary(void * lpDefinition, const UnserializeData & tUnserializeData, const TypeDescriptorField & field) const
 {
 
@@ -2189,7 +2189,13 @@ void TypeDescriptorClass_DT_TAGMAP::SerializeFromBinary(void * lpDefinition, con
     if (!(field.dwFlags & (1 << TDF_DISABLE_DATA_MERGE)) && tUnserializeData.ptMergedOffsetMap) {
         uintptr dwTagMap;
         if (tUnserializeData.ptMergedOffsetMap->Lookup(ser.dwOffset | (field.eTagBase << 11), dwTagMap)) {
-            *(CTagMap **)lpDefinition = TagMapRef((CTagMap *)dwTagMap);
+            if (field.dwFlags & (1 << TDF_XPTR64)) {
+            XPtr64<CTagMap> & rh = *(XPtr64<CTagMap> *)lpDefinition;
+            rh = TagMapRef((CTagMap *)dwTagMap);
+            } else {
+            CTagMap *& rh = *(CTagMap **)lpDefinition;
+            rh = TagMapRef((CTagMap *)dwTagMap);
+            }
             return;
         }
     }
@@ -2197,22 +2203,26 @@ void TypeDescriptorClass_DT_TAGMAP::SerializeFromBinary(void * lpDefinition, con
         "D:/BuildServer/1/work/code/branches/2_7_7/X/Common/D3TypeDescriptor/D3DescribedType.cpp", 3090, field.szFieldName);
     CTagMap * hTagMap = NULL;
     if (field.dwFlags & (1 << TDF_XPTR64)) {
-            *(XPtr64<CTagMap> *)lpDefinition = TagMapCreate((TagBases)field.eTagBase);
-            hTagMap = *(XPtr64<CTagMap> *)lpDefinition;
+            XPtr64<CTagMap> & rh = *(XPtr64<CTagMap> *)lpDefinition;
+            rh = TagMapCreate((TagBases)field.eTagBase);
+            hTagMap = rh;
         } else {
-            *(CTagMap **)lpDefinition = TagMapCreate((TagBases)field.eTagBase);
-            hTagMap = *(CTagMap **)lpDefinition;
+            CTagMap *& rh = *(CTagMap **)lpDefinition;
+            rh = TagMapCreate((TagBases)field.eTagBase);
+            hTagMap = rh;
         }
     if (!tUnserializeData.ptSNOElement) hTagMap->m_dwFlags |= 1 << TAGMAP_FLAG_READONLY;
     if (ser.dwSize) TagMapUnserialize(hTagMap, pTagMapSerialized);
     if (!TagMapGetTagCount(hTagMap)) {
         TagMapDispose(hTagMap);
         if (field.dwFlags & (1 << TDF_XPTR64)) {
-            *(XPtr64<CTagMap> *)lpDefinition = TagMapCreateEmpty((TagBases)field.eTagBase);
-            hTagMap = *(XPtr64<CTagMap> *)lpDefinition;
+            XPtr64<CTagMap> & rh = *(XPtr64<CTagMap> *)lpDefinition;
+            rh = TagMapCreateEmpty((TagBases)field.eTagBase);
+            hTagMap = rh;
         } else {
-            *(CTagMap **)lpDefinition = TagMapCreateEmpty((TagBases)field.eTagBase);
-            hTagMap = *(CTagMap **)lpDefinition;
+            CTagMap *& rh = *(CTagMap **)lpDefinition;
+            rh = TagMapCreateEmpty((TagBases)field.eTagBase);
+            hTagMap = rh;
         }
     }
     if (!(field.dwFlags & (1 << TDF_DISABLE_DATA_MERGE)) && tUnserializeData.ptMergedOffsetMap) {
@@ -2224,11 +2234,13 @@ void TypeDescriptorClass_DT_TAGMAP::SerializeFromBinary(void * lpDefinition, con
             if (ptIdentical) {
                 TagMapDispose(hTagMap);
                 if (field.dwFlags & (1 << TDF_XPTR64)) {
-            *(XPtr64<CTagMap> *)lpDefinition = TagMapRef(ptIdentical);
-            hTagMap = *(XPtr64<CTagMap> *)lpDefinition;
+            XPtr64<CTagMap> & rh = *(XPtr64<CTagMap> *)lpDefinition;
+            rh = TagMapRef(ptIdentical);
+            hTagMap = rh;
         } else {
-            *(CTagMap **)lpDefinition = TagMapRef(ptIdentical);
-            hTagMap = *(CTagMap **)lpDefinition;
+            CTagMap *& rh = *(CTagMap **)lpDefinition;
+            rh = TagMapRef(ptIdentical);
+            hTagMap = rh;
         }
             } else TagMapRegisterGlobal(hTagMap);
         }
@@ -2976,4 +2988,3 @@ void * sLoadSerializedTracked(const UnserializeData & tUnserializeData, const Se
     SigmaMemoryCopy(pBuffer, ptSource, ser.dwSize);
     return pBuffer;
 }
-

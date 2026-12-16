@@ -2276,27 +2276,27 @@ void GroupDefinition::SNODelete(const SNO sno)
 
 uint32 sGetEstimatedSize(GroupDefinition * ptGroupDef, const SNOGroup snoGroup, const SNO snoHandle)
 {
-
-
-
-
     SNOName snoname(snoGroup, snoHandle);
     SNOElement * ptSNOElement = SNOFileLookup(snoname);
-    if (ptSNOElement == NULL)
-        return 0;
-
+    if (ptSNOElement != NULL)
     {
         uint64 dwHash = SNOFileGetFileHash(ptSNOElement, TRUE);
-
         Console::IO::FileInfo info;
         Console::IO::CPKArchiveReader * ptArchive = Console::IO::FindArchiveContaining(dwHash, &info);
-        if (ptArchive == NULL)
-            return 0;
-
-
-        return info.nSize + ptGroupDef->GetEstimatedChildFilesSize(snoHandle);
+        if (ptArchive != NULL)
+            return info.nSize + ptGroupDef->GetEstimatedChildFilesSize(snoHandle);
     }
+    return 0;
 }
+
+
+
+
+
+
+
+
+
 
 
 
@@ -3341,7 +3341,7 @@ SNO GroupDefinition::CacheManagerFindElementToPurge() const
 
 
     TDataArrayIterator<DefDataElement> tIterator(0x3ffff);
-    while ((ptDefData = ptInstances->Iterate(tIterator)) != NULL)
+    for (ptDefData = ptInstances->Iterate(tIterator); ptDefData != NULL; ptDefData = ptInstances->Iterate(tIterator))
     {
 
         if (CacheManagerCanPurgeElement(*ptDefData, FALSE))
@@ -4281,12 +4281,12 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
+    if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
+        return TRUE;
     int32 nIterationCount = 1000;
-    BOOL fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
-    while (fShouldPurge)
+    do
     {
         BOOL fSuccess;
-
 
         if (fNeedsUnlock)
             UnlockMapChange();
@@ -4310,16 +4310,16 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
-        fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
-        if (--nIterationCount == 0)
+        if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
             break;
-    }
+    } while (--nIterationCount);
     return TRUE;
 }
 // NON_MATCHING: 2412 vs 2400 bytes. Locals now declared in DWARF order; the remaining difference is block placement of
 // the fallback / not-thread-3 paths that converge on the 4510 version read (ours tail-duplicates the fUseFallbackData set).
 void GroupDefinition::sLoad(const SNO sno, const BOOL fIsExternal, const BOOL fWritable, const BOOL fLockCanFail, void *& lpDefinition, DefDataElementID & idDefinition, const BOOL fFromPending, const BOOL fForPreload)
 {
+
 
 
 
@@ -5878,7 +5878,7 @@ void GroupDefinition::MergePendingSNOs()
 
 
 
-        while ((ptPendingDefData = ptPendingInstances->Iterate(tIterator)) != NULL)
+        for (ptPendingDefData = ptPendingInstances->Iterate(tIterator); ptPendingDefData != NULL; ptPendingDefData = ptPendingInstances->Iterate(tIterator))
         {
 
 

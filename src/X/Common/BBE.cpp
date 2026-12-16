@@ -1128,7 +1128,7 @@ static int32 sGetNumOperands(
 {
 	switch (bOp)
 	{
-	// INFERRED: END, PAREN, COMMA and the operands fall to the final return 0 and TERNARY comes first:
+	// INFERRED: END, PAREN, COMMA and the operands fall to the final return 0 and NEG comes first:
 	// the jump table at the ')' site hoists 3 (orr w0, #3 before br) and keeps 0 in a block of its own
 
 
@@ -1136,11 +1136,11 @@ static int32 sGetNumOperands(
 
 
 
-	case BBE_OP_TERNARY:
-		return 3;
-
 	case BBE_OP_NEG:
 		return 1;
+
+	case BBE_OP_TERNARY:
+		return 3;
 
 	// INFERRED: without a callback a function counts as binary (the pop loops' lookup table has FUNC = 2, no call)
 	case BBE_FUNC:
@@ -1195,10 +1195,10 @@ static uint8 * sPushOps(
 
 
 
-
-		tOp.nCount--;
-		tOp.nOperands -= nop;
-		tOp.nOperands++;
+		int32 nCount = tOp.nCount;
+		int32 nOperands = tOp.nOperands;
+		tOp.nCount = nCount - 1;
+		tOp.nOperands = nOperands - nop + 1;
 	}
 	// INFERRED: COMMA and ':' (BBE_LAST) only pop; the final flush (BBE_END) writes the end marker
 	if (bOp != BBE_END && bOp != BBE_COMMA && bOp != BBE_LAST)
@@ -1313,9 +1313,9 @@ static uint8 * sWriteIden(
 
 
 
-// NON_MATCHING: 4440 vs 4440 bytes; calls, constants, layout and every helper match; 40 instructions differ in the
-// ten operator pop loops (sPushOps 1199-1201): the original loads nOperands right after nCount (registers w9/w10/w11),
-// ours after the subs (w9/w10/w9), a register-allocation / post-RA scheduling difference. Tried: -= / = - / += 1 spellings.
+// The pop loops read nCount and nOperands before writing either (sPushOps).
+
+
 int32 BBEFromString(
 	const char * txt,
 	uint8 * pBBE,

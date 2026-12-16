@@ -2995,8 +2995,9 @@ void ParticleSystem::Update(float flDeltaTime)
 }
 
 
-// NON_MATCHING: Clang combines the visibility mask updates and places the outside branch differently.
 static BOOL sPreThreadSafeUpdateAParticleSystem(ParticleSystem * ptParticleSystem, BOOL bMustUpdate, float flDeltaTime)
+
+
 
 
 
@@ -3009,7 +3010,6 @@ static BOOL sPreThreadSafeUpdateAParticleSystem(ParticleSystem * ptParticleSyste
     BOOL bStatic = FALSE;
     BOOL bOnScreen = TRUE;
     BOOL fSystemWasDeleted = FALSE;
-
 
     if ((ptParticleSystem->dwFlags & (1 << PARTICLE_SYSTEM_CAUSES_DISTORTION)) &&
         !PostFXEnabled())
@@ -3058,19 +3058,19 @@ static BOOL sPreThreadSafeUpdateAParticleSystem(ParticleSystem * ptParticleSyste
     Intersect::DetailedFrustumResult tResult = sParticleSystemDetailedVisibilityCheck(ptParticleSystem);
     bOnScreen = tResult != Intersect::INTERSECT_OUTSIDE;
     /*VIS*/
-    uint32 dwFlags = ptParticleSystem->dwFlags;
     if (tResult == Intersect::INTERSECT_PARTIALLY)
-        dwFlags |= (1 << PARTICLE_SYSTEM_PARTIALLY_VISIBLE_BIT);
+        ptParticleSystem->dwFlags |= (1 << PARTICLE_SYSTEM_PARTIALLY_VISIBLE_BIT);
     else
-        dwFlags &= ~(1 << PARTICLE_SYSTEM_PARTIALLY_VISIBLE_BIT);
+        ptParticleSystem->dwFlags &= ~(1 << PARTICLE_SYSTEM_PARTIALLY_VISIBLE_BIT);
     if (bOnScreen)
-    {
-        dwFlags |= (1 << PARTICLE_SYSTEM_VISIBLE_BIT);
-        bMustUpdate = TRUE;
-    }
+        ptParticleSystem->dwFlags |= (1 << PARTICLE_SYSTEM_VISIBLE_BIT);
     else
-        dwFlags &= ~(1 << PARTICLE_SYSTEM_VISIBLE_BIT);
-    ptParticleSystem->dwFlags = dwFlags;
+        ptParticleSystem->dwFlags &= ~(1 << PARTICLE_SYSTEM_VISIBLE_BIT);
+    if (bOnScreen)
+        bMustUpdate = TRUE;
+
+
+
 
 
 

@@ -1060,26 +1060,26 @@ void DetailsSkillsScreen::UpdateUIForSelectedTrait(const int32 nIconSlot, Player
     }
 }
 
-static void sUpdateKanaisPowerUI(const Player * ptPlayer, LegendaryPowerSlotType eSlot, const UIID & idVisual, const UIID & idNameText, const UIID & idDescText)
-{
-    CRefString sPowerName;
-    CRefString sPowerDesc;
-    const LoadoutSavedData & tLoadout = ptPlayer->tLoadouts[UIEquipmentManager::GetSelectedLoadout()];
-    GBID gbidPower = tLoadout.gbidLegendaryPowers[eSlot];
-    if (gbidPower == -1)
-    {
-        sPowerName = StringListFetch("ConsoleSkills:NoKanaiPowerAssigned");
-    }
-    else
-    {
-        sPowerName = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_ITEMS), GBIDToString(gbidPower).str());
-        sPowerDesc = UIEquipLegendaryPowers::GetPowerTooltipText(gbidPower, false);
-    }
 
-    UIEquipLegendaryPowers::ShowPowerIcon(idVisual, gbidPower, TRUE);
-    UI_GetTextFromID(idNameText).SetText(sPowerName, FALSE);
-    UI_GetTextFromID(idDescText).SetText(sPowerDesc, FALSE);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void DetailsSkillsScreen::OnIconSelectionChanged(const UIID & idIcon, const BOOL bSelected)
 {
@@ -1105,9 +1105,7 @@ void DetailsSkillsScreen::OnIconSelectionChanged(const UIID & idIcon, const BOOL
             UI_GetTextFromID(UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_CATEGORY_NAME).SetText(StringListFetch("ConsoleSkills:KanaiSlotName"), FALSE);
             UI_GetTextFromID(UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_CATEGORY_DESCRIPTION).SetText(StringListFetch("ConsoleSkills:Cat_Kanai_Description"), FALSE);
 
-            sUpdateKanaisPowerUI(ptPlayer, 0, UIWND_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_WEAPON_VISUAL, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_WEAPON_NAME, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_WEAPON_DETAILS);
-            sUpdateKanaisPowerUI(ptPlayer, 1, UIWND_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_ARMOR_VISUAL, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_ARMOR_NAME, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_ARMOR_DETAILS);
-            sUpdateKanaisPowerUI(ptPlayer, 2, UIWND_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_JEWELRY_VISUAL, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_JEWELRY_NAME, UITXT_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS_JEWELRY_DETAILS);
+            sub_710019bab0(&unk_98, ptPlayer);
         }
     }
     else
@@ -1117,6 +1115,8 @@ void DetailsSkillsScreen::OnIconSelectionChanged(const UIID & idIcon, const BOOL
             BOOL fIsSkill = UISkills::Console::IconIsSkill(idIcon);
             int32 nSlot = UISkills::Console::SlotFromIcon(idIcon);
             UI_GetWindowFromID(UIWND_EQUIPMENT_MANAGER_CONSOLE_SKILLS_KANAIS_POWERS).SetActive(FALSE);
+
+
 
             LoadoutSavedData & tLoadout = ptPlayer->tLoadouts[UIEquipmentManager::GetSelectedLoadout()];
             SkillCategory eCategory = -1;
