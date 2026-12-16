@@ -2231,7 +2231,7 @@ void PlayerVoteCancel(Player * ptPlayer)
     }
 
     ptPlayer->dwNephalemRiftFlags = (1 << ESF_DECLINED);
-    CancelStart();
+    sub_710077a3d0();
 }
 
 
