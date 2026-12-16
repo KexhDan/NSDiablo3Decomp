@@ -615,38 +615,38 @@ inline VertexSprite * sSpritesGfxVBBeginAlloc(BOOL fInRenderDraw, uint32 dwVerte
 
 
 
-        if (ptSpriteGlobals->dwRenderDrawVertIndex + dwVertexCount >= ptSpriteGlobals->dwSpriteMaxVertices)
-            { dwStartIndex = 0; return NULL; }
-        dwStartIndex = ptSpriteGlobals->dwRenderDrawVertIndex;
+        if (ptSpriteGlobals->dwRenderDrawVertIndex + dwVertexCount < ptSpriteGlobals->dwSpriteMaxVertices)
+        {
+            dwStartIndex = ptSpriteGlobals->dwRenderDrawVertIndex;
 
-        VBID vbid = ptSpriteGlobals->vbidSprite[ptSpriteGlobals->dwRenderDrawIndex];
-        VertexSprite * ptVertex = (VertexSprite *)GfxVBLock(vbid, dwVertexCount, dwStartIndex);
+            VBID vbid = ptSpriteGlobals->vbidSprite[ptSpriteGlobals->dwRenderDrawIndex];
+            VertexSprite * ptVertices = (VertexSprite *)GfxVBLock(vbid, dwVertexCount, dwStartIndex);
 
 
-        ptSpriteGlobals->dwRenderDrawVertIndex += dwVertexCount;
-        return ptVertex;
+            ptSpriteGlobals->dwRenderDrawVertIndex += dwVertexCount;
+            return ptVertices;
+        }
+
+        dwStartIndex = 0;
+        return NULL;
     }
     else
     {
-        if (ptSpriteGlobals->dwRenderUpdateVertIndex + dwVertexCount >= ptSpriteGlobals->dwSpriteMaxVertices - MAX_SPRITE_RENDER_DRAW_VERTICES)
-            { dwStartIndex = 0; return NULL; }
-        dwStartIndex = ptSpriteGlobals->dwRenderUpdateVertIndex;
-        if (ptSpriteGlobals->ptRenderUpdateVBuffer == NULL)
-            { dwStartIndex = 0; return NULL; }
+        if (ptSpriteGlobals->dwRenderUpdateVertIndex + dwVertexCount < ptSpriteGlobals->dwSpriteMaxVertices - MAX_SPRITE_RENDER_DRAW_VERTICES)
+        {
+            dwStartIndex = ptSpriteGlobals->dwRenderUpdateVertIndex;
+            if (ptSpriteGlobals->ptRenderUpdateVBuffer != NULL)
+            {
+                VertexSprite * ptVertex = ptSpriteGlobals->ptRenderUpdateVBuffer + dwStartIndex;
+                ptSpriteGlobals->dwRenderUpdateVertIndex += dwVertexCount;
+                return ptVertex;
+            }
+        }
 
-
-
-
-        VertexSprite * ptVertex = ptSpriteGlobals->ptRenderUpdateVBuffer + dwStartIndex;
-
-
-        ptSpriteGlobals->dwRenderUpdateVertIndex += dwVertexCount;
-        return ptVertex;
+        dwStartIndex = 0;
+        return NULL;
     }
 }
-
-
-
 
 
 
@@ -2623,7 +2623,7 @@ void SpriteDrawDeferred(const ImageTextureFrame & tImageTexFrame, const SNO snoS
         gptGroupDefTexture->UnlockR((void *&)pdefTexture);
 }
 
-// NON_MATCHING: 8 bytes short; the sprite-NULL exit shares the GfxVBUnlock tail block, the original gives it its own copy
+
 
 void SpriteDrawDeferred(
     const TextureDefinition * pdefTexture,
@@ -2754,7 +2754,7 @@ void SpriteDrawDeferred(
 // Two clipped rectangles share DWARF line 2780; line directives keep each declaration separate.
 // DWARF Sprite.cpp:3346; declaration for the real thread-buffer caller.
 static void sBufferSpriteDrawDeferredGlyph(XCommandBuffer * pBuffer, const TextureDefinition * pdefTexture, const float flTexWidth, const float flTexHeight, const uint32 dwFrameIndex, const ShaderDefinition * pdefShader, const Vector2D & pCoords, const float flScaleX, const float flScaleY, const RGBAColor & rgbaColor, const RGBAColor & rgbaAuxColor, const float flZ, const float flStereoDepth, const Rect2D *const pwrClipping, const RenderLayer eRenderLayerOverride, BOOL fInRenderDraw);
-// NON_MATCHING: 1456/1464 bytes; allocation-helper null-return/shared-tail merging differs; faithful sibling spelling tried.
+
 void SpriteDrawDeferredGlyph(
     const TextureDefinition * pdefTexture,
     const float flTexWidth,
