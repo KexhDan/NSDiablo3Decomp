@@ -3787,7 +3787,7 @@ void SubObjectGfxOcclusionHighlightingDispose( OcclusionHighlighting * ptManager
 
 
 
-// NON_MATCHING: 564 vs 564 bytes; in the inlined FixedBlockAllocator::GetNextBlock the original keeps the free-list null test inside the block loop, ours hoists it (same as the note on GetNextBlock in XFixedBlockAllocator.h).
+
 void SubObjectGfxOcclusionHighlightingFrameEnd() {
 
     SubObjectGlobals *& ptSubObjectGlobals = CGameGet().ptSubObjectGlobals;
@@ -3813,7 +3813,7 @@ void SubObjectGfxOcclusionHighlightingFrameEnd() {
 }
 
 
-// NON_MATCHING: 264 vs 264 bytes; same GetNextBlock free-list null test placement as SubObjectGfxOcclusionHighlightingFrameEnd, plus the register choices that follow from it.
+
 void SubObjectGfxOcclusionHighlightingClearQueries() {
 
     SubObjectGlobals *& ptSubObjectGlobals = CGameGet().ptSubObjectGlobals;

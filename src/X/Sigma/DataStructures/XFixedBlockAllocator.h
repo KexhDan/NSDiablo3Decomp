@@ -647,35 +647,35 @@ inline POS FixedBlockAllocator::GetFirstBlockPOS() {
 
     return pos;
 }
-// NON_MATCHING (only exists inlined): in SubObjectGfxOcclusionHighlightingClearQueries the original keeps the
-// free-list null test of _IsBlockUsed inside this loop; here it is hoisted in front of it. Same instructions otherwise.
+
+
 inline void* FixedBlockAllocator::GetNextBlock(POS& pos) {
     uint8* pBlock = (uint8*)pos;
     uint8* pRet = pBlock;
 
-    pos = NULL;
-
-
+    // Inference: keep the bounds checks at both advances as well as the loop
+    // test. Together with writing pos before the lookup, this keeps the
+    // free-list null test inside the scan in all four 2.7.7 callers.
     uint8* pLastBlock = _GetBlock(m_nMaxBlockAlloced);
 
-
-
-
     pBlock += _GetPaddedBlockSize();
-
+    if (pBlock >= pLastBlock) {
+        pos = NULL;
+        return pRet;
+    }
     while (pBlock < pLastBlock) {
-
-        if (_IsBlockUsed(pBlock)) {
-            pos = (POS)pBlock;
-            break;
-        }
+        pos = (POS)pBlock;
+        if (_IsBlockUsed(pBlock))
+            return pRet;
 
         pBlock += _GetPaddedBlockSize();
+        if (pBlock >= pLastBlock)
+            break;
     }
 
+    pos = NULL;
     return pRet;
 }
-
 
 
 
