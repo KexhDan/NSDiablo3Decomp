@@ -959,9 +959,9 @@ static void sParticleBillboardGenerateVertexData(
 
             ptVertices[i].vpUV0 = Vector2DTexCoordToUByte4(wvUV[0][i]);
         }
-        ptVertices[i].vpUV1 = Vector2DTexCoordToUByte4(wvUV[1][i]);
-        ptVertices[i].vpUV2 = Vector2DTexCoordToUByte4(wvUV[2][i]);
-        ptVertices[i].vpUV3 = Vector2DTexCoordToUByte4(wvUV[3][i]);
+        // Inference: one statement for the other three sets. Separate ones pair two float stores above that the original keeps apart.
+        for (int32 nSet = 1; nSet < 4; nSet++)
+            (&ptVertices[i].vpUV0)[nSet] = Vector2DTexCoordToUByte4(wvUV[nSet][i]);
     }
 }
 
