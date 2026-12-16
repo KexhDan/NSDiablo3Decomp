@@ -292,7 +292,7 @@ static bool InStateZero(const UTF8ScanObj* st, const uint8* Tbl) {
   return (static_cast<uint32>(Tbl - Tbl0) < st->state0_size);
 }
 #line 355
-// NON_MATCHING: 528 vs 544; identical through the 8-byte loop; the byte-at-a-time loop keeps src-1 as an extra induction variable in the original and the back-up loops are rotated differently; loop spellings tried give identical IR.
+
 int UTF8GenericScan(const UTF8ScanObj* st,
                     const char * str,
                     int str_length,
@@ -380,15 +380,15 @@ int UTF8GenericScan(const UTF8ScanObj* st,
     // Back up over last character if partial
     if (!InStateZero(st, Tbl)) {
       // Not in state0, back up over last char
-      src--;
-      while ((src > isrc) && ((src[0] & 0xc0) == 0x80)) { src--; }
+      do { src--; } while ((src > isrc) && ((src[0] & 0xc0) == 0x80));
+
     }
   } else if (InStateZero(st, Tbl)) {
     e = kExitOK;
   } else {
     // Exit at end of input, not in state0: back up over the partial character
-    src--;
-    while ((src > isrc) && ((src[0] & 0xc0) == 0x80)) { src--; }
+    do { src--; } while ((src > isrc) && ((src[0] & 0xc0) == 0x80));
+
     e = kExitIllegalStructure;
   }
 
