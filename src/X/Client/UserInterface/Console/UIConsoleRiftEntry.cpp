@@ -1303,8 +1303,8 @@ static void sConfirmSelection()
 
 
         RiftStartAcceptedMessage tMessage;
-        tMessage.unk_08 = sgptRiftEntryGlobals->nSelectedRiftLevel;
-        tMessage.unk_0c = sgptRiftEntryGlobals->bEmpower && tMessage.unk_08 != -1;
+        tMessage.nRiftLevel = sgptRiftEntryGlobals->nSelectedRiftLevel;
+        tMessage.bEmpowered = sgptRiftEntryGlobals->bEmpower && tMessage.nRiftLevel != -1;
 
         MessageSendToServer(CMSG_RIFT_START_ACCEPTED, &tMessage, sizeof(tMessage), ptPlayer);
 

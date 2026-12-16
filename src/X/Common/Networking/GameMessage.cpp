@@ -307,7 +307,7 @@ static const TypeDescriptorField ACDEnterKnownMessage_Fields[18] = {
     TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(ACDEnterKnownMessage, tHeader), NULL, 1),
     TypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, ann), NULL, 1),
     TypeDescriptorField("", DT_SNO, offsetof(ACDEnterKnownMessage, snoActor), NULL, 1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, dwFlags), NULL, NULL, (const void *)0x7f),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, dwFlags), NULL, NULL, (const void *)0x1ff),
     BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, eLocationType), NULL, (const void *)-1, (const void *)0x1),
     OptionalTypeDescriptorField("", DT_WORLD_LOCATION_MESSAGE_DATA, offsetof(ACDEnterKnownMessage, tWorldLocationData), NULL, 1),
     OptionalTypeDescriptorField("", DT_INVENTORY_LOCATION_MESSAGE_DATA, offsetof(ACDEnterKnownMessage, tInvLocationData), NULL, 1),
@@ -1158,8 +1158,8 @@ const XTypeDescriptor * DT_BOSS_ENCOUNTER_INVITE_MESSAGE = &TypeDescriptor_Encou
 
 static const TypeDescriptorField RiftStartAcceptedMessage_Fields[4] = {
     TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(RiftStartAcceptedMessage, tHeader), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, unk_08), NULL, 1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, unk_0c), NULL, NULL, (const void *)0x1),
+    TypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, nRiftLevel), NULL, 1),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, bEmpowered), NULL, NULL, (const void *)0x1),
     TypeDescriptorField(NULL, DT_NULL, sizeof(RiftStartAcceptedMessage), NULL, 0),
 };
 ComplexTypeDescriptor TypeDescriptor_RiftStartAcceptedMessage("RiftStartAcceptedMessage", 0, RiftStartAcceptedMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
