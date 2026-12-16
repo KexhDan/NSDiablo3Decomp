@@ -384,17 +384,12 @@ bdBool bdSocketRouter::disconnect(bdAddrHandleRef & addrHandle)
     return success;
 }
 
-// NON_MATCHING: 532 vs 524; one return (the original epilogue and the default IDLE phi copy sit on 459:2), but the 414:5 PENDING test after the getCommonAddr temporary cleanup is tail-duplicated and placed last in ours.
+
 bdDTLSAssociationStatus bdSocketRouter::getStatus(const bdAddrHandleRef addrHandle)
 {
     bdDTLSAssociationStatus status = BD_SOCKET_LOST;
 
-    if (addrHandle.isNull())
-    {
-
-        bdLogWarn("bdSocket/router", "Null address handle.");
-    }
-    else
+    if (!addrHandle.isNull())
     {
         bdNChar8 addrStr[22];
         bdAddressMap::addrToString(addrHandle, addrStr, sizeof(addrStr));
@@ -450,6 +445,11 @@ bdDTLSAssociationStatus bdSocketRouter::getStatus(const bdAddrHandleRef addrHand
         default:
             status = BD_SOCKET_IDLE;
         }
+    }
+    else
+    {
+
+        bdLogWarn("bdSocket/router", "Null address handle.");
     }
 
 
