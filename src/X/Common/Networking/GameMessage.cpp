@@ -1158,8 +1158,8 @@ const XTypeDescriptor * DT_BOSS_ENCOUNTER_INVITE_MESSAGE = &TypeDescriptor_Encou
 
 static const TypeDescriptorField RiftStartAcceptedMessage_Fields[4] = {
     TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(RiftStartAcceptedMessage, tHeader), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, unk_08), NULL, 1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, unk_0c), NULL, NULL, (const void *)0x1),
+    TypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, nRiftLevel), NULL, 1),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(RiftStartAcceptedMessage, bEmpowered), NULL, NULL, (const void *)0x1),
     TypeDescriptorField(NULL, DT_NULL, sizeof(RiftStartAcceptedMessage), NULL, 0),
 };
 ComplexTypeDescriptor TypeDescriptor_RiftStartAcceptedMessage("RiftStartAcceptedMessage", 0, RiftStartAcceptedMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
