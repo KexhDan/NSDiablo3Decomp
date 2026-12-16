@@ -280,7 +280,7 @@ extern UIID UIWND_TRANSMOG_REWARD_ICON; // UIGlobals.cpp
 #include "../../../Common/TimeConstants.h"
 int32 CTimedEventGetRemainingTime(const SNO snoTimedEvent); // CTimedEvents.cpp:137
 uint32 CTimedEventGetDurationTicks(const SNO snoTimedEvent); // CTimedEvents.cpp:173
-namespace UICountDown { BOOL IsVisible(); void Close(); } // UICountDown.cpp:87/52
+namespace UICountDown { BOOL IsVisible(); void Close(); void InitializeForGame(); } // UICountDown.cpp
 namespace UICountDown { void Show(uint32 dwDurationTicks, LPCSTR szMessage, UIFunctionPtr pfnOnExpire, UIFunctionPtr pfnOnCanceled, BOOL bCancelOnMovement, BOOL bPositionHigh, SNO snoTimedEvent); } // UICountDown.cpp:125
 namespace UICountDown { void Show(float flDuration, LPCSTR szMessage, UIFunctionPtr pfnOnExpire, UIFunctionPtr pfnOnCanceled, BOOL bCancelOnMovement, BOOL bPositionHigh, SNO snoTimedEvent); } // UICountDown.cpp:182
 static void sAddFXToProgressBar(const UIID & idProgressBar, const SNO snoParticle); // UIGame.cpp:7298
@@ -5431,7 +5431,9 @@ static void sUpdateTieredRiftUI()
     UIRActor & tProgressRActorBar = UI_GetRActorFromID(idProgressRActorBar);
     RActorChangeLook(tProgressRActorBar.GetRActor(), "Look 1");
 
-    UIProgressBar & tDungeonFinderTimerBar = UI_GetProgressBarFromID(bUseChallengeRiftUI ? UIWND_CHALLENGE_RIFT_TIMER_PROGRESSBAR : UIWND_TIERED_RIFT_TIMER_PROGRESSBAR);
+    UIProgressBar & tDungeonFinderTimerBar = bUseChallengeRiftUI
+        ? UI_GetProgressBarFromID(UIWND_CHALLENGE_RIFT_TIMER_PROGRESSBAR)
+        : UI_GetProgressBarFromID(UIWND_TIERED_RIFT_TIMER_PROGRESSBAR);
 
     UIID idTimerRActorBar = UIIDCreateFromParent(tDungeonFinderTimerBar.GetID(), ".timer_progressBarFlash_dungeonFinder");
     UIRActor & tTimerRActorBar = UI_GetRActorFromID(idTimerRActorBar);
@@ -5515,7 +5517,7 @@ static void sUpdateTieredRiftUI()
         }
         snPreviousPct = nProgressPercent;
 
-        if (nProgressPercent >= 95)
+        if (nProgressPercent >= 0)
         {
             CRefString sProgressText = LocalizedSprintf(StringListFetch("NephalemRift:PercentComplete").str(), UnicodeText::FormatNumber(nProgressPercent, 2, FNS_NORMAL, FALSE).str(), NULL);
             UI_GetTextFromID(bUseChallengeRiftUI ? UITEXT_CHALLENGE_RIFT_PROGRESS : UITEXT_TIERED_RIFT_PROGRESS).SetText(sProgressText, FALSE);
@@ -5559,13 +5561,13 @@ static void sUpdateTieredRiftUI()
         }
         if (!sIsInTieredRift())
         {
-            UICountDown::Close();
+            UICountDown::InitializeForGame();
         }
 
 
         if (!bGameIsWeeklyChallenge && nRemainingTicks && (nRemainingTicks % TICKS_PER_SECOND == 0 && nRemainingTicks < 13 * 60 * TICKS_PER_SECOND))
         {
-            if (!gtTutorialMgr.IsAnyShowing(0))
+            if (sIsInTieredRift() && !gtTutorialMgr.IsAnyShowing(0))
             {
                 gtTutorialMgr.ShowTutorial(UITEXT_TIERED_RIFT_TIMER, GlobalSNOGet(GLOBALSNO_TUTORIAL_TIERED_LOOT_RUN_TIMER), NULL, TRUE);
             }
@@ -5737,7 +5739,7 @@ static void sUpdateTieredRiftUI()
 
 
         if (CGameGetPredictedServerTime() >= CGameGet().ptUIGlobals->dwRiftClosingTick && (!tGameSyncedData.bLootRunBossDead || !tGameSyncedData.bTieredLootRunFailed))
-            UICountDown::Close();
+            UICountDown::InitializeForGame();
     }
 }
 

@@ -457,21 +457,21 @@ static void sFlippyTraceSpecStat(
     CRefString sAffixName[MAX_AFFIXES];
     for (int32 nAffix = 0; nAffix < MAX_AFFIXES; nAffix++)
     {
-        if (nAffix >= tLootSpecifier.nNumAffixes)
+        if (nAffix < tLootSpecifier.nNumAffixes)
         {
-            break;
-        }
-
-        GBID gbidAffix = tLootSpecifier.arAffixGBIDs[nAffix];
-        ScopedItemAffixLockR ptAffix(gbidAffix);
-        if (ptAffix)
-        {
+            GBID gbidAffix = tLootSpecifier.arAffixGBIDs[nAffix];
+            ScopedItemAffixLockR ptAffix(gbidAffix);
+            if (ptAffix)
+            {
 
 
 
-            if (ptAffix->eAffixType != AT_INHERENT)
 
-                sAffixName[nAffix] = ptAffix->tHeader.szName;
+
+                if (ptAffix->eAffixType != AT_INHERENT)
+
+                    sAffixName[nAffix] = ptAffix->tHeader.szName;
+            }
         }
     }
 
@@ -965,7 +965,7 @@ BOOL FlippyFindLandingLocation(
 
 
 static const int32 LEGENDARY_MAP_PING_TICKS = 0;
-// NON_MATCHING: 4108 of 4116 bytes; the only remaining difference is block placement in the inlined XGrowableList destructor loop of sFlippyTraceSpecStat (line 474; original: tbnz/b/ldr/cbnz/b around +0x818, ours one branch fewer). Taking tActorLocation out of its invented bare scope (DWARF: it sits in the if (ptACDItem) block with the 1077 inline and the eIQL block) removed the register/spill and tail-merge differences.
+
 extern "C" BOOL sub_71004f88d0(const ActorCommonData * ptACDItem);  // X/Common/Items.cpp (soul shard)
 extern "C" BOOL sub_710050e880(const ActorCommonData * ptACDItem);  // X/Common/Items.cpp (season only item)
 void FlippiesCreateOnActor(

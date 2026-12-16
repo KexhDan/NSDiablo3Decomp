@@ -3446,6 +3446,7 @@ Address,Name
 0x000000710115d128,gbDevMemMode
 0x000000710115d140,UserExceptionHandlerStack
 0x0000007101763000,_ZL18sCrashInfoFilePath
+0x0000007101764004,_ZN2nn3ldnL24LocalLoopbackIpv4AddressE@MainNX64.cpp
 0x0000007101764050,_ZL19sBuildVersionString
 0x0000007101764078,_ZL19s_bWatermarkEnabled
 0x0000007101764079,_ZL12s_tSignature
@@ -6807,6 +6808,7 @@ Address,Name
 0x0000007101876f20,_ZL21sgtUIConsoleFunctions
 0x0000007101878de4,_ZL16cgcDefaultNormal@UIFunctions.cpp
 0x0000007101878e38,sgptUIGameGlobals
+0x0000007101878e40,_ZZL19sUpdateTieredRiftUIvE13snPreviousPct
 0x0000007101878e4c,_ZL16cgcDefaultNormal@UIGame.cpp
 0x0000007101878e68,_ZZL13sUpdateRiftUIvE13snPreviousPct
 0x0000007101878e88,_ZL21scgtErrorTextFadeRamp
