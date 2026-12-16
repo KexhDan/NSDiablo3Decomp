@@ -18,9 +18,9 @@
 // Type, member, parameter and local names are from the DWARF; the bodies
 // follow the line info of the binary.
 
-// Not in the DWARF: the bits of PrintfSpec::m_flags (from their uses:
-// add_int_spec_flags maps showpos to 2 and showbase to 0x10, padding is '0'
-// only when 4 is set and 1 is not). Invented names.
+// Inference: flag names describe the observed tests. add_int_spec_flags maps
+// showpos to 0x02 and showbase to 0x10. Zero padding requires 0x04 set
+// and 0x01 clear.
 enum {
     PRINTF_FLAG_MINUS = 0x01,
     PRINTF_FLAG_PLUS = 0x02,
@@ -38,15 +38,15 @@ enum {
 
 
 
-
-
-// Not in the DWARF: the diagnostics go through blz::_log with category
-// "format" at log_debug. Invented name.
+// The 2.7.7 log calls record this build-server filename.
+#line 43 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/blz/src/format.cpp"
+// Inference: the diagnostic macro name describes calls to blz::_log with
+// category "format" at log_debug.
 #define PRINTF_LOG(...) blz::_log("format", blz::log_debug, __FILE__, __LINE__, __VA_ARGS__)
 
-// Not in the DWARF: fetching one argument of a spec's type (every
-// instruction of it is attributed to the line that uses it, so it is a
-// macro). Invented name. Case groups inferred: the original dispatches m_type through a jump table (1824:21: sub #1, cmp #14, br), so the switch had more than three destinations before tail merging (three groups give bit tests); grouped here by the PrintfArg member filled.
+// Inference: each fetch maps to its caller's line. Both dispatch tables
+// separate INT32 from the promoted integers. Use the corresponding va_arg
+// types for the cases that share a 64-bit load.
 #define PRINTF_GET_ARG(arg, argType, arglist)                                                \
     switch (argType)                                                                         \
     {                                                                                        \
@@ -54,24 +54,38 @@ enum {
     case PA_TYPE_WCHAR:                                                                      \
     case PA_TYPE_SHORT_INT:                                                                  \
     case PA_TYPE_INT:                                                                        \
-    case PA_TYPE_INT32:                                                                      \
         (arg).paIntMax = va_arg(arglist, int);                                               \
+        break;                                                                               \
+    case PA_TYPE_LONG_INT:                                                                   \
+        (arg).paIntMax = va_arg(arglist, long);                                              \
+        break;                                                                               \
+    case PA_TYPE_LONG_LONG_INT:                                                              \
+        (arg).paIntMax = va_arg(arglist, long long);                                         \
+        break;                                                                               \
+    case PA_TYPE_INT32:                                                                      \
+        (arg).paIntMax = va_arg(arglist, int32_t);                                           \
+        break;                                                                               \
+    case PA_TYPE_INT64:                                                                      \
+        (arg).paIntMax = va_arg(arglist, int64_t);                                           \
+        break;                                                                               \
+    case PA_TYPE_INTMAX:                                                                     \
+        (arg).paIntMax = va_arg(arglist, intmax_t);                                          \
         break;                                                                               \
     case PA_TYPE_DOUBLE:                                                                     \
         (arg).paDouble = va_arg(arglist, double);                                            \
         break;                                                                               \
-    case PA_TYPE_LONG_INT:                                                                   \
-    case PA_TYPE_LONG_LONG_INT:                                                              \
-    case PA_TYPE_INT64:                                                                      \
-    case PA_TYPE_INTMAX:                                                                     \
-        (arg).paIntMax = va_arg(arglist, intmax_t);                                          \
-        break;                                                                               \
     case PA_TYPE_STRING:                                                                     \
+        (arg).paString = va_arg(arglist, const char*);                                       \
+        break;                                                                               \
     case PA_TYPE_WSTRING:                                                                    \
+        (arg).paWstring = va_arg(arglist, const wchar_t*);                                   \
+        break;                                                                               \
     case PA_TYPE_POINTER:                                                                    \
         (arg).paPointer = va_arg(arglist, void*);                                            \
         break;                                                                               \
     case PA_TYPE_POINTER_DIFF:                                                               \
+        (arg).paPtrDiff = va_arg(arglist, ptrdiff_t);                                        \
+        break;                                                                               \
     case PA_TYPE_SIZE:                                                                       \
         (arg).paSize = va_arg(arglist, size_t);                                              \
         break;                                                                               \
@@ -79,20 +93,6 @@ enum {
         (arg).paIntMax = 0;                                                                  \
         break;                                                                               \
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -537,9 +537,9 @@ static void __GetSignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, uint
 }
 
 
-// NON_MATCHING: the Sprintf instance differs in one instruction, the add at 813 (orig numDigits + select, ours
-// select + numDigits). About 500 spellings of 786-826 were compiled and none swaps it. The Snprintf and Printf
-// instances are 60 and 72 bytes short (block layout and spills).
+// NON_MATCHING: PrintfOutput still differs in block layout and register spills.
+
+
 
 
 
@@ -786,8 +786,8 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
                 exponent = (int)floor(log10(value));
                 significand = value * pow(10, -exponent);
             }
-
-            // 792 has no row: the constant is merged into the select at 793 (emitTrailingZeroes = forceDecimal)
+            // Inference: keep the decimal exponent available across the %g precision adjustment.
+            const int decimalExponent = exponent;
             bool forceDecimal = (spec->m_flags & PRINTF_FLAG_HASH) != 0;
             bool emitTrailingZeroes = true;
             if (outputFormat == 'g')
@@ -797,8 +797,8 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
                     precision = 1;
 
                 // 800:30 `>` -5, 800:35 `&&`, 800:47 `<`; both branches merge into the selects at 800:35
-                if (exponent > -5 && exponent < precision)
-                    precision -= exponent + 1;
+                if (decimalExponent > -5 && decimalExponent < precision)
+                    precision -= decimalExponent + 1;
                 else
                 {
                     outputFormat = 'e';
@@ -811,7 +811,7 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
 
             numDigits = precision + 1;
             if (outputFormat != 'e')
-                numDigits += exponent;
+                numDigits += decimalExponent;
 
             int clampedPrecision = precision;
             if (numDigits > 15)
@@ -823,7 +823,7 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
 
 
             int digitsAfterDecimalpoint = numDigits - 1 -
-                                          ((outputFormat == 'f' || outputFormat == 'g') ? exponent : 0);
+                                          ((outputFormat == 'f' || outputFormat == 'g') ? decimalExponent : 0);
 
             significand *= pow(10, numDigits - 1);
             if (clampedPrecision <= digitsAfterDecimalpoint)
@@ -1174,21 +1174,21 @@ static void __OutputValue(PrintfSpec<T>* spec, PrintfArg arg, Output<T>& output)
     }
 
 
-    // 1178:13 tests == DEC_PT_INLINE and falls through into the split output
-    if (decimalPointLocation == DEC_PT_INLINE)
+    // The unsplit Emit maps to line 1180 in the debug build.
+    if (decimalPointLocation != DEC_PT_INLINE)
     {
-
-
-
-
+        output.Emit(pBuffer, bufferLen);
+    }
+    else
+    {
         output.Emit(pBuffer, decimalPointOffset + 1);
         output.Emit('.', 1);
         output.Emit(pBuffer + decimalPointOffset + 1, bufferLen - decimalPointOffset - 1);
     }
-    else
-    {
-        output.Emit(pBuffer, bufferLen);
-    }
+
+
+
+
 
 
 
@@ -1291,20 +1291,17 @@ static bool __formCheck(Printf_Form_State state, const PrintfSpec<T>* spec, cons
     switch (state)
     {
     case FORM_POSITION:
-
         message = "position";
-
         if (spec->m_position != -1)
+        {
             result = false;
-
-
-
-
-
-
-
-        if (spec->m_flags != 0)  // 1306:19 / 1306:13: the flags test sits seven lines below the position test
+            break;
+        }
+        if (spec->m_flags != 0)
+        {
             result = false;
+            break;
+        }
 
     case FORM_FLAGS:
         if (state == FORM_FLAGS)
@@ -1313,28 +1310,31 @@ static bool __formCheck(Printf_Form_State state, const PrintfSpec<T>* spec, cons
     case FORM_WIDTH:
         if (state == FORM_WIDTH)
             message = "width";
-
         if (spec->m_width != -1)
+        {
             result = false;
+            break;
+        }
 
     case FORM_PRECISION:
         if (state == FORM_PRECISION)
             message = "precision";
-
-
         if (spec->m_precision != -1)
+        {
             result = false;
+            break;
+        }
 
     case FORM_LENGTH:
         if (state == FORM_LENGTH)
             message = "length";
-
-
         if (spec->m_length != PA_LEN_NONE)
+        {
             result = false;
+            break;
+        }
 
     default:
-
         if (spec->m_format != 0)
             result = false;
     }
@@ -1355,44 +1355,44 @@ static bool __formCheck(Printf_Form_State state, const PrintfSpec<T>* spec, cons
 template <typename T>
 static void FixupEquivalentTypes(PrintfSpec<T>* spec)
 {
-    switch (spec->m_format)
+
+    if (spec->m_format == 'c' &&
+        (spec->m_length == PA_LEN_w || spec->m_length == PA_LEN_l))
     {
-    case 'c':
-        if (spec->m_length == PA_LEN_w || spec->m_length == PA_LEN_l)
-        {
-            spec->m_format = 'C';
-            spec->m_type = PA_TYPE_WCHAR;
-            spec->m_length = PA_LEN_NONE;
-        }
-        break;
-    case 'C':
-        if (spec->m_length == PA_LEN_h)
-        {
-            spec->m_format = 'c';
-            spec->m_type = PA_TYPE_CHAR;
-            spec->m_length = PA_LEN_NONE;
-        }
-        break;
-    case 's':
-        if (spec->m_length == PA_LEN_w || spec->m_length == PA_LEN_l)
-        {
-            spec->m_format = 'S';
-            spec->m_type = PA_TYPE_WSTRING;
-            spec->m_length = PA_LEN_NONE;
-        }
-        break;
-    case 'S':
-        if (spec->m_length == PA_LEN_h)
-        {
-            spec->m_format = 's';
-            spec->m_type = PA_TYPE_STRING;
-            spec->m_length = PA_LEN_NONE;
-        }
-        break;
+        spec->m_format = 'C';
+        spec->m_type = PA_TYPE_WCHAR;
+        spec->m_length = PA_LEN_NONE;
+    }
+    else if (spec->m_format == 'C' && spec->m_length == PA_LEN_h)
+    {
+        spec->m_format = 'c';
+        spec->m_type = PA_TYPE_CHAR;
+        spec->m_length = PA_LEN_NONE;
+    }
+    else if (spec->m_format == 's' &&
+        (spec->m_length == PA_LEN_w || spec->m_length == PA_LEN_l))
+    {
+        spec->m_format = 'S';
+        spec->m_type = PA_TYPE_WSTRING;
+        spec->m_length = PA_LEN_NONE;
+    }
+    else if (spec->m_format == 'S' && spec->m_length == PA_LEN_h)
+    {
+        spec->m_format = 's';
+        spec->m_type = PA_TYPE_STRING;
+        spec->m_length = PA_LEN_NONE;
     }
 }
-// NON_MATCHING (all three instances and the copy inlined in vscprintf): frame now 0x340 as the original; left: block
-// layout (loop head placed last), allowPositional spilled and registers rotated in the digit case, formCheck tests merged ((w & p) == -1), fewer shared log calls; see build/try/draft/format.txt.
+
+
+
+
+
+
+
+
+
+// vscprintf inlines this parser and the count-only output path.
 template <typename T, template <typename> class Output>
 static void core_printf(const T* format, va_list arglist, bool allowPositional, Output<T>& output)
 {
@@ -1619,8 +1619,8 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
 
                     if (nextChar == '$')
                     {
-                        __formCheck(FORM_POSITION, curSpec, format, &abortThis);
-
+                        if (!__formCheck(FORM_POSITION, curSpec, format, &abortThis))
+                            break;
                         if (!allowPositional)
                         {
                             PRINTF_LOG("ordered format used in an unordered format");
@@ -1643,8 +1643,8 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
                             curSpec->m_width = n;
                             if (isPositional)
                                 curSpec->m_flags |= PRINTF_FLAG_WIDTH_ARG;
+                            --formatPtr;
                         }
-                        --formatPtr;
                     }
                     else
                     {
@@ -1827,7 +1827,7 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
                 else
                 {
 
-                    curSpec->m_sourceLen = formatPtr + 1 - curSpec->m_pSource;
+                    curSpec->m_sourceLen = formatPtr - curSpec->m_pSource + 1;
                     list.Add(curSpec);
                     curSpec = 0;
 
@@ -1881,7 +1881,7 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
 
 
 
-
+    // Inference: gaps in the positional list use the same signed fetch as PA_TYPE_INT32.
     PrintfArg args[ARGMAX];
     PrintfSpec<T>* spec;
     int argPosition = 0;
@@ -1889,7 +1889,7 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
     {
         while (argPosition <= spec->m_position)
         {
-            Printf_Arg_Type argType = (argPosition == spec->m_position) ? spec->m_type : PA_TYPE_INT;
+            Printf_Arg_Type argType = (argPosition == spec->m_position) ? spec->m_type : PA_TYPE_INT32;
 
             PrintfArg arg;
             PRINTF_GET_ARG(arg, argType, arglist);
@@ -1898,7 +1898,7 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
             argPosition++;
         }
     }
-    while (static_cast<uint32_t>(argPosition) < list.GetArgCount())
+    while (list.GetArgCount() > static_cast<uint32_t>(argPosition))
     {
         PrintfArg arg;
         PRINTF_GET_ARG(arg, PA_TYPE_INT, arglist);
@@ -1927,7 +1927,7 @@ static void core_printf(const T* format, va_list arglist, bool allowPositional, 
                     spec->m_width = args[spec->m_width].paInt32;
                 if (spec->m_flags & PRINTF_FLAG_PRECISION_ARG)
                     spec->m_precision = args[spec->m_precision].paInt32;
-                __OutputValue(spec, args[spec->m_position], output);
+                __OutputValue(spec, args[static_cast<uint32_t>(spec->m_position)], output);
             }
 
 
@@ -2123,16 +2123,16 @@ public:
     {
         m_len += count;  // m_len counts everything, the buffer only takes what fits
         if (m_buf)
-        for (; count != 0 && static_cast<size_t>(m_bufPtr - m_buf) < m_maxlen; --count)
-            *m_bufPtr++ = ch;
+            while (count-- && static_cast<size_t>(m_bufPtr - m_buf) < m_maxlen)
+                *m_bufPtr++ = ch;
     }
 
     void Emit(const T* s, size_t count)
     {
         m_len += count;
         if (m_buf)
-        for (; count != 0 && static_cast<size_t>(m_bufPtr - m_buf) < m_maxlen; --count)
-            *m_bufPtr++ = *s++;
+            while (count-- && static_cast<size_t>(m_bufPtr - m_buf) < m_maxlen)
+                *m_bufPtr++ = *s++;
     }
 
     int Finish()
@@ -2292,7 +2292,7 @@ public:
     }
 };
 namespace blz {
-// NON_MATCHING: inlines core_printf/__OutputValue, see there.
+// NON_MATCHING: the inlined parser and formatter are 24 bytes short.
 int vscprintf(const char* format, va_list arglist)
 {
     SprintfCountChar<char> output;
