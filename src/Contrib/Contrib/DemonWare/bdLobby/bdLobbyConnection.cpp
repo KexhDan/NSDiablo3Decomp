@@ -414,11 +414,6 @@ bdBool bdLobbyConnection::process210ExpectedServerAuthDone(const bdUByte8 *const
 }
 
 // Original line 1049.
-// NON_MATCHING: 1808 vs 1800 bytes, same calls and control flow. serverHeaderAckReadPtr stays in
-// x25 (spilled later) instead of being spilled at entry; the original keeps both
-// replyPacketOffset - origReplyPacketOffset and replyPacketSize live (sub w5, w28, #8 at the last
-// inSalt append) where ours keeps only replyPacketSize. Tried `replyPacketSize + 4 - 8` and a
-// sizeof(bdUInt32) operand in replyPacketSize, in the 1128 bound and in the 1197 `replyPacketSize - 4`; no change.
 bdBool bdLobbyConnection::prepare2x0ClientAuthAndDeriveCrypto(bdUByte8 *const replyPacketPtr, bdUInt & replyPacketOffset, const bdUInt replyPacketMaxSize, const bdUByte8 *const serverHeaderAckReadPtr, const bdUInt serverHeaderAckReadOffset, const bdUInt serverHeaderAckEndOffset)
 {
     const bdUInt origReplyPacketOffset = replyPacketOffset;
@@ -453,7 +448,7 @@ bdBool bdLobbyConnection::prepare2x0ClientAuthAndDeriveCrypto(bdUByte8 *const re
         ok = ok && bdBytePacker::skipBytes(replyPacketPtr, replyPacketMaxSize, replyPacketOffset, replyPacketOffset, 8);
     }
     ok = ok && (replyPacketOffset > origReplyPacketOffset + 4);
-    const bdUInt replyPacketSize = replyPacketOffset - origReplyPacketOffset - 4;
+    const bdUWord replyPacketSize = replyPacketOffset - origReplyPacketOffset - 4;
     bdUInt tmpOffset = origReplyPacketOffset;
     ok = ok && bdBytePacker::appendBasicType<bdUInt32>(replyPacketPtr, replyPacketMaxSize, tmpOffset, tmpOffset, replyPacketSize);
     const bdUInt extractResultSize = 20;
@@ -665,7 +660,7 @@ bdBool bdLobbyConnection::getMessageToDispatch210(bdUByte8 & type, bdByteBufferR
 
 // Tail-recursive form, as the columns suggest (1667 col 6 is an `if`, single `return` at 1759 col 9).
 #line 1664
-// NON_MATCHING: 524 vs 552; laid on DWARF lines 1665-1760 (tabs, case order from rows). The original compares m_recvState at 1719 with per-case constants (phi 0/1/2/3), ours with the loaded state; switch(oldState) and a separate INIT call tried.
+// oldState is set per case, as the constants 0 to 3 in the original show.
 bdBool bdLobbyConnection::recvMessageData()
 {
 	if (m_status != BD_CONNECTED)
@@ -673,12 +668,13 @@ bdBool bdLobbyConnection::recvMessageData()
 		return false;
 	}
 
-	RecvState oldState = m_recvState;
+	RecvState oldState = BD_READ_SIZE;
 	bdInt status;
 
 	switch (m_recvState)
 	{
 	case BD_READ_INIT:
+		oldState = BD_READ_INIT;
 		m_recvCount = 0;
 		m_recvEncryptType = 0;
 		m_messageSize = 0;
@@ -694,11 +690,13 @@ bdBool bdLobbyConnection::recvMessageData()
 		break;
 
 	case BD_READ_ENCRYPT:
+		oldState = BD_READ_ENCRYPT;
 		status = recvEncryptType();
 		break;
 
 
 	case BD_READ_MESSAGE:
+		oldState = BD_READ_MESSAGE;
 		status = m_socket.recv(m_recvTransfer->getData(), m_recvTransfer->getAvail());
 
 		if (status > 0 && m_recvTransfer->updateTransfer(status) == 0)
