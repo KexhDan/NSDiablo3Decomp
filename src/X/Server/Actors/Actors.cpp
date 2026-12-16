@@ -1143,93 +1143,93 @@ static void sPerformGarbageCollectionOverInactiveList()
 
         dwScenesScanned++;
 
-        if (ptSCD->ptMarkerScene &&
-            ptSCD->ptMarkerScene->ptInactiveItemMarkerList)
+        if (!ptSCD->ptMarkerScene || !ptSCD->ptMarkerScene->ptInactiveItemMarkerList)
+        {
+            continue;
+        }
+
+
+
+
+        POS pos = ptSCD->ptMarkerScene->ptInactiveItemMarkerList->GetHeadPosition();
+
+        while (pos)
         {
 
+            POS posCur = pos;
+            InactiveItemMarker * ptInactiveItem = ptSCD->ptMarkerScene->ptInactiveItemMarkerList->GetNext(pos);
+
+            uint32 dwDeactivateTime = ptInactiveItem->dwCreateTime;
 
 
-
-            POS pos = ptSCD->ptMarkerScene->ptInactiveItemMarkerList->GetHeadPosition();
-
-            while (pos)
+            if (ItemHasLabel(ptInactiveItem->tItemGenerator.gb_handle().gbid(), ITL_QUEST))
             {
-
-                POS posCur = pos;
-                InactiveItemMarker * ptInactiveItem = ptSCD->ptMarkerScene->ptInactiveItemMarkerList->GetNext(pos);
-
-                uint32 dwDeactivateTime = ptInactiveItem->dwCreateTime;
+                continue;
+            }
 
 
-                if (ItemHasLabel(ptInactiveItem->tItemGenerator.gb_handle().gbid(), ITL_QUEST))
-                {
-                    continue;
-                }
-
-
-                if (ACDTryToGet(ptInactiveItem->idACDBoundTo))
-                {
-                    continue;
-                }
+            if (ACDTryToGet(ptInactiveItem->idACDBoundTo))
+            {
+                continue;
+            }
 
 
 
-                if (ItemHasLabel(ptInactiveItem->tItemGenerator.gb_handle().gbid(), ITL_GLYPH))
-                {
-                    if (dwNow > dwDeactivateTime + 3600)
-                    {
-
-
-
-
-                        ptSCD->ptMarkerScene->ptInactiveItemMarkerList->RemoveAt(posCur);
-                    }
-                    continue;
-                }
-                uint32 dwTimeFrame;
-
-                ItemQualityLevel eIQL = ptInactiveItem->tItemGenerator.item_quality_level();
-
-                switch (eIQL)
-                {
-                case IQL_INFERIOR:
-                case IQL_NORMAL:
-                case IQL_SUPERIOR:
-                    dwTimeFrame = 18000;
-                    break;
-                case IQL_MAGIC_1_AFFIX:
-                case IQL_MAGIC_2_AFFIX:
-                case IQL_MAGIC_3_AFFIX:
-                case IQL_SPECIAL:
-                    dwTimeFrame = 36000;
-                    break;
-                case IQL_AFFIX_COUNT_END:
-                    dwTimeFrame = 144000;
-                    break;
-                default:
-                    if (eIQL >= IQL_RARE_AFFIX_START && eIQL <= IQL_RARE_AFFIX_END) dwTimeFrame = 144000;
-                    else
-                    {
-
-
-
-
-                        DisplayInternalError(NULL, "", 1219, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
-                        return;
-                    }
-                }
-
-
-
-                if (dwNow > dwTimeFrame &&
-
-
-                    dwDeactivateTime + dwTimeFrame < dwNow)
+            if (ItemHasLabel(ptInactiveItem->tItemGenerator.gb_handle().gbid(), ITL_GLYPH))
+            {
+                if (dwNow > dwDeactivateTime + 3600)
                 {
 
-                    Minimap::RemovePing(ptInactiveItem->idPing);
+
+
+
                     ptSCD->ptMarkerScene->ptInactiveItemMarkerList->RemoveAt(posCur);
                 }
+                continue;
+            }
+            uint32 dwTimeFrame;
+
+            ItemQualityLevel eIQL = ptInactiveItem->tItemGenerator.item_quality_level();
+
+            switch (eIQL)
+            {
+            case IQL_INFERIOR:
+            case IQL_NORMAL:
+            case IQL_SUPERIOR:
+                dwTimeFrame = 18000;
+                break;
+            case IQL_MAGIC_1_AFFIX:
+            case IQL_MAGIC_2_AFFIX:
+            case IQL_MAGIC_3_AFFIX:
+            case IQL_SPECIAL:
+                dwTimeFrame = 36000;
+                break;
+            case IQL_AFFIX_COUNT_END:
+                dwTimeFrame = 144000;
+                break;
+            default:
+                if (eIQL >= IQL_RARE_AFFIX_START && eIQL <= IQL_RARE_AFFIX_END) dwTimeFrame = 144000;
+                else
+                {
+
+
+
+
+                    DisplayInternalError(NULL, "", 1219, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                    return;
+                }
+            }
+
+
+
+            if (dwNow > dwTimeFrame &&
+
+
+                dwDeactivateTime + dwTimeFrame < dwNow)
+            {
+
+                Minimap::RemovePing(ptInactiveItem->idPing);
+                ptSCD->ptMarkerScene->ptInactiveItemMarkerList->RemoveAt(posCur);
             }
         }
     }
@@ -1245,7 +1245,7 @@ static void sPerformGarbageCollectionOverInactiveList()
 
 
 
-// NON_MATCHING: 2.7.7 logic reproduced; 1640 vs 1488 bytes, the inlined inactive-list loop duplicates the RemoveAt tail that 2.7.7 merges
+
 void ActorsPerformGarbageCollection()
 {
 
