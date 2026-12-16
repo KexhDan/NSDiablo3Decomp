@@ -2181,9 +2181,9 @@ void ACDInventorySlotGetSize(const InventorySlotType eSlot, IVector2D & tSize)
     case SLOT_MERCHANT_SHOPLIST:
         tSize.Set(48, 1);
         break;
-    case SLOT_ITEM_SOCKETS:
-        tSize.Set(1, 3);
-        break;
+    case SLOT_ITEM_SOCKETS: tSize.Set(1, 3); break;
+    case SLOT_PLAYER_LEGENDARY_HEALTHPOTION: tSize.Set(1, 1); break;
+
     default:
         tSize.Set(1, 1);
         break;
@@ -2219,7 +2219,7 @@ BOOL ACDInventorySlotIsMultiItemSlot(InventorySlotType eSlot)
     IVector2D size;
 
     ACDInventorySlotGetSize(eSlot, size);
-    if (size.x != 1 || size.y != 1)
+    if (size.x > 1 || size.y > 1)
         return TRUE;
     return FALSE;
 }
