@@ -610,7 +610,3 @@ void SLeaderboard::PostRiftTime(
         }
     }
 }
-
-
-
-
