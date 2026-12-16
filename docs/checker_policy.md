@@ -423,6 +423,21 @@ An address is now never a string when the code looks up 2, 4, 8 or 16-byte value
 Such a table needs the same proof as any other, and where patch 0029 knows its size, the whole
 table is compared before anything else. Every function marked `O` still passes.
 
+### Patch 0033: an index copied long before its range check
+
+The compiler may copy a switch value into two registers at the top of a function, compare one copy
+and look up the table with the other. The checker only followed copies back to the nearest place
+where two paths meet, so it couldn't tell that the two were still equal.
+
+It now finds the registers with equal low halves at that place, over every path from the start of
+the function. Only a plain register move makes two registers equal, and anything that writes one of
+them, a call included, ends it. The index must still have a zero upper half, and after the tables are
+found everything is proved again with all their targets in place.
+
+This changes the expected result of one earlier test. "Another way to the compare" was refused
+because the checker couldn't see along both ways. The copy is the same on both, so it now passes,
+and two new cases where the second way replaces a register are refused.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
