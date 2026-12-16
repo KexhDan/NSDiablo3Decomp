@@ -1605,7 +1605,7 @@ void PlayerMysticScreen::UpdateTransmogPreviewVisualInventory(const Player & tPl
         }
     }
 }
-// NON_MATCHING: At +0x1c8 the target recomputes the visual-item offset for the invisible-dye GBID store.
+
 void PlayerMysticScreen::UpdateDyeItemPreviewVisualInventory(const Player & tPlayer, const ACDID idACDItem, const GBID gbidSelectedDye)
 {
     PlayerClass eClass = PlayerGetPlayerClass(&tPlayer);
@@ -1652,7 +1652,7 @@ void PlayerMysticScreen::UpdateDyeItemPreviewVisualInventory(const Player & tPla
         tEquipment.tVisualItem[eVisSlot].eDyeType = UIDyeItem::GetDyeTypeForItemGBID(gbidDye);
         if (tEquipment.tVisualItem[eVisSlot].eDyeType == 1)
         {
-            tEquipment.tVisualItem[eVisSlot].gbidItem = GBID_NONE;
+            GBID * ptItemGBIDs = &tEquipment.tVisualItem[0].gbidItem; ptItemGBIDs[eVisSlot * (sizeof(VisualItem) / sizeof(GBID))] = GBID_NONE;  // Inference: the original recomputes this address instead of reusing the item's
         }
         ACDGetItemEffectTypeAndLevel(*ptACDItemToDye, tEquipment.tVisualItem[eVisSlot].eItemEffectType, tEquipment.tVisualItem[eVisSlot].nEffectLevel, TRUE, FALSE);
 
