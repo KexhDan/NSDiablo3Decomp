@@ -9032,7 +9032,7 @@ void ActorAccumulateAreaDamage(ACDID idACDAttacker, ACDID idACDTarget, float flD
 
 // 2.7.7 (0x7bd950): deals one attacker's collected area damage around the middle of the box its targets stood in.
 // What a target already took from this attacker's direct hits in the tick is not dealt to it again. Name invented.
-void sub_71007bd950(const Vector3D & wpMin, const Vector3D & wpMax, const ActorCommonData & tACDAttacker, SWorldID idSWorld,
+inline void sub_71007bd950(const Vector3D & wpMin, const Vector3D & wpMax, const ActorCommonData & tACDAttacker, SWorldID idSWorld,
                            const blz::vector<SplashDamageDealt> & arDealt, const blz::vector<SplashDamageTotal> & arTotals,
                            int32 nHits, bool bUnk22c0, float flRadius)
 {
@@ -9096,13 +9096,13 @@ void sub_71007bd110()
     blz::vector<SplashDamageHit> & arHits = SGameGlobalsGet().arSplashDamageHits;
     blz::vector<SplashDamageDealt> & arDealt = SGameGlobalsGet().arSplashDamageDealt;
     blz::vector<SplashDamageTotal> & arTotals = SGameGlobalsGet().arSplashDamageTotals;
-    uint8 bUnk22c0 = SGameGlobalsGet().unk_22c0;
+    bool bUnk22c0 = SGameGlobalsGet().unk_22c0 != 0;
     ScopedGlobalDefinitionLockR pdefGlobal;
     float flRadius = pdefGlobal->flSplashDamageEffectRadius;
 
     blz::vector<SplashDamageHit>::iterator iterFirst = arHits.begin();
-    Vector3D wpMin = iterFirst->wpTarget;
-    Vector3D wpMax = iterFirst->wpTarget;
+    Vector3D wpMax, wpMin;
+    wpMin = iterFirst->wpTarget; wpMax = iterFirst->wpTarget;
     int32 nHits = 0;
     blz::vector<SplashDamageHit>::iterator iter = arHits.begin();
     for (; iter != arHits.end(); ++iter)
@@ -9112,7 +9112,7 @@ void sub_71007bd110()
             ActorCommonData * ptACDAttacker = ACDTryToGet(iterFirst->idACDAttacker);
             if (!ptACDAttacker)
                 continue;
-            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0 != 0, flRadius);
+            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0, flRadius);
             iterFirst = iter;
             wpMin = iter->wpTarget;
             wpMax = iter->wpTarget;
@@ -9130,7 +9130,7 @@ void sub_71007bd110()
     {
         ActorCommonData * ptACDAttacker = ACDTryToGet(iterFirst->idACDAttacker);
         if (ptACDAttacker)
-            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0 != 0, flRadius);
+            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0, flRadius);
     }
 
     arHits.clear();
