@@ -208,6 +208,24 @@ class DataReferenceTests(unittest.TestCase):
                 self.assertEqual(len(check(rebuilt, original)['unverified_data']), 1)
         self.assert_wrong(check(b'\7' + table[1:]), 'hold different values')
 
+    def test_constants_that_begin_alike(self):
+        table = bytes(range(1, 17))
+        first, second = table + b'A' * 8, table + b'B' * 8
+        code = fixtures.data_address(0x1000, RODATA)
+
+        def check(offset, original=first + second, rebuilt=second + first):
+            return self.check(code, fixtures.data_address(0x2000, RODATA + 0x20 + offset),
+                              contents=({RODATA: original}, {RODATA + 0x20: rebuilt}))
+
+        good = check(24)
+        self.assertEqual((good['status'], good['unverified_data']), ('ok', []))
+        # The other one stays unproven, and so do twins that agree for 64 bytes.
+        self.assertEqual(len(check(0)['unverified_data']), 1)
+        twins = table * 5
+        self.assertEqual(len(check(0, twins, twins)['unverified_data']), 1)
+        # A later difference counts even when the first 16 bytes are unique in neither.
+        self.assertEqual(len(check(24, rebuilt=second + table + b'C' * 8)['unverified_data']), 1)
+
     def test_unnamed_constant_object_is_compared_whole(self):
         table = bytes(range(1, 17))
         contents = ({RODATA: table}, {RODATA + 0x20: table, RODATA + 0x40: table[:15] + b'\0'})

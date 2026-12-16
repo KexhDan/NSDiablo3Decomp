@@ -339,7 +339,26 @@ local address arriving on another; that is now refused too.
   instructions stand between the compare and its branch: logical and bit-field operations, register
   additions, register-offset stores, and branches that do not change the flags. Loads stay refused.
 
+- 0027 follows four more layouts of the same dispatch, under the same guard and table checks:
+  - Up to sixteen instructions, instead of four, may stand between the load of the entry and the
+    jump. Each must still leave the target, entry and base registers alone. A vector register no
+    longer counts as the general register with the same number. Instructions that move a vector
+    value to a general register (`FCVTZS`, `FMOV Xd`, `UMOV`) still do.
+  - The load may overwrite its own base register when the `ADD` uses a copy. Both registers must
+    hold the same proven table address at the load.
+  - The check of the limit may be reached through the taken edge of another branch on the same
+    flags, as long as there is only one way to it.
+  - Shifts by a register and conditional selects may stand between the compare and its branch. They
+    read flags at most, and what they overwrite is tracked.
+
 `tools/test_checker_switches.py` has right and wrong cases for each.
+
+### Patch 0028: constants that begin alike
+
+Patch 0019 proves an unnamed constant by 16 bytes that appear once in each image. Two constants that
+begin alike failed that. The run now grows in steps of 8 up to 64 bytes until it is unique in both.
+Every byte of the run must be equal and free of pointers, so a run that goes on into the next constant
+asks for more agreement, not less. Constants that are alike for all 64 bytes stay unverified.
 
 ### Naming an unverified address
 
