@@ -124,15 +124,21 @@ extern "C" UIID & sub_710023e8a0(uint32 index)
     return unk_71017ff4b0[index];
 }
 
-// Probably: format a node power description with one extra skill rank and a minimum player level of one.
-// NON_MATCHING: Damage formatting and saved attribute values use different stack slots and register lifetimes.
-extern "C" CRefString sub_710023e8c0(ActorCommonData & tACDOwner, SNO snoPower)
+// Inference: these helpers follow sGetDamageData and sParseTipTags in UISkillsCommon.cpp. Their names are guesses.
+static void sGetNodeDamageData(SNO snoPower, ACDID idACD, PowerDamageData & tDamageData)
 {
-    CRefString skill = PowerTrace(snoPower);
-    CRefString label;
-    Prefs::GetGameplayPrefs().ShowAdvancedTooltips();
-    label = CRefString().Format("%s_desc", skill.str());
-    CRefString usTip = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_POWERS), label);
+    SNO snoDisplayPower;
+    {
+        ScopedPowerDefinitionLockR power(snoPower);
+        snoDisplayPower = PowerGeneralTagGetSNO(power, TAG_POWER_DAMAGE_DISPLAY_POWER);
+        if (snoDisplayPower == SNO_NONE)
+            snoDisplayPower = snoPower;
+    }
+    PowerGetDamageData(AutoPowerDefinitionR(snoDisplayPower), ACDTryToGet(idACD), POWERID_INVALID, tDamageData, NULL, FALSE);
+}
+
+static CRefString sParseNodeTipTags(ActorCommonData & tACDOwner, SNO snoPower, CRefString usTip)
+{
     AttribGroupID idFastAttrib = tACDOwner.AttributesGetAttributeGroup();
 
     int32 nOldLevel = FastAttribGetValueInt(idFastAttrib, MakeAttribKey(ATTRIBUTE_SKILL_TOTAL, snoPower));
@@ -150,14 +156,7 @@ extern "C" CRefString sub_710023e8c0(ActorCommonData & tACDOwner, SNO snoPower)
     float flDamageMin = 0.0f;
     float flDamageMax = 0.0f;
 
-    SNO alternate;
-    {
-        ScopedPowerDefinitionLockR power(snoPower);
-        alternate = PowerGeneralTagGetSNO(power, TAG_POWER_DAMAGE_DISPLAY_POWER);
-    }
-    if (alternate == SNO_NONE)
-        alternate = snoPower;
-    PowerGetDamageData(AutoPowerDefinitionR(alternate), ACDTryToGet(tACDOwner.id), POWERID_INVALID, tDamageData, NULL, FALSE);
+    sGetNodeDamageData(snoPower, tACDOwner.id, tDamageData);
     for (int32 nDamageType = 0; nDamageType < 7; nDamageType++)
     {
         ElementDamage & tDmg = tDamageData.tElementDamage[nDamageType];
@@ -175,7 +174,18 @@ extern "C" CRefString sub_710023e8c0(ActorCommonData & tACDOwner, SNO snoPower)
     CACDAttributeSetValue(tACDOwner, FastAttribKey(ATTRIBUTE_LEVEL), nOldPlayerLevel, TRUE);
     CACDAttributeSetValue(tACDOwner, MakeAttribKey(ATTRIBUTE_SKILL_TOTAL, snoPower), nOldLevel, TRUE);
 
-    return LanguageRules::ApplyLanguageRules(usTip.str());
+    return usTip;
+}
+
+// Probably: format a node power description with one extra skill rank and a minimum player level of one.
+extern "C" CRefString sub_710023e8c0(ActorCommonData & tACDOwner, SNO snoPower)
+{
+    CRefString skill = PowerTrace(snoPower);
+    CRefString label;
+    Prefs::GetGameplayPrefs().ShowAdvancedTooltips();
+    label = CRefString().Format("%s_desc", skill.str());
+    CRefString description = sParseNodeTipTags(tACDOwner, snoPower, StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_POWERS), label));
+    return LanguageRules::ApplyLanguageRules(description.str());
 }
 
 // Probably: map a screen position to its unlock bit index.
@@ -194,15 +204,15 @@ extern "C" size_t sub_710023edd0(uint32 node)
 }
 
 // Probably: notify the player and replay the glow animation for each newly unlocked node.
-// NON_MATCHING: Clang lays out the two unlock-mask tests and the glow-control address differently.
+// NON_MATCHING: two instructions differ. The original has the mask before the bit in both tests (tst w20, w8; and w8, w23, w8).
 extern "C" void sub_710023ee30(BOOL notify)
 {
     ACDID id = LocalPlayerACDGet();
     const ActorCommonData * actor = ACDTryToGet(id);
     uint32 nodes = actor ? sub_71004b72f0(*actor) : 0;
-    if (notify && nodes != unk_71017ff43c)
+    uint32 previous = unk_71017ff43c;
+    if (notify && previous != nodes)
     {
-        uint32 previous = unk_71017ff43c;
         for (uint32 node = 0; node < 32; ++node)
         {
             uint32 bit = 1u << node;
