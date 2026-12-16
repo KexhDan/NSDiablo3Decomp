@@ -907,19 +907,19 @@ static void sParticleBillboardGenerateVertexData(
 
 
 
-    ptVertices[0].wpPos.Set(ptParticleQuadPos->flShrinkMaxX * wdWidth, ptParticleQuadPos->flShrinkMinY * -wdHeight, 0.0f);
+    ptVertices[0].wpPos.Set(ptParticleQuadPos->flShrinkMaxX * wdWidth, ptParticleQuadPos->flShrinkMaxY * -wdHeight, wdHeight);
     ptVertices[0].vcDiffuse = vcDiffuse;
     ptVertices[0].vcAuxColor = vcAlphaAux;
     ptVertices[0].wpOffsetAngle.Set(wp.x, wp.y, wp.z, aAng);
     ptVertices[0].qBillboard = packqBillboard;
 
-    ptVertices[1].wpPos.Set(ptParticleQuadPos->flShrinkMinX * -wdWidth, ptParticleQuadPos->flShrinkMinY * -wdHeight, 0.0f);
+    ptVertices[1].wpPos.Set(ptParticleQuadPos->flShrinkMinX * -wdWidth, ptParticleQuadPos->flShrinkMaxY * -wdHeight, wdHeight);
     ptVertices[1].vcDiffuse = vcDiffuse;
     ptVertices[1].vcAuxColor = vcAlphaAux;
     ptVertices[1].wpOffsetAngle.Set(wp.x, wp.y, wp.z, aAng);
     ptVertices[1].qBillboard = packqBillboard;
 
-    ptVertices[2].wpPos.Set(ptParticleQuadPos->flShrinkMaxX * wdWidth, ptParticleQuadPos->flShrinkMaxY * wdHeight, 0.0f);
+    ptVertices[2].wpPos.Set(ptParticleQuadPos->flShrinkMaxX * wdWidth, ptParticleQuadPos->flShrinkMinY * wdHeight, wdHeight);
     ptVertices[2].vcDiffuse = vcDiffuse;
     ptVertices[2].vcAuxColor = vcAlphaAux;
     ptVertices[2].qBillboard = packqBillboard;
@@ -932,7 +932,7 @@ static void sParticleBillboardGenerateVertexData(
         ptVertices[2].wpOffsetAngle.Set(wp.x, wp.y, wp.z, aAng);
     }
 
-    ptVertices[3].wpPos.Set(ptParticleQuadPos->flShrinkMinX * -wdWidth, ptParticleQuadPos->flShrinkMaxY * wdHeight, 0.0f);
+    ptVertices[3].wpPos.Set(ptParticleQuadPos->flShrinkMinX * -wdWidth, ptParticleQuadPos->flShrinkMinY * wdHeight, wdHeight);
     ptVertices[3].vcDiffuse = vcDiffuse;
     ptVertices[3].vcAuxColor = vcAlphaAux;
     ptVertices[3].qBillboard = packqBillboard;
@@ -952,7 +952,7 @@ static void sParticleBillboardGenerateVertexData(
 
         if (ptParticleQuadUv) {
 
-            ptVertices[i].vpUV0 = Vector2DTexCoordToUByte4(Vector2D((i & 1) ? ptParticleQuadUv->flShrinkMinX : ptParticleQuadUv->flShrinkMaxX, (i & 2) ? ptParticleQuadUv->flShrinkMaxY : ptParticleQuadUv->flShrinkMinY));
+            ptVertices[i].vpUV0 = Vector2DTexCoordToUByte4(Vector2D((i & 1) ? ptParticleQuadUv->flShrinkMinX : ptParticleQuadUv->flShrinkMaxX, (i & 2) ? ptParticleQuadUv->flShrinkMinY : ptParticleQuadUv->flShrinkMaxY));
 
 
         } else {
@@ -1010,9 +1010,10 @@ void ParticleBillboardVerticesSubmit(
     if ((ptTexAnimState != NULL) && (snoTex != SNO_NONE) && (tTextureFramesInfo.dwFrameCount > 0)) {
 
         const TexAnimState & tTexAnimState = *ptTexAnimState;
-        int32 nFrame = 0; AnimationComputeCurrentFrame(tTexAnimState.tAnimState);
+        int32 nFrame = AnimationComputeCurrentFrame(tTexAnimState.tAnimState);
+        int32 nTexFrame = Math::Pin(0, 0, (int32)tTextureFramesInfo.dwFrameCount - 1);
+        TexFrame& tFrame = tTextureFramesInfo.ptTexFrames[nTexFrame];
         nFrame = Math::Pin(nFrame, 0, (int32)tTextureFramesInfo.dwFrameCount - 1);
-        TexFrame& tFrame = tTextureFramesInfo.ptTexFrames[nFrame];
         flInvAspectRatio = (tTextureFramesInfo.dwHeight * (tFrame.flV1 - tFrame.flV0)) / (tTextureFramesInfo.dwWidth * (tFrame.flU1 - tFrame.flU0));
 
         ptBillboardFrame = &tFrame;
@@ -1023,7 +1024,6 @@ void ParticleBillboardVerticesSubmit(
             ptParticleQuadUv = &rtParticleQuadUv[nFrame];
         }
     }
-
 
     Vector2D wvUV[4][4];
     float flSize = 0.5f * tParams.flScale;
@@ -1037,18 +1037,18 @@ void ParticleBillboardVerticesSubmit(
     for (int32 i = 0; i < tParams.nTexStageCount; i++) {
 
         const TexFrame * ptFrame;
-
         if (i == 0) {
-
-
-
+            ptFrame = ptBillboardFrame;
             if (tParams.pTexAnimCompParams[i] == NULL || tParams.tTexAnimState[i] == NULL) {
-
-
-
-
                 float fFrameUDiff = ptBillboardFrame->flU1 - ptBillboardFrame->flU0;
                 float fFrameVDiff = ptBillboardFrame->flV1 - ptBillboardFrame->flV0;
+
+
+
+
+
+
+
 
                 wvUV[i][0].Set(fFrameUDiff, fFrameVDiff);
                 wvUV[i][1].Set(0.0f, fFrameVDiff);
@@ -1056,28 +1056,28 @@ void ParticleBillboardVerticesSubmit(
                 wvUV[i][3].Set(0.0f, 0.0f);
                 continue;
             }
-            ptFrame = ptBillboardFrame;
         } else {
-
-
-
-
+            ptFrame = &cgtTexFrameDefault;
             if (tParams.pTexAnimCompParams[i] == NULL || tParams.tTexAnimState[i] == NULL) {
-
-
-
-
                 wvUV[i][0].Set(1.0f, 1.0f);
                 wvUV[i][1].Set(0.0f, 1.0f);
                 wvUV[i][2].Set(1.0f, 0.0f);
                 wvUV[i][3].Set(0.0f, 0.0f);
                 continue;
             }
-            ptFrame = &cgtTexFrameDefault;
         }
-
         sGetUVCoordsForTexture(wvUV[i], *ptFrame, tParams.pTexAnimCompParams[i], tParams.dwTexAnimCompParamsSize[i], tParams.tTexAnimState[i], atTexFramesInfo[i]);
     }
+
+
+
+
+
+
+
+
+
+
 
 
 
