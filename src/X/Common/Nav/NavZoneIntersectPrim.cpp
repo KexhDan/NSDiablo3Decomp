@@ -375,9 +375,9 @@ AABBCollideFeature CircleAndAABB2D(const Circle & wc, const Vector2D & wpMin, co
     return eCollFeature;
 }
 
-// NON_MATCHING: 1460 = 1460, 49/365 differ: only the order of the four compares in each unrolled
-// rounded-corner box test (original y<=max, y>=min, x>=min, x<=max; ours y>=min, x>=min, x<=max, y<=max).
-// Tried: locals in DWARF order (nCorner after the cell width, wpRndMin/Max declared then assigned).
+
+
+
 AABBCollideFeature SweptCircleAndRoundedAABB2D(const Circle & wc, const Vector2D & wvDir, const float flDirMag, const Vector2D & wvDirNormalized, const Vector2D & wpMin, const Vector2D & wpMax, uint16 uFlags, float & flT, Vector2D & wpCollision) {
     Vector2D wpCollAABB;
     AABBCollideFeature eCollFeature;
@@ -433,11 +433,15 @@ AABBCollideFeature SweptCircleAndRoundedAABB2D(const Circle & wc, const Vector2D
         // Find a rounded corner whose region the expanded hit lies in
         for (int i = 0; i < 4; i++) {
             if (uFlags & (1 << (CELL_STATIC_ROUNDED_CORNER_0 + i))) {
-                Vector2D wpCorner((i & 1) ? wpMax.x : wpMin.x, (i & 2) ? wpMax.y : wpMin.y);
-                Vector2D wvToMin((i & 1) ? wvGridCellWidth.x : wvRadius.x, (i & 2) ? wvGridCellWidth.y : wvRadius.y);
-                Vector2D wvToMax((i & 1) ? wvRadius.x : wvGridCellWidth.x, (i & 2) ? wvRadius.y : wvGridCellWidth.y);
-                Vector2D wpRndMin = wpCorner - wvToMin;
-                Vector2D wpRndMax = wpCorner + wvToMax;
+                Vector2D wpCorner, wpRndMin, wpRndMax, wvToMin, wvToMax;
+                wpCorner.x = ((i & 1) ? wpMax : wpMin).x;
+                wpCorner.y = ((i & 2) ? wpMax : wpMin).y;
+                wvToMin.x = ((i & 1) ? wvGridCellWidth : wvRadius).x;
+                wvToMin.y = ((i & 2) ? wvGridCellWidth : wvRadius).y;
+                wvToMax.x = ((i & 1) ? wvRadius : wvGridCellWidth).x;
+                wvToMax.y = ((i & 2) ? wvRadius : wvGridCellWidth).y;
+                wpRndMin = wpCorner - wvToMin;
+                wpRndMax = wpCorner + wvToMax;
 
                 if (Point2DInsideAABB2D(wpCollAABB, wpRndMin, wpRndMax)) {
                     nCorner = i;

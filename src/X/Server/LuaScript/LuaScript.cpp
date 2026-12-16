@@ -3536,11 +3536,11 @@ SNO LuaScriptGetSNOForLuaState(lua_State * ptLuaState)
 
     {
         ScriptStateIterator tIt;
-        while (ScriptState * ptScriptState = ptLuaScriptGlobals->ptScriptStates->Iterate(tIt))
+        while (ptLuaScriptGlobals->ptScriptStates->Iterate(tIt))
         {
-            if (ptScriptState->ptLuaState == ptLuaState)
+            if (tIt->ptLuaState == ptLuaState)
             {
-                snoScript = ptScriptState->snoScript;
+                snoScript = tIt->snoScript;
                 break;
             }
         }
@@ -3549,11 +3549,11 @@ SNO LuaScriptGetSNOForLuaState(lua_State * ptLuaState)
     if (snoScript == -1)
     {
         ScriptInstanceIterator tIt;
-        while (ScriptInstance * ptScriptInstance = ptLuaScriptGlobals->ptScriptInstances->Iterate(tIt))
+        while (ptLuaScriptGlobals->ptScriptInstances->Iterate(tIt))
         {
-            if (ptScriptInstance->ptLuaState == ptLuaState)
+            if (tIt->ptLuaState == ptLuaState)
             {
-                ScriptState * ptScriptState = ptLuaScriptGlobals->ptScriptStates->ElementTryToGet(ptScriptInstance->idScript);
+                ScriptState * ptScriptState = ptLuaScriptGlobals->ptScriptStates->ElementTryToGet(tIt->idScript);
                 if (ptScriptState != NULL)
                 {
                     snoScript = ptScriptState->snoScript;

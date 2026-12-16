@@ -39,8 +39,8 @@ inline BOOL AABB2DInsideAABB2D(const Vector2D & wpMinA, const Vector2D & wpMaxA,
 // lines, rows at columns 18/29/31/53/55 = the `x`/`&&` tokens of
 // "\treturn (wpPoint.x >= wpMin.x && wpPoint.x <= wpMax.x &&" and its aligned continuation.
 inline BOOL Point2DInsideAABB2D(const Vector2D & wpPoint, const Vector2D & wpMin, const Vector2D & wpMax) {  // line 174
-    return (wpPoint.x >= wpMin.x && wpPoint.x <= wpMax.x &&
-            wpPoint.y >= wpMin.y && wpPoint.y <= wpMax.y);
+    if (wpPoint.x >= wpMin.x && wpPoint.x <= wpMax.x &&
+            wpPoint.y >= wpMin.y && wpPoint.y <= wpMax.y) { return TRUE; } return FALSE;
 }
 
 // Math::Min inlined at DWARF lines 196 and 197, Math::Max at 199 (and 200).
