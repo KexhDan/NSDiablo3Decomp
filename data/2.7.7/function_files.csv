@@ -213,7 +213,7 @@ Address,File,Compiler
 0x0000007100006e00,BlizzardCore/Source/Packages/Util/Package_Util.cpp,7.1.0
 0x0000007100006e30,BlizzardCore/Source/Packages/Util/Package_Util.cpp,7.1.0
 0x0000007100006e60,BlizzardCore/Source/Packages/Util/Package_Util.cpp,7.1.0
-0x0000007100006eb0,,
+0x0000007100006eb0,BlizzardCore/Source/Packages/Util/Package_Util.cpp,7.1.0
 0x0000007100006ed0,BlizzardCore/Source/Packages/Util/Package_Util.cpp,7.1.0
 0x0000007100006ee0,BlizzardCore/Source/System/Process/System_Process.cpp,7.1.0
 0x0000007100006fb0,BlizzardCore/Source/System/Process/System_Process.cpp,7.1.0
