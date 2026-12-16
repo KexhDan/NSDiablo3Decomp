@@ -538,7 +538,7 @@ static BOOL sApplySomeEntries(
 
         listIndexes.AddTail_Tracked(i);
     }
-    // Inference: no failed draw preserves the shared true return; failed draw clears it579.
+    // Inference: no failed draw preserves the shared true return; the first failed draw clears it and stops.
     BOOL bAllApplied = TRUE;
     for (int32 nApplyNum = 0; nApplyNum < nNumToApply; nApplyNum++)
     {
@@ -576,7 +576,7 @@ static BOOL sApplySomeEntries(
 
 
 
-        if (!bSuccess) bAllApplied = FALSE;
+        if (!bSuccess) { bAllApplied = FALSE; break; }
     }
 
 
@@ -661,7 +661,7 @@ static CRefString sGetRuleName(
 }
 
 
-// NON_MATCHING: 2484 vs 2468 bytes; 563 differing words, stack/register/shared-tail layout; all 34 call targets retained but address order differs. Per-chunk call lists agree; tried ternary/conditional clamping; equiv tier draft.
+
 BOOL LabelsApplyRuleSet(
     DRLGGenerator & tDRLGGenerator,
     BOOL bAllowOverrides)
