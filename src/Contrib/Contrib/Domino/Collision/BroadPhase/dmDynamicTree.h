@@ -157,8 +157,8 @@ template <typename T> void dmDynamicTree::QueryAABB(T * pCallback, const dmAABB 
     }
 }
 
-// Does not match yet (see dmWorld.cpp). The two rejection tests are written as nested ifs because that is the only form tried that gives the
-// original single loop; the original closing braces (lines 319-321) leave room for only three, so its spelling differs. Lines 293-298 are unknown.
+
+
 template <typename T> void dmDynamicTree::RayCast(T * pCallback, const dmRayCastInput * pInput) const
 {
     if (m_root == -1)
@@ -197,20 +197,20 @@ template <typename T> void dmDynamicTree::RayCast(T * pCallback, const dmRayCast
         const Node * pNode = m_aNodes + nodeId;
 
 
-        if (dmTestOverlap(pNode->aabb, rayAABB))
+        if (dmTestOverlap(pNode->aabb, rayAABB) == false)
         {
-
-
+            continue;
+        }
 
 
         dm_vec4 c = pNode->aabb.GetCenter();
         dm_vec4 h = pNode->aabb.GetExtents();
         dm_vec4 s = dmSub(m, c);
         dm_vec4 separation = dmSub(dmAbs(dmCross(s, d)), dmModifiedCross(h, absD));
-        if (dmAll_GT3(separation, vdupq_n_f32(0.0f)) == false)
+        if (dmAll_GT3(separation, vdupq_n_f32(0.0f)))
         {
-
-
+            continue;
+        }
 
         if (pNode->IsLeaf())
         {
@@ -222,13 +222,13 @@ template <typename T> void dmDynamicTree::RayCast(T * pCallback, const dmRayCast
             input.triangleMask = pInput->triangleMask;
             input.slop = pInput->slop;
 
-            dm_vec4 lambda;
+            dm_vec4 lambda = maxLambda;  // Inference: the starting value; the original test of the stack count needs one
             dmCollisionCode code = pCallback->RayCastCallback(&lambda, input, nodeId);
 
-
-
-
-
+            if (code == dm_collideStop)  // Inference: lines 293-298 leave no code, because this callback never stops
+            {
+                return;
+            }
 
             if (code == dm_collideClip && dmLT(lambda, maxLambda))
             {
@@ -250,6 +250,6 @@ template <typename T> void dmDynamicTree::RayCast(T * pCallback, const dmRayCast
 
             stack.Push(pNode->child1);
             stack.Push(pNode->child2);
-        } } }
+        }
     }
 }
