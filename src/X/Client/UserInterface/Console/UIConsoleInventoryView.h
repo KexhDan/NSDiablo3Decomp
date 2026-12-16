@@ -468,7 +468,8 @@ public:
     int32 VirtualItemIndex(const ACDID idItem) const { for (int32 i = 0; i < (int32)m_arrVirtualItems.size(); ++i) if (m_arrVirtualItems[i] == idItem) return i; return -1; }  // DWARF UIConsoleInventoryView.h:1048, inlined only
     // NON_MATCHING: 392 bytes versus 364; equivalent guards produce extra return blocks.
     virtual BOOL ItemIsNew(const ACDID idItem) const {
-        if (idItem == ACDID_INVALID || !GetPlayer()) return FALSE;
+        Player * ptPlayer = GetPlayer();
+        if (idItem == ACDID_INVALID || !ptPlayer) return FALSE;
         ActorCommonData * ptACD = ACDTryToGet(idItem);
         return ptACD && GetPlayer()->ptNewCosmeticManager->ItemIsNew(ptACD->hGB.gbid);
     }  // vtable slot 9

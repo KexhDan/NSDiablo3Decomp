@@ -2367,7 +2367,10 @@ void OpenForController(int32 nControllerOpening)  // line 3314
         if (!sgptSkillsGlobals->RestoreCachedRingSelection()) {
             InitRingSelection();
         }
-        Refresh(ptPlayerOpening);
+        // Written out here: a call to Refresh() makes the compiler duplicate the null check.
+        if (sgptSkillsGlobals != NULL && sgptSkillsGlobals->ptPlayer == ptPlayerOpening && sgptSkillsGlobals->ptPlayer != NULL) {
+            sgptSkillsGlobals->Refresh();
+        }
         sgptSkillsGlobals->m_fCurrentlyOpening = FALSE;
         gtTutorialMgr.ShowTutorial(UIWND_SKILLS_CONSOLE_KANAIS_POWERS_RING_ICON, GlobalSNOGet(GLOBALSNO_TUTORIAL_CONSOLE_CUBE_POWER_DETAILS), NULL, TRUE);
     }
@@ -3077,7 +3080,6 @@ BOOL sGetSkillListEntry(
             GetTraitList(pdefSkillKit, ePlayerClass, tSkillList);
         } else {
 
-
             GetElectiveSkillList(pdefSkillKit, ePlayerClass, tSkillList);
         }
 
@@ -3089,7 +3091,6 @@ BOOL sGetSkillListEntry(
         }
     }
     return FALSE;
-
 
 }
 
@@ -3293,7 +3294,6 @@ void UpdateSkillSlotIcon(
 #line 4971
     ActorCommonData * ptACDPlayer = NULL;
     if (ptPlayer != NULL) {
-
 
         ptACDPlayer = ACDTryToGet(ptPlayer->idPlayerACD);
         if (ptACDPlayer == NULL) {
