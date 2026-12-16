@@ -360,6 +360,39 @@ begin alike failed that. The run now grows in steps of 8 up to 64 bytes until it
 Every byte of the run must be equal and free of pointers, so a run that goes on into the next constant
 asks for more agreement, not less. Constants that are alike for all 64 bytes stay unverified.
 
+### Patch 0029: tables read behind a range check
+
+The compiler turns a switch that only picks a value into a range check and one indexed load. The table
+has no name, so it stayed unverified unless it was unique. When the function itself limits the index,
+the number of entries it can read is known, and comparing those entries compares everything it can see:
+
+- The index is a 32-bit register that the load scales by its own width. A 64-bit index counts when the
+  compared value came from a load that extends it. The limit is `CMP Wn,#imm` with `B.HI` or `B.HS`
+  leaving, or a `CSET`, which gives two entries.
+- From the compare to the load there is one straight way in, and nothing changes the index.
+- The address has no other use: no path reads the register again before it is overwritten.
+- A second test on the way, such as a bit mask, ends the proof. What the table holds for values the
+  mask leaves out is the compiler's choice.
+
+Different entries are a mismatch. When entries are pointers, the rebuilt table must be a constant that
+only the dynamic linker fills in (`.data.rel.ro`; the original's sections do not tell these apart), and
+each entry must lead to the same string, function or named data. If one of them cannot be proven, the
+table stays unverified.
+
+This proved the tables in 41 functions already marked `O` and in ten others. It also found a missing
+case in `RActorsACDAttributeChanged`: the count of buff icon 20 went to icon 0. Nothing else in that
+function differed.
+
+The tests are in `viking/src/value_tables.rs`, which the patch adds. Run them with `cargo test` there.
+
+### Patch 0030: vector code before a table jump
+
+Patch 0027 lets sixteen instructions stand between the load of the entry and the jump, and knows a few
+floating-point ones that cannot touch a general register. Vector functions schedule whole calculations
+there. All SIMD instructions now count as writing only vector registers, except `SMOV` and `UMOV`, and
+up to 128 instructions may stand in between. Each must still leave the target, entry and base registers
+alone, and the guard and table checks are the same.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
