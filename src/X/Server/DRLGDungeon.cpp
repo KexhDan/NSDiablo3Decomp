@@ -3411,28 +3411,17 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
             if (ptTile)
             {
                 DRLGExitDirection nDir = i;
+                DRLGExitDirection nOppositeDir = sOppositeDirection(nDir);
 
                 if (nTileType & sExitDirectionToTileType(nDir))
                 {
-                    int32 nExitHeight = nHeight;
-
-                    if (arExitHeights)
-                    {
-                        nExitHeight += arExitHeights[nDir];
-                    }
-
-
-
-
-
-
-                    if (!ptTile->CanAddTile(sOppositeDirection(nDir), nExitHeight))
+                    if (!ptTile->CanAddTile(nOppositeDir, arExitHeights ? nHeight + arExitHeights[nDir] : nHeight))
                     {
                         bPasses = FALSE;
                         break;
                     }
                 }
-                else if (ptTile->IsExitRequired(sOppositeDirection(nDir)))
+                else if (ptTile->IsExitRequired(nOppositeDir))
                 {
                     bPasses = FALSE;
                     break;
@@ -3442,6 +3431,17 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
     }
     else
     {
+
+
+
+
+
+
+
+
+
+
+
 
 
         int32 tx = nTileX, ty = nTileY;
@@ -3458,25 +3458,25 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
 
             DRLGTile * ptTile = GetTileAtLoc(x, y);
 
-            if (ptTile && sIsValidTileType(ptTile->nTileType) && (ptTile->nTileType & sExitDirectionToOppositeTileType(i)))
+            if (ptTile && ptTile->IsExitRequired(sOppositeDirection(i)))
             {
                 DRLGExitDirection nDir = i;
 
 
 
-                int32 nExitHeight = nHeight;
-
-                if (arExitHeights)
+                if (!ptTile->CanAddTile(sOppositeDirection(nDir), arExitHeights ? nHeight + arExitHeights[nDir] : nHeight))
                 {
-                    nExitHeight += arExitHeights[nDir];
-                }
 
 
 
 
 
-                if (!ptTile->CanAddTile(sOppositeDirection(nDir), nExitHeight))
-                {
+
+
+
+
+
+
 
                     bPasses = FALSE;
                     break;
