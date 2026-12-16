@@ -322,7 +322,7 @@ static BOOL sApplyLabelToSceneListFarthest(
                 {
                     DRLGPlacedScene * ptPlacedSceneApplied = listAppliedScenes.GetNext(posApplied);
                     const Vector3D & vAppliedPos = ptPlacedSceneApplied->wp;
-                    float flDistSqr = Vector3D::Distance2DSquared(vScenePos, vAppliedPos);
+                    float flDistSqr = Vector3D::Distance2DSquared(vAppliedPos, vScenePos);
                     if (flDistSqr < flClosestDistSqrOfThisSet)
                     {
                         flClosestDistSqrOfThisSet = flDistSqr;
@@ -337,7 +337,7 @@ static BOOL sApplyLabelToSceneListFarthest(
                 }
             }
 
-            if (posWinner && ptPlacedSceneWinner && tLabelEntry.gbidLabel != GBID_NONE)
+            if (tLabelEntry.gbidLabel != GBID_NONE && ptPlacedSceneWinner && posWinner)
             {
 
                 if (!ptPlacedSceneWinner->listAppliedLabels.Find(tLabelEntry.gbidLabel))
@@ -405,7 +405,7 @@ static BOOL sApplyLabelToAllScenes(
 
 
 
-// NON_MATCHING: 2312 vs 2316 bytes; 377 differing words, loop/register/cleanup layout; all 18 call targets retained but address order differs. Tried combined/separate eligibility guards and normalized/early returns; equiv tier draft.
+// NON_MATCHING: 2224 vs 2216 bytes; ours repeats the loop test in the apply-to-all loop, and the original places the "return FALSE" of the last test before the list cleanup and tests the applied counts the other way round, ours places it last.
 static BOOL sApplyLabel(
     DRLGGenerator & tDRLGGenerator,
     const LabelEntry & tEntry,

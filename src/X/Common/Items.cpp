@@ -12429,7 +12429,7 @@ static BOOL sResolveValueTagForPowerBonuses(
 }
 
 
-// NON_MATCHING: 2504 vs 2496 bytes. Register allocation differs in the inlined vector growth.
+// Inference: the explicit default allocator reproduces the three jewel-key pushes at 0x7100508fa0.
 static void sItemGetPowerBonusAttributeDescriptions(
     CRefString & usOutput,
     CRefString & usClassOutput,
@@ -12467,7 +12467,7 @@ static void sItemGetPowerBonusAttributeDescriptions(
     }
 
 
-    blz::vector<FastAttribKey> arKeysToSkip;
+    blz::vector<FastAttribKey> arKeysToSkip(blz::allocator<FastAttribKey>{});
     if (ptACDItem && ItemIsUpgradeableJewel(*ptACDItem))
     {
         ScopedItemDefinitionLockR pdefItem(ptACDItem->hGB.gbid);

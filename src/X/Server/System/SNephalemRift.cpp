@@ -69,6 +69,8 @@ uint64 SPlayerGetGearAndSkillsHash(Player & tPlayer);  // X/Server/SPlayer.cpp:1
 Player * PlayerGetByGameAccount(const OnlineService::GameAccountHandle & tGameAccount);  // X/Common/Player.cpp:1571
 BOOL ACDTrySetHighestUnlockedRiftLevel(ActorCommonData & tACD, const int32 nCompletedRiftLevel);  // X/Common/ActorCommonData.cpp:9390
 int32 ACDGetTieredLootRunLevel(const ActorCommonData & tACD);  // X/Common/ActorCommonData.cpp:9307; global, original bl 0x402ad0 _Z24ACDGetTieredLootRunLevelRK15ActorCommonData
+// 2.7.7: SendRiftInviteStateMessage +0xcc and TryStartRift +0x1dc call 0x710077ad10.
+extern template void XPooledList<Player *, Player *>::RemoveAt(POS);
 namespace NephalemRiftManager {
 class NephalemRiftState : public EncounterState
 {
@@ -76,8 +78,6 @@ public:
     NephalemRiftState() : nRiftTier(-1), idObeliskGizmo(ACDID_INVALID), idPortalGizmo(ACDID_INVALID), idACDJewelUpgradeVendor(ACDID_INVALID), dwStartTime(0), dwArtificiallyElapsedTime(0), idTimerInviteStateUpdate(TIMERID_INVALID)
     {
     }
-
-
 
 
 

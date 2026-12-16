@@ -299,11 +299,9 @@ inline void UnicodeText::ToLower(uint32& uChar) {
     }
 }
 
-// NON_MATCHING: size 504 != 500. Everything outside the first copy loop is identical. The original
-// enters that loop testing only the character and nDecimals - 3 (in that order), tests nDst, the
-// character and nSrc together at the bottom, and does not know nDst < 63 inside the body; ours
-// tests nDecimals - 3 before the character. About thirty forms of the loop were tried (all orders
-// of the three conditions as while, for, break-at-top, break-at-bottom and guarded do-while).
+// NON_MATCHING: the original reads the character before any test and carries it into the second loop,
+// as here, but tests the character before nDecimals - 3 on entry and keeps the second loop's nDst as
+// a 64-bit index. All orders of the three tests in both loops were tried.
 CRefString UnicodeText::sProcessGrouping(LPCSTR sNumber, uint32 nNumberLen, XLocale eXLocale) {
     LPCTSTR sThousandsSeparator = GetThousandSeparator(eXLocale);
 
@@ -327,16 +325,18 @@ CRefString UnicodeText::sProcessGrouping(LPCSTR sNumber, uint32 nNumberLen, XLoc
                 sProcessedNumber[nDst++] = '-';
             }
 
-            while (nDst < 63 && sAbsValNumber[nSrc] != '\0' && nSrc < nDecimals - 3) {
-                sProcessedNumber[nDst++] = sAbsValNumber[nSrc];
+            CHAR c;
+            while (c = sAbsValNumber[nSrc], nDst < 63 && c != '\0' && nSrc < nDecimals - 3) {
+                sProcessedNumber[nDst++] = c;
                 if (nDst < 63 && (nDecimals - nSrc) % 3 == 1) {
                     sProcessedNumber[nDst++] = sThousandsSeparator[0];
                 }
                 nSrc++;
             }
 
-            while (nDst < 63 && nSrc < nSrcLen && sAbsValNumber[nSrc] != '\0') {
-                sProcessedNumber[nDst++] = sAbsValNumber[nSrc++];
+            while (nDst < 63 && nSrc < nSrcLen && c != '\0') {
+                sProcessedNumber[nDst++] = c;
+                c = sAbsValNumber[++nSrc];
             }
 
             sProcessedNumber[nDst] = '\0';

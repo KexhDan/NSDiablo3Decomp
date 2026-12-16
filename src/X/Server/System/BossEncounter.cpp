@@ -1606,3 +1606,7 @@ void BossEncounterTriggerCleanup()
 }
 
 }  // namespace BossEncounterManager
+
+// 2.7.7 functions.csv and function_files.csv place the player-list removal
+// called from SNephalemRift.cpp here at 0x710077ad10.
+template void XPooledList<Player *, Player *>::RemoveAt(POS);
