@@ -1388,9 +1388,9 @@ struct JewelUpgradeAffixLess
 {
     bool operator()(const JewelUpgradeAffix & tLeft, const JewelUpgradeAffix & tRight) const
     {
-        if (tLeft.second.unk_0 != tRight.second.unk_0)
-            return tLeft.second.unk_0 < tRight.second.unk_0;
-        return tLeft.first < tRight.first;
+        if (tLeft.second.unk_0 == tRight.second.unk_0)
+            return tLeft.first < tRight.first;
+        return tLeft.second.unk_0 < tRight.second.unk_0;
     }
 };
 
