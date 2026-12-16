@@ -1866,11 +1866,11 @@ void PopulateCommonUIElements(const UIID & idWindow, const OnlineService::Achiev
         {
             UI_GetTextFromID(UITEXT_CONSOLE_SEASON_JOURNEY_DESCRIPTION_TITLE).SetText(sAchievementTitle.str(), FALSE);
             UI_GetTextFromID(UITEXT_CONSOLE_SEASON_JOURNEY_DESCRIPTION_DETAILS).SetText(sAchievementDesc.str(), FALSE);
-            UI_GetWindowFromID(UIWND_CONSOLE_SEASON_JOURNEY_DETAILS).SetActive(sgtUISeasonJourneyData.m_bCurrentSelectionActiveOrComplete);
+            UI_GetWindowFromID(UIWND_CONSOLE_SEASON_JOURNEY_DETAILS).SetActive(TRUE);
         }
     }
 
-    UI_GetWindowFromID(idCover).SetActive(!bComplete && sgtUISeasonJourneyData.m_nSelectedCategory > sgtUISeasonJourneyData.m_nHighestCompletedChapter);
+    UI_GetWindowFromID(idCover).SetActive(FALSE);
     UI_GetWindowFromID(idCheckbox).SetActive(bComplete);
 
     CRefString strName = sAchievementTitle;
