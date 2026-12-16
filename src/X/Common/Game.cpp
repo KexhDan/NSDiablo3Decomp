@@ -1512,16 +1512,16 @@ void ProcessFallbackLanguage(XLocale & eXLocale, const blz::vector<int, blz::all
 }
 
 // line 1508: XLocale FileSystemGetLocale()  [0x71004319e0]
-// NON_MATCHING: five register moves at the start and in the push_back growth path come in a different order.
-// o02: on DWARF lines 1508-1699 (#line); the 8-indent of rows 1621-1669 (cols 20/13) puts everything after the first
-// find inside `if (... == end)`; locals on their DWARF lines (tUserId 1631 after Initialize 1629, szMountName 1641).
+
+
+
 #line 1508
 XLocale FileSystemGetLocale()
 
 {
+    nn::Result MountResult;
     const CmdLineParams * ptCmdLineParams = CmdLineGetParams();
     XLocale eXLocale = ptCmdLineParams->eXLocale;
-
 
 
 
@@ -1654,7 +1654,7 @@ XLocale FileSystemGetLocale()
 
             if (nn::fs::IsSaveDataExisting(tUserId))
             {
-                nn::Result MountResult = nn::fs::MountSaveData(szMountName, tUserId);
+                MountResult = nn::fs::MountSaveData(szMountName, tUserId);
                 if (MountResult.IsSuccess())
                 {
                     char szFilePath[4096];
