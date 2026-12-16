@@ -71,15 +71,17 @@ inline size_t string_find_first_of(const typename Traits::char_type* s1, size_t 
 {
     const size_t npos = static_cast<size_t>(-1);
 
-    if (pos < s1_size)
+    if (pos > s1_size)
+        return npos;
+    if (n == 0 || s1_size == 0)
+        return npos;
+
+    for (size_t xpos = pos; xpos < s1_size; ++xpos)
     {
-        for (size_t xpos = pos; xpos < s1_size; ++xpos)
+        for (size_t i = 0; i < n; ++i)
         {
-            for (size_t i = 0; i < n; ++i)
-            {
-                if (s1[xpos] == s2[i])
-                    return xpos;
-            }
+            if (s1[xpos] == s2[i])
+                return xpos;
         }
     }
 
@@ -125,19 +127,21 @@ inline size_t string_find_first_not_of(const typename Traits::char_type* s1, siz
 {
     const size_t npos = static_cast<size_t>(-1);
 
-    if (pos < s1_size)
+    if (pos > s1_size)
+        return npos;
+    if (n == 0 && pos < s1_size)
+        return pos;
+
+    for (size_t xpos = pos; xpos < s1_size; ++xpos)
     {
-        for (size_t xpos = pos; xpos < s1_size; ++xpos)
+        size_t i;
+        for (i = 0; i < n; ++i)
         {
-            size_t i;
-            for (i = 0; i < n; ++i)
-            {
-                if (s1[xpos] == s2[i])
-                    break;
-            }
-            if (i >= n)
-                return xpos;
+            if (s1[xpos] == s2[i])
+                break;
         }
+        if (i >= n)
+            return xpos;
     }
 
     return npos;
