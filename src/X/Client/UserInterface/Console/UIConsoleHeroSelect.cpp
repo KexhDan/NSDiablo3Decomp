@@ -2664,3 +2664,30 @@ void Update(const UIID & id)
 }
 }
 }
+
+namespace UIHeroSelect { namespace Console {
+
+struct PodNameView {
+    const char * pText;
+    size_t nLength;
+
+    explicit PodNameView(const char * pName)
+        : pText(pName), nLength(*pName ? strlen(pName) : 0) {}
+};
+
+extern "C" int32 sub_7100357380(const PodNameView & tName)
+{
+    const char * pMarker = Blizzard::String::FindI(tName.pText, "pod", tName.nLength);
+    if (pMarker == NULL)
+        return -1;
+    pMarker += 3;
+    const unsigned char ch = *pMarker;
+    if (ch == '\0')
+        return -1;
+    // Resume from the start of the remaining name, not the first match.
+    if (ch < '0' || ch > '9')
+        return sub_7100357380(PodNameView(tName.pText + 3));
+    return atoi(pMarker);
+}
+
+} }
