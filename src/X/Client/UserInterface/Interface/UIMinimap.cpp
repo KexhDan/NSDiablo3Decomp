@@ -1367,11 +1367,11 @@ inline void UIMinimap::sWorldToMapUIC(const Vector2D & pointWorld, Vector2D & po
 
 
 
-// Preserve the standalone MapScene-reference ABI. Otherwise Clang promotes
-// the scene fields to separate scalar arguments at every call site.
-#if defined(__clang__)
-__attribute__((used))
-#endif
+
+
+
+
+
 static void sClearVisibilityLine(
     MapScene & tMapScene,
     Pixel8 * pTextureSurface,
@@ -1418,7 +1418,7 @@ static void sClearVisibilityLine(
 
 
     int32 nLineStartXClipped;
-
+    float flCircleX;
     int32 nLineEndXClipped;
     nLineStartXClipped = Math::Max(nLineStartX, 0);
 
@@ -1442,7 +1442,7 @@ static void sClearVisibilityLine(
 
     int32 nWidthToClear = nLineEndXClipped - nLineStartXClipped;
 
-
+    Pixel8 dwColor;
 
 
 
@@ -1483,15 +1483,15 @@ static void sClearVisibilityLine(
         }
     }
 
-
-
-
-
-
-
-
-
-
+    // Inference: every caller passes 0 for the center and radius, so this step leaves no code. The original has
+    // about 40 lines here without code, and flCircleX and dwColor without a location. It blends the end of the line
+    // at the circle's edge; its exact form is unknown.
+    if (pTextureRow && !Math::FloatEqual(flRadius, 0.0f) && nLineEndXClipped < tMapScene.nExploredDataWidth)
+    {
+        flCircleX = nLineEndXClipped - flCenterCircleX;
+        dwColor = flCircleX > flRadius ? 0 : 0xff;
+        pTextureRow[nWidthToClear] = dwColor;
+    }
 
 
 
@@ -1725,7 +1725,7 @@ static void sClearVisibilityCircle(
         if (nD < 0)
         {
 
-            nD += 4 * nX + 6;
+            nD = (4 * nX + 6) + nD;
         }
         else
         {
@@ -1858,7 +1858,7 @@ static float sGetVisitedRatio(
 }
 
 
-// NON_MATCHING: The caller still differs in instruction selection.
+
 static void sUpdateSceneVisibility(
     MapScene & tMapScene,
     const Vector2D & wpLocClear,
