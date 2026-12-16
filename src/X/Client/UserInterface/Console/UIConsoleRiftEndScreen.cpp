@@ -10,6 +10,9 @@
 #include "../../../../Contrib/Contrib/blz/include/blz/vector.h"
 #include "../../../../Contrib/Contrib/DemonWare/bdLobby/bdLobbyCommon/bdLobbyServicesCommon.h"
 #include "ConsoleScreenManager.h"
+#include "ConsoleModalNotificationManager.h"
+#include "../Interface/UIBossElements.h"
+#include "../../../Common/Attributes/FastAttribConstantsSwig.h"
 #include "ControllerActions.h"
 #include "../Controls/UIConsoleListboxControl.h"
 #include "../Controls/UIRActorControl.h"
@@ -41,6 +44,14 @@
 #include "../../../Sigma/Math/Transform.h"
 #include "../../../Sigma/RefString.h"
 #include "../../../Sigma/UnicodeText.h"
+
+namespace UIInventory { namespace Console { BOOL UIMysticCanCloseSafely(); } }
+namespace UIHeroCreate { namespace Console { BOOL CanCloseSafely(); } }
+namespace UIHeroSelect { namespace Console { BOOL CanCloseSafely(); } }
+namespace UIWaypointMap { BOOL CanCloseSafely(); }
+namespace UISeasonJourney { namespace Console { BOOL IsActive(); } }
+namespace UIConfirmation { BOOL IsVisible(); }
+extern "C" BOOL sub_710017a0b0();
 
 // Declared here because their headers are not adopted yet. Each comment names the file that
 // defines the function or object.
@@ -824,6 +835,61 @@ void OnButton3(const UIID & id, const int32 nControllerIndex)
         UILeaderboards::Console::SetRiftCompletionOpenContext(nParticipants, GameIsWeeklyChallenge());
         ::Console::Screens::OpenToScreen(::Console::Screens::LEADERBOARD_SCREEN_SET, 0, nControllerIndex, FALSE);
     }
+}
+
+// The rift result can only replace the current screen when the primary
+// player is out of the boss encounter and no blocking dialog is open.
+extern "C" BOOL sub_71001aa210()
+{
+    const Player * ptPrimaryPlayer = PlayerGetByControllerIndex(::Console::GamerProfile::GetPrimaryProfileUserIndex());
+    const ActorCommonData * ptACD = ACDTryToGet(ptPrimaryPlayer->idPlayerACD);
+    if (ptACD && ptACD->AttributesGetInt(ATTRIBUTE_IN_BOSS_ENCOUNTER))
+    {
+        return FALSE;
+    }
+
+    if (!UIInventory::Console::UIMysticCanCloseSafely())
+    {
+        return FALSE;
+    }
+
+    if (!UIHeroCreate::Console::CanCloseSafely())
+    {
+        return FALSE;
+    }
+
+    if (!UIHeroSelect::Console::CanCloseSafely())
+    {
+        return FALSE;
+    }
+
+    if (!UIWaypointMap::CanCloseSafely() || !sub_710017a0b0())
+    {
+        return FALSE;
+    }
+
+    if (UIBossEncounter::IsActive())
+    {
+        return FALSE;
+    }
+
+    if (UISeasonJourney::Console::IsActive())
+    {
+        return FALSE;
+    }
+
+    ConsoleModalNotificationManager & tManager = ::Console::Screens::GetModalNotificationManager();
+    if (tManager.IsNotificationShowing())
+    {
+        return FALSE;
+    }
+
+    if (UIConfirmation::IsVisible())
+    {
+        return FALSE;
+    }
+
+    return TRUE;
 }
 
 void Close()
