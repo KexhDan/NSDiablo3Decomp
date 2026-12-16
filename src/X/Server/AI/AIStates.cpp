@@ -1644,7 +1644,6 @@ BOOL sBrainAPITargetFilterSameTeam(ACDID idACDSource, ACDID idACDTarget)
 
 
 
-// NON_MATCHING: 2.7.7 logic (cases 46-48) reproduced; 18804 vs 18824 bytes, register allocation and block order differ
 const Target & CTargetCache::GetTarget(
     AIStateTargetType eTargetType,
     EntryData & tEntryData)
@@ -1888,20 +1887,19 @@ const Target & CTargetCache::GetTarget(
             {
                 m_Target[eTargetType].idACDTarget = BrainAPIActorGetClosestTarget(idActorOwner, SNO_NONE, FALSE, NULL);
             }
+
+            if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
+            {
+                m_Target[eTargetType].eType = TT_ACTOR;
+            }
         }
         else
         {
-
-
-
-
-
             m_Target[eTargetType].idACDTarget = BrainAPIActorGetClosestTarget(idActor, SNO_NONE, FALSE, NULL);
-        }
-
-        if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
-        {
-            m_Target[eTargetType].eType = TT_ACTOR;
+            if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
+            {
+                m_Target[eTargetType].eType = TT_ACTOR;
+            }
         }
     }
     break;
@@ -2088,6 +2086,13 @@ const Target & CTargetCache::GetTarget(
             m_Target[eTargetType].eType = TT_ACTOR;
         }
         break;
+    case AISTATE_TARGET_CLOSEST_RESPLENDENT_CHEST:
+        m_Target[eTargetType].idACDTarget = sGetClosestResplendentChestTarget(idActor);
+        if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
+        {
+            m_Target[eTargetType].eType = TT_ACTOR;
+        }
+        break;
     case AISTATE_TARGET_CLOSEST_TRASH_ITEM:
         m_Target[eTargetType].idACDTarget = sGetClosestTrashItemTarget(idActor, IQL_INFERIOR, IQL_SUPERIOR);
         if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
@@ -2157,13 +2162,6 @@ const Target & CTargetCache::GetTarget(
         }
     }
     break;
-    case AISTATE_TARGET_CLOSEST_RESPLENDENT_CHEST:
-        m_Target[eTargetType].idACDTarget = sGetClosestResplendentChestTarget(idActor);
-        if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
-        {
-            m_Target[eTargetType].eType = TT_ACTOR;
-        }
-        break;
     case AISTATE_TARGET_CLOSEST_ELITE:
         m_Target[eTargetType].idACDTarget = sGetClosestEliteTarget(idActor);
         if (m_Target[eTargetType].idACDTarget != ACDID_INVALID)
