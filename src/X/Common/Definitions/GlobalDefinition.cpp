@@ -325,7 +325,7 @@ static const TypeDescriptorField GlobalDefinition_Fields[149] = {
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flCrushingBlowDamagePercentNormal), NULL, 1),
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flCrushingBlowDamagePercentElite), NULL, 1),
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flCrushingBlowDamagePercentBosses), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(GlobalDefinition, unk_1c8), (const void *)1, 1),
+    TypeDescriptorField("", DT_INT, offsetof(GlobalDefinition, nSplashDamageMode), (const void *)1, 1),
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flHolyDamageProcHitpointPercentToHeal), NULL, 1),
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flArcaneDamageProcDuration), NULL, 1),
     TypeDescriptorField("", DT_FLOAT, offsetof(GlobalDefinition, flFireDamageProcHitpointPercentToDamage), NULL, 1),

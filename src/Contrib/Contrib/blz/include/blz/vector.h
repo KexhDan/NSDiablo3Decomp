@@ -319,7 +319,7 @@ public:
     // line 430
     void shrink_to_fit() {
         if (!m_capacity_is_embedded && m_size < m_capacity) {
-            pointer new_elements = this->allocate(m_size);
+            pointer new_elements = m_size ? this->allocate(m_size) : nullptr;
             _transfer(new_elements);
             _set_elements(new_elements);
             m_capacity = m_size;

@@ -33,6 +33,7 @@
 #include "PowerTrigger.h"
 #include "../SGameStats.h"
 #include "../SGameStatsSwig.h"
+#include "../../../Contrib/Contrib/blz/include/blz/algo_search.h"
 
 struct DamageShieldPriorityEntry {  // size 0xc
     DamageShieldPriorityEntry();
@@ -471,7 +472,8 @@ void PowerAPI_DoDamage(
 
     if (tDamage.bTriggersHitProcs || (pflDamageDone && tDamage.bIsAOEThorns))
     {
-        sApplySplashDamage(tDamage, pflDamageDone, tACDTarget);
+        if (pflDamageDone && (tDamage.eDeliveryMechanism != PDM_THORNS || tDamage.bIsAOEThorns))
+            sApplySplashDamage(tDamage, pflDamageDone, tACDTarget);
     }
 
 
@@ -1573,6 +1575,42 @@ static void sApplyCrushingBlow(
 
 
 // PowerAPI.cpp:2707
+// 2.7.7: remembers a hit for sub_71007bd110, which deals the area damage once at the end of the tick. Name invented.
+static inline void sCollectSplashDamage(ACDID idACDAttacker, ACDID idACDTarget, const Vector3D & wpTarget, float flDamage)
+{
+    {
+        blz::vector<SplashDamageHit> & arHits = SGameGlobalsGet().arSplashDamageHits;
+        SplashDamageHit tHit;
+        tHit.idACDAttacker = idACDAttacker;
+        tHit.wpTarget = wpTarget;
+        arHits.insert(blz::upper_bound(arHits.begin(), arHits.end(), tHit,
+                                       [](const SplashDamageHit & tA, const SplashDamageHit & tB) { return tA.idACDAttacker < tB.idACDAttacker; }),
+                      tHit);
+    }
+    {
+        blz::vector<SplashDamageDealt> & arDealt = SGameGlobalsGet().arSplashDamageDealt;
+        SplashDamageDealt tDealt = { idACDAttacker, idACDTarget, flDamage };
+        blz::vector<SplashDamageDealt>::iterator iter = blz::lower_bound(arDealt.begin(), arDealt.end(), tDealt,
+            [](const SplashDamageDealt & tA, const SplashDamageDealt & tB) {
+                return tA.idACDAttacker < tB.idACDAttacker || (tA.idACDAttacker == tB.idACDAttacker && tA.idACDTarget < tB.idACDTarget);
+            });
+        if (iter != arDealt.end() && iter->idACDTarget == idACDTarget)
+            iter->flDamage += flDamage;
+        else
+            arDealt.insert(iter, tDealt);
+    }
+    {
+        blz::vector<SplashDamageTotal> & arTotals = SGameGlobalsGet().arSplashDamageTotals;
+        SplashDamageTotal tTotal = { idACDAttacker, flDamage };
+        blz::vector<SplashDamageTotal>::iterator iter = blz::lower_bound(arTotals.begin(), arTotals.end(), tTotal,
+            [](const SplashDamageTotal & tA, const SplashDamageTotal & tB) { return tA.idACDAttacker < tB.idACDAttacker; });
+        if (iter != arTotals.end() && iter->idACDAttacker == idACDAttacker)
+            iter->flDamage += flDamage;
+        else
+            arTotals.insert(iter, tTotal);
+    }
+}
+
 static void sApplySplashDamage(const PowerAPIDamage & tDamage, const float * pflDamageDone, const ActorCommonData & tACDTarget)
 {
     if (!pflDamageDone)
@@ -1595,6 +1633,7 @@ static void sApplySplashDamage(const PowerAPIDamage & tDamage, const float * pfl
         {
             ScopedGlobalDefinitionLockR pdefGlobal;
             float flSplashDamageProcChance = pdefGlobal->flSplashDamageEffectProcChance;
+            int32 nSplashDamageMode = pdefGlobal->nSplashDamageMode;
             float flRoll = RandFloat_Internal(SGameGlobalsGet().rng);
             if (flRoll <= flSplashDamageProcChance)
             {
@@ -1604,6 +1643,11 @@ static void sApplySplashDamage(const PowerAPIDamage & tDamage, const float * pfl
                     flTotalDamage += flSplashDamagePercent * pflDamageDone[i];
                 }
                 WorldPlace placeTarget = tACDTarget.GetPlace();
+                if (nSplashDamageMode == 1)
+                {
+                    sCollectSplashDamage(ptACDOwner->id, tACDTarget.id, placeTarget.wp, flTotalDamage);
+                    return;
+                }
                 XPooledDataIDList listTargets(MemoryPoolsGetDATAIDListPool());
                 PowerAPIChooseTargets tChooseTargets;
                 PowerHelper_ChooseTargetsInit(tDamage.idPower, tChooseTargets);

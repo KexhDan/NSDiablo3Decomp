@@ -460,7 +460,7 @@ struct GlobalDefinition {  // size 0x400
     float flCrushingBlowDamagePercentNormal;  // 0x1bc
     float flCrushingBlowDamagePercentElite;  // 0x1c0
     float flCrushingBlowDamagePercentBosses;  // 0x1c4
-    int32 unk_1c8;  // 0x1c8 (2.7.7: new DT_INT descriptor entry, default 1; fields below +4)
+    int32 nSplashDamageMode;  // 0x1c8 (2.7.7: new DT_INT descriptor entry, default 1; 1 = collect area damage for the whole tick; name invented; fields below +4)
     float flFireDamageProcHitpointPercentToDamage;  // 0x1cc
     float flFireDamageProcDuration;  // 0x1d0
     float flLightningDamageProcChainRadius;  // 0x1d4
