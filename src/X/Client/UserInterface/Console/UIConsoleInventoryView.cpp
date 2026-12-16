@@ -124,6 +124,9 @@ void InventoryItems::Refresh()
             m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_SHARED_STASH, dwFlags & ~(1 << FilteredInventoryView::FIV_INCLUDE_EQUIPPED_BIT), m_eMinimumItemQuality);
         break;
     }
+    case PROVIDERMODE_MAIL_SELECT:
+    case (ProviderMode)8:  // in the 2.7.7 jump table; name unknown
+        m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, 0, m_eMinimumItemQuality); break;
     case PROVIDERMODE_FOLLOWER:
     {
         uint32 dwFlags = 1 << FilteredInventoryView::FIV_INCLUDE_UNIDENTIFIED_BIT;
@@ -135,8 +138,6 @@ void InventoryItems::Refresh()
         m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, (1 << FilteredInventoryView::FIV_INCLUDE_EQUIPPED_BIT) | (1 << FilteredInventoryView::FIV_ONLY_REPAIRABLE_BIT), m_eMinimumItemQuality); break;
     case PROVIDERMODE_TRADE_SELECT:
         m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, (1 << FilteredInventoryView::FIV_EXCLUDE_OFFERED_ITEMS_BIT) | (1 << FilteredInventoryView::FIV_EXCLUDE_ACCOUNT_BOUND_BIT), m_eMinimumItemQuality); break;
-    case PROVIDERMODE_MAIL_SELECT:
-        m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, 0, m_eMinimumItemQuality); break;
     case PROVIDERMODE_MYSTIC_ENCHANT:
         m_tView.AddItems(idACDPlayer, idACDPlayer, SLOT_PLAYER_BACKPACK, (1 << FilteredInventoryView::FIV_INCLUDE_EQUIPPED_BIT) | (1 << FilteredInventoryView::FIV_EXCLUDE_NON_ENCHANTABLE_BIT), m_eMinimumItemQuality); break;
     }
