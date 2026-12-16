@@ -172,6 +172,7 @@ Address,Name
 0x0000007100ebd6a0,_ZL21sgtComponentSlotTable
 0x0000007100ebd7f4,_ZL23s_asAvengerAffixBuckets
 0x0000007100ebd9fc,_ZN8CalloutsL15gstMassacreDefsE
+0x0000007100ebdbe4,_ZL18sgaLocaleFallbacks
 0x0000007100ebdbfc,_ZL18cnNumAppSubsystems
 0x0000007100ebdc14,_ZL7gptActs
 0x0000007100ebdcec,_ZL14sgtTestClasses
