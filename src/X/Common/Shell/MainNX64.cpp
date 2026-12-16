@@ -68,7 +68,7 @@ namespace Blizzard { namespace Thread { void SetThreadAffinity(Thread thread, ui
 #include "../../../NintendoSDK/Include/nn/os/os_ThreadTypes.h"
 #include "../../../NintendoSDK/Include/nn/diag/diag_LogTypes.h"
 #include <stdio.h>
-void InputPlatformDispose();  // X/Client/Input
+extern "C" void sub_71000b3c50(bool bBoost); void InputPlatformDispose();  // X/Client/Input
 void BuildLockerValidate();
 char g_avscprintfScratch[1];
 void * g_romCache;
@@ -140,7 +140,7 @@ nn::Result Initialize();
 nn::Result Finalize();
 }  // namespace time
 namespace oe {
-void FinishStartupLogo();
+void Initialize(); void FinishStartupLogo();
 }  // namespace oe
 namespace socket {
 class Config;
@@ -327,7 +327,7 @@ namespace nn {
 namespace socket {
 const int DefaultSocketAllocatorSize = 131072;  // NintendoSDK/Include/nn/socket/socket_Constants.h:51-63
 const int DefaultConcurrencyLimit = 14;
-const int LibraryVersion = 4;
+const int LibraryVersion = 6;  // 2.7.7 (0x9c8)
 class Config {  // NintendoSDK/Include/nn/socket/socket_Config.h:47, size 0x58
 public:
     Config(void * pMemoryPool, size_t memoryPoolSize, size_t allocatorPoolSize,
@@ -364,8 +364,8 @@ class ConfigDefault : public Config {
 public:
     static const size_t DefaultTcpInitialSendBufferSize = 32768;
     static const size_t DefaultTcpInitialReceiveBufferSize = 65536;
-    static const size_t DefaultTcpAutoSendBufferSizeMax = 262144;
-    static const size_t DefaultTcpAutoReceiveBufferSizeMax = 262144;
+    static const size_t DefaultTcpAutoSendBufferSizeMax = 196608;
+    static const size_t DefaultTcpAutoReceiveBufferSizeMax = 196608;
     static const size_t DefaultUdpSendBufferSize = 9216;
     static const size_t DefaultUdpReceiveBufferSize = 42240;
     static const int DefaultSocketBufferEfficiency = 4;
@@ -486,13 +486,13 @@ static void sRotateLogFile(char * szlogFilePath)
 
 
 
-static void sNxAbort(const nn::diag::AbortInfo & abortInfo)
-{
-    static CHAR szAbortMessage[1024];
-    Blizzard::String::Format(szAbortMessage, sizeof(szAbortMessage), abortInfo.message->format, abortInfo.message->args);
-    // szReason (DWARF line 494) has no location or value; whatever set it left no code.
-    const char * szReason;
-}
+
+
+
+
+
+
+
 
 namespace Blizzard {
 namespace Thread {
@@ -522,7 +522,7 @@ void CreateDummySetup(const DummySetupParams & tParams);  // X/Client/Console/On
 
 
 
-static nn::diag::AbortObserverHolder sNxAbortObserverHolder;
+
 
 
 
@@ -537,12 +537,13 @@ static int sMain(
 
 
     { nn::Result nn_result = nn::time::Initialize(); }
+    nn::oe::Initialize();
     static nn::socket::ConfigDefaultWithMemory nnSocketConfig;
     { nn::Result nn_result = nn::socket::Initialize(nnSocketConfig); }
 
-    nn::diag::InitializeAbortObserverHolder(&sNxAbortObserverHolder, sNxAbort);
-    nn::diag::RegisterAbortObserver(&sNxAbortObserverHolder);
-    nn::diag::EnableDefaultAbortObserver(false);
+
+
+
 
 
 
@@ -552,24 +553,22 @@ static int sMain(
 
 
     InitializeTimeNX64();
+    sub_71000b3c50(TRUE);
 
 
     static const char * dataMountName = "data";
     size_t romCacheSize = 0;
-    { nn::Result nn_result = nn::fs::QueryMountRomCacheSize(&romCacheSize); }
-    g_romCache = malloc(romCacheSize);
-    nn::Result result = nn::fs::MountRom(dataMountName, g_romCache, romCacheSize);
-    bool bMountedROM = true;
-    if (result.IsFailure())
+    bool bMountedROM = false;
+    if (nn::fs::QueryMountRomCacheSize(&romCacheSize).IsSuccess())
     {
-        bMountedROM = false;
-        free(g_romCache);
+        g_romCache = SigmaMemoryNew(romCacheSize, 4, NULL, FALSE);
+        bMountedROM = nn::fs::MountRom(dataMountName, g_romCache, romCacheSize).IsSuccess();
+    }
+    if (!bMountedROM)
+    {
+        SigmaMemoryFree(g_romCache, NULL);
         g_romCache = NULL;
     }
-
-
-
-
     InitializeFilesNX64(dataMountName, bMountedROM);
 
 
