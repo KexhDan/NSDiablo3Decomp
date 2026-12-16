@@ -1498,7 +1498,7 @@ BOOL DRLGGenerator::PickSubSceneForPlacedScene(POS posParentScene, BOOL bAbortOn
                     }
 
 
-                    if (bAbortOnError && listScenes.Count() < 1)
+                    if (listScenes.Count() < 1 && bAbortOnError)
                     {
                         return FALSE;
                     }
