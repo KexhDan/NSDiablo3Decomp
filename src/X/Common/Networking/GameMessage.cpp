@@ -307,7 +307,7 @@ static const TypeDescriptorField ACDEnterKnownMessage_Fields[18] = {
     TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(ACDEnterKnownMessage, tHeader), NULL, 1),
     TypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, ann), NULL, 1),
     TypeDescriptorField("", DT_SNO, offsetof(ACDEnterKnownMessage, snoActor), NULL, 1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, dwFlags), NULL, NULL, (const void *)0x7f),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, dwFlags), NULL, NULL, (const void *)0x1ff),
     BoundedTypeDescriptorField("", DT_INT, offsetof(ACDEnterKnownMessage, eLocationType), NULL, (const void *)-1, (const void *)0x1),
     OptionalTypeDescriptorField("", DT_WORLD_LOCATION_MESSAGE_DATA, offsetof(ACDEnterKnownMessage, tWorldLocationData), NULL, 1),
     OptionalTypeDescriptorField("", DT_INVENTORY_LOCATION_MESSAGE_DATA, offsetof(ACDEnterKnownMessage, tInvLocationData), NULL, 1),
