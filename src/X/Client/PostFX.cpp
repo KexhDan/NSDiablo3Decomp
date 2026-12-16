@@ -870,18 +870,18 @@ void PostFXInitializeForWorld()
     ptFXGlobals->eFXStack[ptFXGlobals->nNumEffects++] = POSTEFFECT_TONEMAP;
 
 
-    float flFilterOffset[4] = { 0.5f, 2.0f, 0.0f, 0.0f };
-    float flFilterWeights[4] = { 0.34f, 0.16f, 0.0f, 0.0f };
+    float flFilterOffset[4];
+    float flFilterWeights[4];
 
+    flFilterOffset[0] = 0.5f;
+    flFilterOffset[1] = 2.0f;
+    flFilterOffset[2] = 0.0f;
+    flFilterOffset[3] = 0.0f;
 
-
-
-
-
-
-
-
-
+    flFilterWeights[0] = 0.34f;
+    flFilterWeights[1] = 0.16f;
+    flFilterWeights[2] = 0.0f;
+    flFilterWeights[3] = 0.0f;
 
 
 
