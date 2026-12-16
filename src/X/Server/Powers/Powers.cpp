@@ -1742,7 +1742,7 @@ void PowerTriggerCooldown(ActorCommonData * ptACD, SNO snoPower, float flOverrid
 
 
 
-// NON_MATCHING: 464 vs 472 bytes; same calls, constants and branches (code on DWARF lines). Register allocation only: the original spills snoPowersCooldown with -nReductionInTicks (stp w22, w8) and copies the 0x165 key through w22 around the set path; ours rematerialises the key. Tried the old continue-style form and this block form.
+
 void PowerReduceCooldown(
     ActorCommonData * ptACD,
     SNO snoPower,
@@ -1775,7 +1775,7 @@ void PowerReduceCooldown(
             uint32 dwCooldownEndTick = FastAttribGetValueInt(ptBuff->idFastAttrib, MakeAttribKey(ATTRIBUTE_POWER_COOLDOWN, snoPower));
             uint32 dwCooldownStartTick = FastAttribGetValueInt(ptBuff->idFastAttrib, MakeAttribKey(ATTRIBUTE_POWER_COOLDOWN_START, snoPower));
             // (uint32)-1 is DWORD_NONE (Sigma.h:331 in the DWARF); src Sigma.h does not define it.
-            if (dwCooldownEndTick != (uint32)-1 && ptBuff->snoPower == snoPowersCooldown)
+            if (ptBuff->snoPower == snoPowersCooldown && dwCooldownEndTick != (uint32)-1)
             {
 
                 uint32 dwNow = GameGetServerTime();

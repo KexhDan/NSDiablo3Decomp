@@ -4196,7 +4196,7 @@ static void sSubmitItemText(
     ItemPickupGlobals & tItemPickup = CGameGet().ptCPlayerGlobals->tItemPickup;
     float flAlphaToUse = flUnitAlpha;
 
-    if (idRActor == RACTORID_INVALID || tItemPickup.nItemTextCount >= MAX_DISPLAYED_ITEM_TEXTS)
+    if (tItemPickup.nItemTextCount >= MAX_DISPLAYED_ITEM_TEXTS || idRActor == RACTORID_INVALID)
         return;
 
 

@@ -629,7 +629,7 @@ InternalAchievementDefinition * AchievementsStaticData::GetSeriesHead(InternalAc
     return progressiveAchievement;
 }
 
-// NON_MATCHING: before the series loop the original loads m_criteria bucket count and buckets with one ldp (end() of the LinkCriteria loop); ours loads them separately (4 bytes)
+
 void AchievementsStaticData::AssociateData()
 {
 

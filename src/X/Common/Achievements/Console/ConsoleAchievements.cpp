@@ -645,7 +645,7 @@ bool ServerAchievementsInterface::PopulateAccountAchievementSnapshot(const Onlin
     it->second->m_snapshot.MergeToProtocol(*tDefinition.mutable_console_data()->mutable_achievement_snapshot(), true, true, true);
     return true;
 }
-// NON_MATCHING: one ldp vs two ldr when reloading mapSet0 before its clear() (load pairing only)
+
 // Probably: sync the account achievement snapshot between achievement sets 0 and 1 (2.7.7). Criteria and
 // achievements whose static definition has partition mask 1 are shared by both sets: an entry present in only
 // one set is copied into the other.
