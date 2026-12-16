@@ -7050,6 +7050,7 @@ void SGameGetOpenWorldHubWorldForPlayer(const Player & tPlayer, ResolvedPortalDe
         tDest = pdefAct->aStartLocOverride[3].tStartLocation;
         break;
     default:
+#line 7047
         XASSERT(FALSE);
         break;
     }
