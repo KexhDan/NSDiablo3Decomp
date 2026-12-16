@@ -170,7 +170,7 @@ struct SavedInventorySlotDef {  // size 0x8
 static BOOL sStackItems(ActorCommonData & tACDSrcItem, ActorCommonData & tACDDestItem, uint64 uAmount, BOOL bMarkAsDirty);
 typedef XGrowableList<ACDID, ACDID> InventoryItemList;
 struct InventoryCallbackItemCountType {  // size 0x70
-    InventoryCallbackItemCountType(const BOOL fExactMatch, const ActorCommonData * ptACDSearchItem) : m_fExactMatch(fExactMatch), m_uTotalItemCount(0), m_ptACDSearchItem(ptACDSearchItem) {}
+    InventoryCallbackItemCountType(const BOOL fExactMatch, const ActorCommonData * ptACDSearchItem)  { m_fExactMatch = fExactMatch; m_uTotalItemCount = 0; m_ptACDSearchItem = ptACDSearchItem; }
     BOOL m_fExactMatch;  // 0x00
     uint64 m_uTotalItemCount;  // 0x08
     const ActorCommonData * m_ptACDSearchItem;  // 0x10
@@ -3134,12 +3134,12 @@ static void sACDInventoryChooseBestSlot(PickupResult & tResult,
                 bIgnoreBoE = (tSGameGlobals.dwFlags2 & (1 << 1)) != 0;
             }
 
-            if (!bAllowAutoEquip || !(ptPlayer->dwServerSidePrefFlags & (1 << SSPREF_AUTOEQUIP_ITEMS)) ||
+            if (!(ptPlayer->dwServerSidePrefFlags & (1 << SSPREF_AUTOEQUIP_ITEMS)) || !bAllowAutoEquip ||
 
                 (!bIgnoreBoE &&
                  ItemGetBindingLevel(tACDItem) == IBL_ACCOUNT_EQUIP && ItemGetBoundToACD(tACDItem, FALSE) == ACDID_INVALID))
             {
-                if (eSlot >= SLOT_PLAYER_BODYSLOT_START && eSlot < SLOT_PLAYER_BODYSLOT_END)
+                if (eSlot >= SLOT_PLAYER_BODYSLOT_START && eSlot <= SLOT_PLAYER_BODYSLOT_END)
                 {
                     continue;
                 }
@@ -10971,8 +10971,8 @@ BuyResponse ACDInventoryCanBuy(const ActorCommonData & tACDPlayer, const ActorCo
     return BUY_RESPONSE_OKAY;
 }
 
-// NON_MATCHING: 4396 vs 4180 bytes. Top half (up to the unique-item check) matches. In the inlined sACDInventoryChooseBestSlot ours merges the
-// sTestTwoHandedSlotConflict switch with the ACDInventorySlotIsEquippable switch into one jump table (the original keeps two), and tests the autoequip pref with ldrb (original ldr w + tbz).
+
+
 static void sACDInventoryGetItemsOfTypeItem(const ActorCommonData & tACDPickee, InventorySlotType * peSlots, InventoryCallbackItemCountType * ptItemCount); BOOL ActorInventoryAllowedToPickupItem(const ActorCommonData & tACDPickee, const ActorCommonData & tACDItem);
 PickupResponse ACDInventoryCanPickup(
     const ActorCommonData & tACDPickee,
@@ -11090,7 +11090,7 @@ PickupResponse ACDInventoryCanPickup(
 
         ACDIsPlayer(tACDPickee.id))
     {
-        InventorySlotType eSlots[24];
+        InventorySlotType eSlots[34]; // Inference: only the size (33 or 34) shows, in the stack frame.
         int32 nCurrIndex = 0;
         for (int32 i = SLOT_PLAYER_START; i < SLOT_PLAYER_END; i++)
         {
