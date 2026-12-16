@@ -314,7 +314,7 @@ static const RGBAColor sgrgbaWhite(255, 255, 255, 128); static const RGBAColor s
 BOOL ItemIsBeingManipulated(const ActorCommonData & tACDItem); // CItems.cpp:1310
 namespace UIInventory { void HighlightSlot(InventorySlotType eSlot, const IVector2D & tSlot, const ActorCommonData & tACD, const ActorCommonData & tACDItem, float & flZ); }
 namespace UIInventory { void SlotDrawItems(ActorCommonData & tACD, PlayerClass eClassToDisplay, BOOL fIsMale, InventorySlotType eSlot, float & flZ, UIInventoryControl eInventoryControl); }
-namespace UIInventory { void SlotDrawItemInSlot(ActorCommonData * ptACDOwner, ActorCommonData & tACDItem, XPooledDataIDList & listSocketedACDs, BOOL fHighlighted, BOOL fEnabled, BOOL fGhosted, PlayerClass eClassToDisplay, BOOL fIsMale, const InventoryLocation & tInvLoc, float & flZ, UIInventoryControl eInventoryControl); }
+namespace UIInventory { void SlotDrawItemInSlot(ActorCommonData * ptACDOwner, ActorCommonData & tACDItem, XPooledDataIDList & listSocketedACDs, BOOL fHighlighted, BOOL fEnabled, BOOL fGhosted, PlayerClass eClassToDisplay, BOOL fIsMale, const InventoryLocation & tInvLoc, float & flZ, UIInventoryControl eInventoryControl, BOOL fFilteredOut); }
 BOOL ACDInventoryItemShouldBeGhosted(const ActorCommonData & tACDUser, const ActorCommonData & tACDItem); // ActorInventory.cpp:11378
 Attrib ActorInventoryGetVariableSizedSlotAttrib(InventorySlotType eSlot); // ActorInventory.cpp:12416
 BOOL TradeItemIsBeingOffered(const Player & tPlayer, ACDID idACDItem); // Trade.cpp:245
@@ -2994,7 +2994,7 @@ static void sGetHighlightColor(
 
             if (tHighlight.GetItem() == tACDItem.id)
             {
-                BOOL fRemove = FALSE;
+                BOOL fRemove = !!fItemIsHighlighted;
 
 
 
@@ -3006,12 +3006,12 @@ static void sGetHighlightColor(
                 {
                     rgbaColor.a = tHighlight.GetFadeValue();
 
-                    fRemove = rgbaColor.a == 0;
+                    if (!rgbaColor.a) fRemove = TRUE;
                 }
 
 
 
-                if (fRemove || fItemIsHighlighted)
+                if (fRemove)
                 {
                     ptInventoryGlobals->tUIHighlightList.RemoveAt(posOld);
                 }
@@ -3237,7 +3237,7 @@ void UIInventory::UpdateItemManipulationTimers()
 
 
 
-// NON_MATCHING: 3720 vs 3772 bytes; original frame is 16 bytes larger (split stp/sub prologue) with different spills, the swap-indicator range test stays a select+tbnz instead of b.hi, and the highlight-removal test computes a==0|fItemIsHighlighted where the original hoists !fItemIsHighlighted; tried ||-order and set-flag forms.
+// The caller passes the stash filter result separately from ghosting at [sp + 0x18].
 void UIInventory::SlotDrawItemInSlot(
     ActorCommonData * ptACDOwner,
     ActorCommonData & tACDItem,
@@ -3249,7 +3249,8 @@ void UIInventory::SlotDrawItemInSlot(
     const BOOL fIsMale,
     const InventoryLocation & tInvLoc,
     float & flZ,
-    UIInventoryControl eInventoryControl)
+    UIInventoryControl eInventoryControl,
+    BOOL fFilteredOut)
 {
     InvGlobals * ptInventoryGlobals = UI_GetInventoryData();
 
@@ -3342,6 +3343,11 @@ void UIInventory::SlotDrawItemInSlot(
             sDrawHighlightHalo(rectSlotPixels, rgbaColor, tInvLoc.eSlot, flZ);
         }
 
+        if (fFilteredOut)
+            rgbaSpriteColor = rgbaSpriteColor * RGBAColor(64, 64, 64, 255);
+        if (rgbaSpriteColor.a != 255)
+            flItemAlpha = rgbaSpriteColor.a / 255.0f;
+
         Rect2D rectItemJiggledPixels = rectItemPixels;
 
 
@@ -3352,7 +3358,7 @@ void UIInventory::SlotDrawItemInSlot(
 
 
             int32 nIndicatorIndex = sGetSwapIndicatorIndex(tInvLoc.eSlot);
-            if (nIndicatorIndex >= 0)
+            if (nIndicatorIndex != -1)
             {
                 Vector2D vecJiggle;
                 vecJiggle = ptInventoryGlobals->ptSwapIndicators[nIndicatorIndex].GetJiggleOffset();
@@ -3369,28 +3375,22 @@ void UIInventory::SlotDrawItemInSlot(
 
 
         SpriteDrawDeferred(tImageTexFrame, cgtImageTextureFrameNull, GlobalSNOGet(GLOBALSNO_SHADER_SPRITE_TRANSPARENT), rectItemJiggledPixels, rgbaSpriteColor, crgbaBlack,
-            flZ, flItemAlpha, NULL, RENDERLAYER_INVALID, FALSE);
+            flZ, 1.0f, NULL, RENDERLAYER_INVALID, FALSE);
         flZ -= UIDC_CONTROL_Z_INCREMENT;
     }
 
 
     if (ItemHasSockets(tACDItem))
     {
-        float flSocketAlpha = fHighlighted ? 1.0f : 0.5f;
-        DrawItemSockets(tACDItem, listSocketedACDs, eClassToDisplay, fIsMale, rectItemUIC, !fIsVariableSizedSlot, flSocketAlpha, flZ);
+        float flSocketAlpha = fHighlighted ? flItemAlpha : flItemAlpha * 0.5f;
+        if (flSocketAlpha > 1e-6f)
+            DrawItemSockets(tACDItem, listSocketedACDs, eClassToDisplay, fIsMale, rectItemUIC, !fIsVariableSizedSlot, flSocketAlpha, flZ);
     }
 
 
 
-
-
-
-
-
-
-
     UIItemOverlay eOverlay = ptACDOwner ? ItemGetOverlay(tACDItem, *ptACDOwner) : ITEMOVERLAY_NONE;
-    DrawItemOverlay(rectSlotUIC, eOverlay, 1.0f, flZ, NULL);
+    DrawItemOverlay(rectSlotUIC, eOverlay, flItemAlpha, flZ, NULL);
 
 
 
@@ -3408,7 +3408,7 @@ void UIInventory::SlotDrawItemInSlot(
         float flLeft = rectSlotPixels.right - (vecTransmogTexDim.x + 3.0f);
         float flTop = rectSlotPixels.top + 3.0f;
 
-        RGBAColor rgbaColor(255, 255, 255, 255);
+        RGBAColor rgbaColor(255, 255, 255, (uint8)(int32)(flItemAlpha * 255.0f));
         Rect2D rectTransmogOverlayPixels(flLeft, flTop, flLeft + vecTransmogTexDim.x, flTop + vecTransmogTexDim.y);
         SpriteDrawDeferred(tTransmogImageTexFrame, GlobalSNOGet(GLOBALSNO_SHADER_SPRITE_TRANSPARENT), rectTransmogOverlayPixels, rgbaColor, crgbaBlack, flZ, NULL, SNO_NONE, NULL, FALSE, RENDERLAYER_INVALID, FALSE);
         flZ -= UIDC_CONTROL_Z_INCREMENT;
@@ -3418,7 +3418,7 @@ void UIInventory::SlotDrawItemInSlot(
     if (Prefs::GetGameplayPrefs().GetItemRarityIcons())
     {
         Vector2D vecOffsetPixels(-3.0f, -3.0f);
-        DrawItemRarityIcon(tACDItem.hGB.gbid, 1.0f, flZ, GlobalSNOGet(GLOBALSNO_SHADER_SPRITE_TRANSPARENT), rectSlotPixels, vecOffsetPixels, NULL, sub_710050ece0(tACDItem));
+        DrawItemRarityIcon(tACDItem.hGB.gbid, flItemAlpha, flZ, GlobalSNOGet(GLOBALSNO_SHADER_SPRITE_TRANSPARENT), rectSlotPixels, vecOffsetPixels, NULL, sub_710050ece0(tACDItem));
     }
 
 
@@ -3679,13 +3679,26 @@ void UIInventory::SlotDrawItems(
                 }
             }
 
-            SlotDrawItemInSlot(&tACD, *ptACDItem, listSocketedACDs, fItemIsHighlighted, TRUE, fGhosted, eClassToDisplay, fIsMale, tInvLoc, flZ, eInventoryControl);
+            BOOL fFilteredOut = FALSE;
+            if (eSlot == SLOT_PLAYER_SHARED_STASH)
+            {
+                InvGlobals * ptInventory = UI_GetInventoryData();
+                if (ptInventory && !(ptInventory->unk_2f0 == ""))
+                {
+                    CRefString sName = ItemGetDisplayName(*ptACDItem, FALSE, FALSE, TRUE, FALSE);
+                    fFilteredOut = Blizzard::String::FindI(sName.str(), ptInventory->unk_2f0.str()) == NULL;
+                }
+            }
+
+            SlotDrawItemInSlot(&tACD, *ptACDItem, listSocketedACDs, fItemIsHighlighted, TRUE,
+                fGhosted | fFilteredOut, eClassToDisplay, fIsMale, tInvLoc, flZ, eInventoryControl, fFilteredOut);
         }
     }
 }
 
 
 
+#line 3689
 static BOOL sFindTopLeftPoint(
     const ActorCommonData & tACD,
     InventorySlotType eSlot,
