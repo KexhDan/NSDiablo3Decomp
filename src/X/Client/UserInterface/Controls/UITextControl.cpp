@@ -2210,7 +2210,7 @@ BOOL UIText::sIsInHyperlink(const IVector2D & vecMousePosition, UITextHyperlinkR
 }
 
 
-// NON_MATCHING: 1028 vs 1008 bytes. The original shares the return block for HandleLeftMouseDown and UIWindow::HandleMessage; this build tail-calls the former.
+
 BOOL UIText::HandleMessage(
     const UIMsg & msg,
     const uintptr dwParam)
@@ -2275,13 +2275,13 @@ BOOL UIText::HandleMessage(
         case INPUTMSG_LEFTMOUSEDOUBLECLICK:
         {
             BOOL bRetVal = HandleLeftMouseDown(*ptInput);
-            return bRetVal;
+            fPassToBaseClass = FALSE;
+            if (bRetVal)
+            {
+                return bRetVal;
+            }
+            break;
         }
-
-
-
-
-
         case INPUTMSG_RIGHTMOUSEDOWN:
         {
             if ((m_uTCFlags >> UITCF_HYPERLINKAWARE_BIT) & 1)
