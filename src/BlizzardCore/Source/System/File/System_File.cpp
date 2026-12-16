@@ -1745,8 +1745,8 @@ bool PreallocateSlow(const char * path, int flags, Blizzard::File::PreallocParms
     return result;
 }
 
-// NON_MATCHING: 2 of 136 instructions. The original stores parms->result = 3 before it sets the return
-// value; here the post-RA scheduler puts the return value first. About 30 ways of returning tried.
+// Inference: the size is tested once before a do/while. A while loop gives the same code with two
+// instructions swapped.
 
 
 bool PreallocateSlow(Blizzard::File::Stream stream, Blizzard::File::PreallocParms * parms)
@@ -1767,25 +1767,28 @@ bool PreallocateSlow(Blizzard::File::Stream stream, Blizzard::File::PreallocParm
     }
     else
     {
-        while (parms->size > bytesWritten)
+        if (parms->size > bytesWritten)
         {
-            const int bytesInThisWrite = static_cast<int>(incrementBytes < parms->size - bytesWritten ? incrementBytes : parms->size - bytesWritten);
-            if (!Blizzard::File::Write(stream, zeroMemory, bytesWritten, bytesInThisWrite, 0))
+            do
             {
-                Blizzard::File::SetLastError(9);
-                Blizzard::File::AddToLastErrorStack(
-                    9, Blizzard::String::QFormat("PreallocateSlow - filewrite - %s", stream->pathname), 1);
-                return false;
-            }
-            bytesWritten += bytesInThisWrite;
-            if (parms->callback != NULL && !parms->callback(bytesWritten, parms->context))
-            {
-                parms->result = 5;
-                Blizzard::File::SetLastError(9);
-                Blizzard::File::AddToLastErrorStack(
-                    9, Blizzard::String::QFormat("PreallocateSlow - canceled - %s", stream->pathname), 1);
-                return false;
-            }
+                const int bytesInThisWrite = static_cast<int>(incrementBytes < parms->size - bytesWritten ? incrementBytes : parms->size - bytesWritten);
+                if (!Blizzard::File::Write(stream, zeroMemory, bytesWritten, bytesInThisWrite, 0))
+                {
+                    Blizzard::File::SetLastError(9);
+                    Blizzard::File::AddToLastErrorStack(
+                        9, Blizzard::String::QFormat("PreallocateSlow - filewrite - %s", stream->pathname), 1);
+                    return false;
+                }
+                bytesWritten += bytesInThisWrite;
+                if (parms->callback != NULL && !parms->callback(bytesWritten, parms->context))
+                {
+                    parms->result = 5;
+                    Blizzard::File::SetLastError(9);
+                    Blizzard::File::AddToLastErrorStack(
+                        9, Blizzard::String::QFormat("PreallocateSlow - canceled - %s", stream->pathname), 1);
+                    return false;
+                }
+            } while (parms->size > bytesWritten);
         }
         if (parms->size != bytesWritten)
         {
