@@ -2260,9 +2260,9 @@ namespace UIGameSettings { namespace Console { BOOL IsQuestFilteringEnabled(); B
 namespace UIAchievements { namespace Console { BOOL IsVisible(); } } namespace UIProfileSummary { namespace Console { BOOL IsVisible(); } } namespace UIHallOfFallenHeroes { namespace Console { BOOL IsVisible(); } }
 namespace Console {
 namespace UIOnlineActions {
-// NON_MATCHING: 2.7.7 is at 0x71001c0130 (functions.csv maps this name to 0x71001bfef0, which is the new
-// sub_71001bfef0). Differences: the bSoloHero update is evaluated before the season comparison, and the
-// challenge-rift-ended tail block is placed earlier.
+
+
+
 GameStartValidationError ValidateGameCanStart()
 {
     Online::GameParams tGameParams;
@@ -2294,8 +2294,8 @@ GameStartValidationError ValidateGameCanStart()
     {
         uint32 nNumPartyMembers;
         HeroValidationError eWorstValidationError = HERO_VALIDATION_OK;
-        bool bSoloHero = false;
-        BOOL bHaveDigests = TRUE;
+        BOOL bSoloHero = false;
+        bool bHaveDigests = TRUE;
         {
             Online::PartyMember arPartyMembers[4];
             nNumPartyMembers = Online::PartyGetMembers(arPartyMembers, 1, FALSE);
@@ -2310,7 +2310,7 @@ GameStartValidationError ValidateGameCanStart()
                 const D3::Hero::Digest & tHeroDigest = *arPartyMembers[i].tHeroDigest;
                 bool bCurrentSeason = OnlineService::GetSeasonState() <= OnlineService::SEASON_STATE_ACTIVE && OnlineService::GetSeasonNum() != 0 &&
                     (OnlineService::GetSeasonState() <= OnlineService::SEASON_STATE_ACTIVE ? OnlineService::GetSeasonNum() : 0) == tHeroDigest.season_created();
-                bSoloHero = bSoloHero || (bCurrentSeason && (tHeroDigest.player_flags2() & 1));
+                bSoloHero = bSoloHero || ((tHeroDigest.player_flags2() & 1) && bCurrentSeason);
 
                 HeroValidationError eResult = ValidateHeroForPartyMember(arPartyMembers[i]);
 

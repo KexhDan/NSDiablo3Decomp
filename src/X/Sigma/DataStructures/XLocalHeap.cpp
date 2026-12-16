@@ -154,7 +154,7 @@ void* XLocalHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, con
     ptBestNode = NULL;
     do {
         int32 nMinRemaining = 0x7FFFFFFF;
-        XLocalHeapNode* ptNode = m_ptFreeNodes[dwFreeSlot++];
+        XLocalHeapNode* ptNode = m_ptFreeNodes[dwFreeSlot];
         while (ptNode != NULL) {
 
 
@@ -176,8 +176,13 @@ void* XLocalHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, con
             }
             ptNode = ptNode->ptNextFreeNode;
         }
-        if (dwFreeSlot == 32) {
-            if (ptBestNode == NULL) {
+        dwFreeSlot++;
+        if (dwFreeSlot == 32) break;
+    } while (!ptBestNode);
+    if (!ptBestNode) {
+        Unlock();
+        return NULL;
+    }
 
 
 
@@ -197,12 +202,7 @@ void* XLocalHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, con
 
 
 
-                Unlock();
-                return NULL;
-            }
-            break;
-        }
-    } while (ptBestNode == NULL);
+
 
     RemoveFromFreeList(ptBestNode);
 
@@ -217,16 +217,16 @@ void* XLocalHeap::MemTryAllocTracked(size_t size, size_t align, BOOL bClear, con
 
     ptBestNode = AlignNodeData(ptBestNode, align);
 
+    ptBestNode->dwUsed = 1;
     ptBestNode->szFile = szFile;
     ptBestNode->dwLine = dwLine;
-    ptBestNode->dwUsed = 1;
     Truncate(ptBestNode, size);
 
     m_dwHeapUsedSize += ptBestNode->dwSize;
 
     Unlock();
 
-    void* pMem = ptBestNode + 1;
+    void* pMem = (void*)((size_t)ptBestNode + sizeof(XLocalHeapNode));
     if (bClear)
 
         ZeroMemory(pMem, size);
