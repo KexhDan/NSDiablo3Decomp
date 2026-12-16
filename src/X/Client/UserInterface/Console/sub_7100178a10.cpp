@@ -1,5 +1,7 @@
 // Dark Alchemy console screen in 2.7.7.
 #include <float.h>
+#include "../../../Common/SNO/SNOName.h"
+#include "../../../Common/WorldPlace.h"
 #include "../../Gfx/GfxVB.h"  // Per-unit vertex normals initialized by the original startup routine.
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
 #include "../../../Common/GlobalSNO.h"

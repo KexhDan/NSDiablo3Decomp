@@ -3,6 +3,9 @@
 // UIWhatsNewSeason::Console (the season cosmetic rewards list).
 #include "../../BlizzardCore/Include/Blizzard/Types.h"
 #include "CosmeticItems.h"
+#include "SNO/SNOName.h"
+#include "WorldPlace.h"
+#include "../Client/Gfx/GfxVB.h"
 #include "../../Contrib/Contrib/blz/include/blz/set.h"
 #include "../../Contrib/Contrib/blz/include/blz/vector.h"
 

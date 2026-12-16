@@ -80,10 +80,10 @@ bool ExtendedProcessorFeatures(ProcessorFeatures & features)
 {
     static ProcessorFeatures s_features;
 
-    s_features.numCores = 3;
-    s_features.numHWThreads = 3;
     s_features.processorVendor = PROCESSOR_VENDOR_ARM;
     s_features.processorFeatures = 0;
+    s_features.numCores = 3;
+    s_features.numHWThreads = 3;
     s_features.packageCount = 1;
 
     features = s_features;
