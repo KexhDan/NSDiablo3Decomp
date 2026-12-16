@@ -3089,7 +3089,7 @@ const ShaderDefinition * ActorRenderSubmitJob::spdefShaderHighlightStencilBounds
 
 
 
-// NON_MATCHING: 1104 vs 908 bytes; guard form (continue on flAlpha == 0, continue on full array) follows the DWARF (flAlpha and info share one block, bActorLimitHit const 0) and rows 3124:17/3135:18, but ours jump-threads a second copy of the loop for the full-array state; nested if/else (916) and nested continue (924) contradict the block structure. Tried >= and sizeof-count forms.
+// The bActorLimitHit test inside the full-array guard keeps the original's single copy of the loop.
 void sRActorsThreadedUpdate(
     RWindow & tRWindow,
     const float flDeltaTime,
@@ -3123,18 +3123,25 @@ void sRActorsThreadedUpdate(
 
             if (nVisibleRActorCount == 1024)
             {
-                bActorLimitHit = TRUE;
+                if (!bActorLimitHit)
+                {
+                    bActorLimitHit = TRUE;
+                }
                 continue;
             }
-
-
-
-
 
             ThreadedRActorInfo & info = arThreadedRActorInfo[nVisibleRActorCount++];
             info.ptRActor = ptRActor;
             info.flAlpha = flAlpha;
             info.pdefAppearance = (const AppearanceDefinition *)gptGroupDefAppearance->LockR(ptRActor->snoAppearance, FALSE);
+
+
+
+
+
+
+
+
 
 
         }
@@ -3154,13 +3161,6 @@ void sRActorsThreadedUpdate(
         {
             void * pBuffer = &arJobBuffer[nJobIndex * sizeof(ActorLightingAndSubObjectStatesUpdateJob)];
             ActorLightingAndSubObjectStatesUpdateJob * ptJob = new (pBuffer) ActorLightingAndSubObjectStatesUpdateJob(arThreadedRActorInfo, i, Math::Min(nIncrement, nVisibleRActorCount - i));
-
-
-
-
-
-
-
 
             JobManager::Get()->PushJob(ActorLightingAndSubObjectStatesUpdateJob::JobFcn, ptJob);
         }

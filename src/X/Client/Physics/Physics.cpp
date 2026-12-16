@@ -227,13 +227,14 @@ void PhysicsSystemAwaken(
 }
 
 
-// NON_MATCHING: 3268 vs 3328 bytes; only inlined sApplyMaximumSpeed differs (the rest is identical):
-// our unused wdSpeed = Magnitude() loses its sqrtf call (LibCallsShrinkWrap), the original keeps it,
-// so the original used wdSpeed in code that was removed later; not reconstructed (no evidence).
+// sApplyMaximumSpeed clamps a local copy of the velocity and never stores it back, as the original does.
 void PhysicsSystemUpdate(
     PhysicsSystem & tPhysics,
     float flDeltaTime)
 {
+
+
+
 
 
 	if (!(tPhysics.dwFlags & (1 << PHYSICSSYSTEM_AWAKE_BIT)))
@@ -285,7 +286,6 @@ void PhysicsSystemUpdate(
 			PointMass & pm = *tPhysics.listContacts.GetNext(pos);
 			wdKineticEnergyMetric += pm.wv.MagnitudeSquared();
 		}
-
 
 		if (wdKineticEnergyMetric <= SLEEP_METRIC_THRESHOLD)
 		{
@@ -548,15 +548,15 @@ static void sApplyMaximumSpeed(
 
 		Vector3D wvVelocity = ptPointMass->wv;
 
-		WorldDistance wdSpeed = wvVelocity.Magnitude();
-		// Inference: nothing else of this loop survives in the original (no load of
-		// pdefPhysics, no store), so no clamp against flSpeedMax is written here.
-		// The original keeps the sqrtf call, so wdSpeed had a use there; see NON_MATCHING above
-		// PhysicsSystemUpdate.
+		if (wvVelocity.Magnitude() > pdefPhysics->flSpeedMax)
+		{
+			wvVelocity.Normalize();
+			wvVelocity *= pdefPhysics->flSpeedMax;
+		}
+		// Inference: only the first sqrtf call of this loop survives in the original (no load of
+		// pdefPhysics, no store), so the clamp works on the copy.
 	}
 }
-
-
 
 
 
