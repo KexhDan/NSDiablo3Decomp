@@ -7400,7 +7400,7 @@ BOOL DRLGDungeonGenerator::sValidForChokepointExcludeDist(
 }
 
 
-// NON_MATCHING: 2528 vs 2516 B; cleanup spill/register allocation and mask scheduling differ (208-byte vs 192-byte stack frame).
+
 void DRLGDungeonGenerator::CmdAddPerimeter(DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
@@ -7590,7 +7590,7 @@ void DRLGDungeonGenerator::CmdAddPerimeter(DRLGCommand * ptCommand)
 
             if (nBorderEdgesCount == 1)
             {
-                if (ptPerimeterTile->ExitExists(nLastBorderEdgeDir))
+                if (!(nLastBorderEdgeDir < DRLG_EXIT_NORTH || nLastBorderEdgeDir >= DRLG_EXIT_CNT) && ptPerimeterTile->ExitExists(nLastBorderEdgeDir))
                 {
                     listPerimeterTiles.AddTail_Tracked(ptPerimeterTile->arNeighbors[nLastBorderEdgeDir]);
                 }
