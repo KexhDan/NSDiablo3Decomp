@@ -1,5 +1,5 @@
 // Original file: X/Client/Sound/SoundUtils.cpp
-// Original file: X/Client/Sound/SoundUtils.cpp (all functions written; SelectSoundPermutation is NON_MATCHING).
+// Original file: X/Client/Sound/SoundUtils.cpp (all functions written).
 #include "../CWorld.h"  // CWorldIsRetro, called at line 410
 #include "../../Sigma/Random.h"
 #include "../../Sigma/Math/MathGeneral.h"
@@ -309,7 +309,7 @@ static BOOL fCheckStreamedOnce(
 
     return fStreamed;
 }
-// NON_MATCHING: 1156 vs 1228 bytes. Ours loop-unswitches the line-420 loop on line 429's `nNumWeightedPermutations < 2` (folding it away); the original unswitches on line 435's `> 1` and keeps 429 in both copies (72 bytes). Also fStreamInitialized is kept in a register (original spills it), and the retro BOOL has the opposite polarity. Tried: 429 as ||, swapped ||, bitwise |; 452 as if/else and as a clear-only if.
+
 int32 SelectSoundPermutation(
     const SoundDefinition * pdefSound,
     SoundPlayHistory * ptSoundPlayHistory)
@@ -349,8 +349,8 @@ int32 SelectSoundPermutation(
     int32 nHighPriorityCounter = 0;
 
 
-    BOOL fStreamInitialized = FALSE;
     BOOL fStreamed = FALSE;
+    BOOL fStreamInitialized = FALSE;
     int32 nHighestPermutationToPreload = -1;
     uint32 dwHighestWeightToPreload = 0;
     int32 nHighestPermutationPreloaded = -1;
@@ -406,16 +406,16 @@ int32 SelectSoundPermutation(
 
 
     // Bypass test (row 418:30) folded into this BOOL: the line-524 clear runs only when retro, effect type and no bypass (inferred).
-    BOOL fRestrictPermutationsForRetro =
-        CWorldIsRetro() &&
-        (pdefSound->eType == SOUNDTYPE_EFFECT || pdefSound->eType == SOUNDTYPE_EFFECT_UI) &&
-        !(pdefSound->dwFlags & (1 << SOUND_BYPASS_RETRO_BIT));
+    BOOL fAllPermutations = !(CWorldIsRetro() && (pdefSound->eType == SOUNDTYPE_EFFECT || pdefSound->eType == SOUNDTYPE_EFFECT_UI) && !(pdefSound->dwFlags & (1 << SOUND_BYPASS_RETRO_BIT)));
+    int32 nPermutationsToUse = pdefSound->nPermutationCount;
+    if (!fAllPermutations)
+        nPermutationsToUse = Math::Min(nPermutationsToUse, 2);
 
 
 
 
-    // Restricted path compares the count with 1 (cmp #1 / b.le) and uses 2: written as a ternary (inferred; no Math::Min inline in the DWARF).
-    int32 nPermutationsToUse = (fRestrictPermutationsForRetro && pdefSound->nPermutationCount > 1) ? 2 : pdefSound->nPermutationCount;
+
+
 
     for (int32 i = 0; i < nPermutationsToUse; i++)
     {
@@ -426,35 +426,35 @@ int32 SelectSoundPermutation(
 
 
         if (pdefSound->dwFlags & (1 << SOUND_NO_BACK_TO_BACK_REPEATS_BIT))
-            fPlayable = nNumWeightedPermutations < 2 || i != ptSoundPlayHistory->nLastPlayedPerm;
+            fPlayable = i != ptSoundPlayHistory->nLastPlayedPerm || nNumWeightedPermutations < 2;
 
 
 
 
-        // nNumWeightedPermutations > 1 inferred from the loop being unswitched on cmp w24, #1 / b.le.
-        if (nNumWeightedPermutations > 1 && (pdefSound->dwFlags & ((1 << SOUND_PLAY_EACH_PERMUTATION_ONCE_BIT) | (1 << SOUND_PLAY_IN_ORDER_BIT))))
+        if ((pdefSound->dwFlags & ((1 << SOUND_PLAY_EACH_PERMUTATION_ONCE_BIT) | (1 << SOUND_PLAY_IN_ORDER_BIT))))
         {
-
-
             int32 nByteIndex = i >> 3;
             int32 nBitIndex = i & 7;
-
-
-
-
-
-
-
-
-
-
-            // Shape of lines 452-453 inferred: played bit, then fPlayable, then the weight test, all branching to the IsReady at line 472.
-            if (!(ptSoundPlayHistory->arPlayedFlags[nByteIndex] & (1 << nBitIndex)) && fPlayable &&
-                tPermutation.dwWeight > 0)
-                fPlayable = TRUE;
-            else
+            if (((ptSoundPlayHistory->arPlayedFlags[nByteIndex] & (1 << nBitIndex)) || tPermutation.dwWeight == 0) && nNumWeightedPermutations > 1)
                 fPlayable = FALSE;
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -516,7 +516,7 @@ int32 SelectSoundPermutation(
         }
         else
         {
-            if (fRestrictPermutationsForRetro)
+            if (!fAllPermutations)
             {
             // nPermutationIndex = 0 has no row (the mov sits at 524): inferred from w21 = 0 on both paths.
 
