@@ -1182,7 +1182,7 @@ void IconSelectionChanged(const ::Console::RingWrapper & tRingWrapper, const UII
 BOOL CreateLeaderboardKeyForSelection(LeaderboardKeyAndPartition & tKey, CurrentTab eCurrentTab, int32 nIndex, BOOL bHardcore, BOOL bUnk, BOOL bPreviousResults); // DWARF owner:3503.
 // 2.7.7: Greater Rifts leaderboard key builder (0x71001918d0); the last argument is the previous-results flag.
 extern "C" BOOL sub_71001918d0(LeaderboardKeyAndPartition & tKey, int32 nIndex, BOOL bHardcore, BOOL bUnk, BOOL bPreviousResults);
-
+extern "C" BOOL sub_7100191c80(LeaderboardKeyAndPartition & tKey, int32 nIndex, uint32 nCategory, BOOL bHardcore, BOOL bUnk, BOOL bPreviousResults); extern "C" int32 sub_7100191eb0(int32 nCategory);
 
 
 
@@ -1898,7 +1898,7 @@ void IssueLeaderboardRequest()
 
     for (int32 n = 0; n < LEADERBOARD_FILTER_COUNT; ++n)
     {
-        if (sgtUILeaderboardData.bLeaderboardRequestIssued[n])
+        if (sgtUILeaderboardData.bLeaderboardRequestIssued[n] == TRUE)
             return;
     }
 
@@ -1935,13 +1935,13 @@ void IssueLeaderboardRequest()
         switch (n)
         {
         case LEADERBOARD_FILTER_TOP_GLOBAL:
-            ::Console::Online::LeaderboardGetScoresByRange(sgtUILeaderboardData.nControllerIndex, tKey, 1, NUM_ENTRIES_TO_RETRIEVE, OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>((LeaderboardFilters)n));
+            ::Console::Online::LeaderboardGetScoresByRange(sgtUILeaderboardData.nControllerIndex, tKey, 1, NUM_ENTRIES_TO_RETRIEVE, OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>(LEADERBOARD_FILTER_TOP_GLOBAL));
             break;
         case LEADERBOARD_FILTER_GLOBAL_POSITION:
-            ::Console::Online::LeaderboardGetScoresAroundPlayer(sgtUILeaderboardData.nControllerIndex, tKey, NUM_ENTRIES_TO_RETRIEVE, OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>((LeaderboardFilters)n));
+            ::Console::Online::LeaderboardGetScoresAroundPlayer(sgtUILeaderboardData.nControllerIndex, tKey, NUM_ENTRIES_TO_RETRIEVE, OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>(LEADERBOARD_FILTER_GLOBAL_POSITION));
             break;
         case LEADERBOARD_FILTER_FRIENDS:
-            ::Console::Online::LeaderboardGetScoresForUsers(sgtUILeaderboardData.nControllerIndex, tKey, ::Console::Online::PresenceGetFriendIDs(sgtUILeaderboardData.nControllerIndex), OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>((LeaderboardFilters)n), true);
+            ::Console::Online::LeaderboardGetScoresForUsers(sgtUILeaderboardData.nControllerIndex, tKey, ::Console::Online::PresenceGetFriendIDs(sgtUILeaderboardData.nControllerIndex), OnlineService::internal::function_bind_1_2<void, LeaderboardFilters, ::Console::Online::LeaderboardResult, const ScoreList &, &sLeaderboardRequestCallback>(LEADERBOARD_FILTER_FRIENDS), true);
             break;
         default: break;
         }
@@ -2543,14 +2543,28 @@ void IssuePlayerPositionRequest()
         {
             for (int32 n = 0; n < MAX_GREATER_RIFT_LEADERBOARDS; ++n)
             {
-                // NON_MATCHING: 2.7.7 builds softcore/hardcore x unk keys through sub_71001918d0; IssuePlayerPositionRequest is 4452 vs 4192 bytes (rest of the function not yet ported)
-                if (sub_71001918d0(tKey, n, h, FALSE, FALSE))
+                if (sub_7100192320(n))
                 {
-                    idLeaderboards.push_back(tKey);
+                    const int32 nCategory = sub_7100191eb0(n);
+                    if (sub_7100191c80(tKey, n, nCategory, h == 1, FALSE, FALSE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
+                    if (sub_7100191c80(tKey, n, nCategory, h == 1, TRUE, FALSE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
                 }
-                if (sub_71001918d0(tKey, n, h, TRUE, FALSE))
+                else
                 {
-                    idLeaderboards.push_back(tKey);
+                    if (sub_71001918d0(tKey, n, h == 1, FALSE, FALSE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
+                    if (sub_71001918d0(tKey, n, h == 1, TRUE, FALSE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
                 }
             }
         }
@@ -2568,7 +2582,6 @@ void IssuePlayerPositionRequest()
         ::Console::Online::LeaderboardGetMultipleScoresForPlayer(sgtUILeaderboardData.nControllerIndex, idLeaderboards, OnlineService::internal::function_bind_1_2<void, BOOL, ::Console::Online::LeaderboardResult, const ScoreList &, &sPlayerPositionCallback>(FALSE));
     }
 
-
     {
         blz::vector<LeaderboardKeyAndPartition> idLeaderboards;
 
@@ -2576,8 +2589,8 @@ void IssuePlayerPositionRequest()
 
         sgtUILeaderboardData.mapPlayerScoresPreviousSeason.clear();
 
-        // Inference: the mirrored request uses previous-results TRUE in the original inline arguments.
-        if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_SEASON_CHALLENGE, 0, FALSE, FALSE, TRUE))
+        // The original passes previous-results FALSE for this key and only the rift keys get TRUE.
+        if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_SEASON_CHALLENGE, 0, FALSE, FALSE, FALSE))
         {
             idLeaderboards.push_back(tKey);
         }
@@ -2585,7 +2598,7 @@ void IssuePlayerPositionRequest()
         // Inference: the previous-season loop uses the same zero-based conquest range.
         for (int32 n = 0; n < sgtUILeaderboardData.arConquestAchievementIds.size(); ++n)
         {
-            if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_CONQUESTS, n, FALSE, FALSE, TRUE))
+            if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_CONQUESTS, n, FALSE, FALSE, FALSE))
             {
                 idLeaderboards.push_back(tKey);
             }
@@ -2596,13 +2609,27 @@ void IssuePlayerPositionRequest()
         {
             for (int32 n = 0; n < MAX_GREATER_RIFT_LEADERBOARDS; ++n)
             {
-                if (sub_71001918d0(tKey, n, h, FALSE, TRUE))
+                if (sub_7100192320(n))
                 {
-                    idLeaderboards.push_back(tKey);
+                    if (sub_7100191c80(tKey, n, 0, h == 1, FALSE, TRUE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
+                    if (sub_7100191c80(tKey, n, 0, h == 1, TRUE, TRUE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
                 }
-                if (sub_71001918d0(tKey, n, h, TRUE, TRUE))
+                else
                 {
-                    idLeaderboards.push_back(tKey);
+                    if (sub_71001918d0(tKey, n, h == 1, FALSE, TRUE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
+                    if (sub_71001918d0(tKey, n, h == 1, TRUE, TRUE))
+                    {
+                        idLeaderboards.push_back(tKey);
+                    }
                 }
             }
         }
@@ -2610,7 +2637,7 @@ void IssuePlayerPositionRequest()
         // Inference: previous weekly requests retain indices 1 through 4.
         for (int32 n = FIRST_WEEKLY_CHALLENGE_INDEX; n <= MAX_WEEKLY_CHALLENGE_LEADERBOARDS; ++n)
         {
-            if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_SEASON_CHALLENGE, n, FALSE, FALSE, TRUE))
+            if (CreateLeaderboardKeyForSelection(tKey, CURRENT_TAB_SEASON_CHALLENGE, n, FALSE, FALSE, FALSE))
             {
                 idLeaderboards.push_back(tKey);
             }
@@ -2693,7 +2720,6 @@ BOOL CreateLeaderboardKeyForSelection(
             }
         }
         break;
-
 
     case CURRENT_TAB_CONQUESTS:
     {
@@ -2922,7 +2948,6 @@ void LeaderboardDataSource::UpdateItemUI(
             bShowPlayerHere = TRUE;
         }
     }
-
 
     UIID idRank = UIIDCreateFromParent(idItemUI, ".LayoutRoot.Entry.Rank");
     UIID idName = UIIDCreateFromParent(idItemUI, ".LayoutRoot.Entry.Name");

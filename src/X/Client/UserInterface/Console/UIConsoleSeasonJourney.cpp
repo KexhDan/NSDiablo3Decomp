@@ -102,7 +102,7 @@ extern UIID UITEXT_CONSOLE_SEASON_JOURNEY_DESCRIPTION_DETAILS;
 extern UIID unk_7101860890;
 extern UIID unk_7101860898;
 extern UIID unk_71018608a0;
-extern UIID unk_71018608b0;
+extern UIID unk_71018608a8; extern UIID unk_71018608b0;
 
 namespace UISeasonJourney {
 namespace Console {
@@ -1443,7 +1443,7 @@ void DisplayRewardsForChapter(
     BOOL bIsCasualAch = SeasonJourney_IsCasualAchievement(sgtUISeasonJourneyData.m_arCasualAchievementIds, idAchievement);
     BOOL bTailComplete = bIsCasualAch && SeasonJourney_IsAchievementCompleted(sgtUISeasonJourneyData.idPlayer, idTailAchievement);
     BOOL bCurrentComplete = SeasonJourney_IsAchievementCompleted(sgtUISeasonJourneyData.idPlayer, idAchievement);
-
+    BOOL bShowArmorSet = bIsCasualAch && GetItemRewardForAchievement(idAchievement) != GBID_NONE;
     UI_GetWindowFromID(UIWND_CONSOLE_SEASON_JOURNEY_REWARDS_RIGHT_PANEL_COMPLETE).SetActive(bTailComplete || (!bIsCasualAch && bCurrentComplete));
     UI_GetWindowFromID(unk_71018608b0).SetActive(bTailComplete || (!bIsCasualAch && bCurrentComplete));  // RewardsCosmeticsLeft.GoldBorderComplete
 
@@ -1452,12 +1452,16 @@ void DisplayRewardsForChapter(
 
     UIID idRightProgress = UIIDCreateFromParent(UITEXT_CONSOLE_SEASON_JOURNEY_REWARDS_RIGHT_PANEL_TITLE, ".RewardsCosmeticsTitleRightProgress");
     UIID idRightComplete = UIIDCreateFromParent(UITEXT_CONSOLE_SEASON_JOURNEY_REWARDS_RIGHT_PANEL_TITLE, ".RewardsCosmeticsTitleRightComplete");
+    UIID idCosmeticsLeftProgress = UIIDCreateFromParent(unk_71018608a8, ".RewardsCosmeticsTitleLeftProgress");
+    UIID idCosmeticsLeftComplete = UIIDCreateFromParent(unk_71018608a8, ".RewardsCosmeticsTitleLeftComplete");
 
     UIText & tLeftProgress = UI_GetTextFromID(idLeftProgress);
     UIText & tLeftComplete = UI_GetTextFromID(idLeftComplete);
 
     UIText & tRightProgress = UI_GetTextFromID(idRightProgress);
     UIText & tRightComplete = UI_GetTextFromID(idRightComplete);
+    UIText & tCosmeticsLeftProgress = UI_GetTextFromID(idCosmeticsLeftProgress);
+    UIText & tCosmeticsLeftComplete = UI_GetTextFromID(idCosmeticsLeftComplete);
 
     if (bCurrentComplete)
     {
@@ -1468,9 +1472,10 @@ void DisplayRewardsForChapter(
     {
         tLeftProgress.SetActive(TRUE);
         tRightProgress.SetActive(TRUE);
-
+        tCosmeticsLeftProgress.SetActive(TRUE);
         tLeftComplete.SetActive(FALSE);
         tRightComplete.SetActive(FALSE);
+        tCosmeticsLeftComplete.SetActive(FALSE);
     }
 
     CRefString strProgress = LocalizedSprintf(StringListFetch("ConsoleSeasonJourney:SeasonJourneyRewards"), GetChapterTitle(nSelectedChapter).str());
@@ -1482,18 +1487,21 @@ void DisplayRewardsForChapter(
     }
 
     tRightProgress.SetText(strProgress.str(), FALSE);
-
+    tCosmeticsLeftProgress.SetText(strProgress.str(), FALSE);
     if (bTailComplete || (!bIsCasualAch && bCurrentComplete))
     {
         tRightProgress.SetActive(FALSE);
+        tCosmeticsLeftProgress.SetActive(FALSE);
         tRightComplete.SetActive(TRUE);
+        tCosmeticsLeftComplete.SetActive(TRUE);
     }
     else
     {
         tRightProgress.SetActive(TRUE);
+        tCosmeticsLeftProgress.SetActive(TRUE);
         tRightComplete.SetActive(FALSE);
+        tCosmeticsLeftComplete.SetActive(FALSE);
     }
-
 
     ::Console::Achievements & tAchievements = *sgtAppGlobals.ptAchievements;
 
@@ -1512,10 +1520,7 @@ void DisplayRewardsForChapter(
     UIID arPortraitFrames[3] = { UIWND_CONSOLE_SEASON_JOURNEY_REWARDS_GIFT_PORTRAIT, unk_7101860898, unk_71018608a0 };
     if (arAchRewards.size() >= 4)
     {
-        UIID idFirst = arPortraitFrames[0];
-        arPortraitFrames[0] = arPortraitFrames[1];
-        arPortraitFrames[1] = arPortraitFrames[2];
-        arPortraitFrames[2] = idFirst;
+        blz::rotate(arPortraitFrames, arPortraitFrames + 1, arPortraitFrames + 3);
     }
     uint32 nPortraits = 0;
 
@@ -1524,9 +1529,6 @@ void DisplayRewardsForChapter(
         OnlineService::RewardDefinition tRewardDef;
         if (tAchievements.GetRewardDefinition(arAchRewards[i], tRewardDef) &&
 
-
-
-
             tRewardDef.m_type == OnlineService::REWARD_TYPE_COSMETIC)
         {
             GBID gbidReward = tRewardDef.m_id;
@@ -1534,6 +1536,8 @@ void DisplayRewardsForChapter(
 
             switch (eCosmeticType) {
             case COSMETIC_ITEM_FRAME: {
+                if (nPortraits >= (sizeof(arPortraitFrames) / sizeof(arPortraitFrames[0])))
+                    break;
                 D3::Hero::SavedDefinition & tHeroDefinition = ::Console::GamerProfile::GetHero(UI_GetPrimaryUIController());
 
                 uint32 uPlayerFlags = tHeroDefinition.digest().player_flags();
@@ -1541,8 +1545,6 @@ void DisplayRewardsForChapter(
                 PlayerClass eClass = PlayerClassFromGBID(tHeroDefinition.digest().gbid_class());
                 BOOL bIsFemale = (uPlayerFlags & (1 << PLAYERFLAG_FEMALE)) != 0;
 
-                if (nPortraits > 2)
-                    break;
 
                 const UIID & idPortraitFrame = UIIDCreateFromParent(arPortraitFrames[nPortraits], ".PortraitFrame");
 
@@ -1658,7 +1660,7 @@ void DisplayRewardsForChapter(
                     {
                         RActorSetIrradianceMap(ptPetRActor, GlobalSNOGet(GLOBALSNO_RACTOR_NEUTRAL_IRRADIANCE_TEXTURE));
                     }
-
+                    if (gbidReward == 0x20fe3579) tRactor.SetObserver(GlobalSNOGet(GLOBALSNO_UNK_1138));
                     LightID idLight = LightAdd(
                         0,
                         UI_GetDefaultHeroLight(),
@@ -1672,13 +1674,11 @@ void DisplayRewardsForChapter(
             }
         }
     }
-    // The left cosmetics panel shows only when it holds portraits (two or more frame rewards).
-    if (nPortraits >= 2)
-        UI_GetWindowFromID(unk_7101860890).SetActive(TRUE);
+
 
     GBID gbidReward = GetItemRewardForAchievement(sgtUISeasonJourneyData.m_arChapters[nSelectedChapter].m_idAchievement);
 
-    BOOL bShowArmorSet = bIsCasualAch && gbidReward != GBID_NONE;
+
 
     BOOL bRedeemed = !GameIsStartUp() && IsGiftRedeemedByPlayer(sgtUISeasonJourneyData.m_nControllerIndex, gbidReward, sub_71000b4be0());
 
@@ -1704,7 +1704,7 @@ void DisplayRewardsForChapter(
             D3::Items::Generator tGenerator;
             ItemGeneratorToDefaults(tGenerator);
             tGenerator.mutable_gb_handle()->set_gbid(gbidReward);
-            ACDID idACDItem = CItemGenerate((ACDNetworkName)0x201c, tGenerator, NULL);
+            ACDID idACDItem = CItemGenerate((ACDNetworkName)0x2e1c, tGenerator, NULL);
 
             tButton.SetQualityLevel(ItemGetDisplayedQualityLevel(tGenerator));
             tButton.SetAllTextureFrames(tIcon);
@@ -1742,12 +1742,14 @@ void DisplayRewardsForChapter(
         ::Console::ControllerActionManager & tActionManager = ::Console::Screens::GetActionManager();
         tActionManager.ClearAction(::Console::CONTROLLER_INPUT_LEFT_TRIGGER);
         tActionManager.ClearAction(::Console::CONTROLLER_INPUT_RIGHT_TRIGGER);
+        // The left cosmetics panel shows only when it holds portraits (two or more frame rewards).
+        if (nPortraits >= 2)
+            UI_GetWindowFromID(unk_7101860890).SetActive(TRUE);
     }
 
     ::Console::Screens::UpdateButtonLegendText();
     ::Console::Screens::GetActionManager().SetActionsDirtyFlag(FALSE);
 }
-
 
 void IconSelectionChanged(const ::Console::RingWrapper & tRingWrapper, const UIID & idIcon, const BOOL bSelected)
 {
@@ -1814,8 +1816,6 @@ void IconSelectionChanged(const ::Console::RingWrapper & tRingWrapper, const UII
     SetTitleText(sgtUISeasonJourneyData.m_bShowingRewards);
     UpdateChapterIcons(nSelectedCategory);
 }
-
-
 
 
 
