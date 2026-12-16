@@ -2220,6 +2220,7 @@ void OnGameSettingsConfirmed(
     if (!bCanceled)
     {
         Refresh3DBackgroundHeroes();
+        RefreshMainMenu(FALSE);
         UI_GetConsoleListBoxFromID(UILIST_CONSOLE_MENU_GROUP).SetSelectedIndex(0);
     }
 }
