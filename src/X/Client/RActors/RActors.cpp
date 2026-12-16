@@ -869,8 +869,8 @@ void RActorUpdateOcclusionManager(RActor * ptOwnerRActor)
 
 
 
-// NON_MATCHING: 4356 vs 4336 (x03: nFadeGroupSubObjectIndex = -1 store added at 1003, now merged as in the original). Early return at 934: original returns via w22 and tail-merges the UnlockR at 932 into the final one; `return idRActor;` reproduces that path but perturbs regalloc (4360); long-lived -1 in w24 rematerialised in ours; rest REGALLOC/scheduling.
-// rest CLOSE/REGALLOC per chunkdiff. Inferred: goto at 1080 (both loops exit), fLocalLock idiom, line 1174 spelling (macro?).
+
+// Inference: mesh-lit loop exit, fLocalLock idiom and flag update at line 1174.
 static RActorID sRActorCreate(
     const ACDID idACDExisting,
     const SNO snoActor,
@@ -1263,7 +1263,7 @@ sMeshLitScanDone:
 
         ptRActor->dwFlagsEx |= (1 << RACTOREX_FORCE_IDLE_ANIMATION_REFRESH_BIT);
     }
-
+    else if (!ptACDExisting) goto sSetPickStyle;
     if (ptACDExisting)
     {
         HirelingClass eClass = ACDGetHirelingClass(*ptACDExisting);
@@ -1275,8 +1275,8 @@ sMeshLitScanDone:
 
         UIConversation::ReattachConversationLinesForSpeaker(*ptACDExisting);
     }
-
-
+    // Inference: the no-player, no-ACD path joins here separately from the player flag update.
+sSetPickStyle:
     {
         ptRActor->ePickStyle = PICKSTYLE_CYLINDER;
         ActorCommonData * ptACD = ACDTryToGet(ptRActor->idACD);
