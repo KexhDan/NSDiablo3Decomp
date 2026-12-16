@@ -1394,7 +1394,7 @@ struct JewelUpgradeAffixLess
     }
 };
 
-// NON_MATCHING: 2344 vs 2316 bytes; same calls and branches as 2.7.7 (affix map copied to a vector, blz::sort by rank then GBID, three sub_71007e02c0 secondary effects, bit-30 SItemPlayerReplace tail). The frame is 0x10 smaller and registers/spill slots differ.
+
 BOOL SItemUpgradeJewel(ActorCommonData & tACDItem, int32 nUpgradeRanks, ActorCommonData & tACDOwner)
 {
     if (!ItemIsUpgradeableJewel(tACDItem))
@@ -1482,19 +1482,19 @@ BOOL SItemUpgradeJewel(ActorCommonData & tACDItem, int32 nUpgradeRanks, ActorCom
     }
 
     int32 nUnlockRank = pdefItem->nJewelSecondaryEffectUnlockRank;
-    if (nJewelRankNew >= nUnlockRank && nJewelRank < nUnlockRank && nUnlockRank > 0)
+    if (nUnlockRank > 0 && nJewelRank < nUnlockRank && nJewelRankNew >= nUnlockRank)
     {
         sub_71007e02c0(tACDItem, &pdefItem->tJewelSecondaryEffectAttribute, ACDTryToGet(tACDItem.tLocation.tInvLocation.idACDContainer));
     }
 
     nUnlockRank = pdefItem->unk_2d0;
-    if (nJewelRankNew >= nUnlockRank && nJewelRank < nUnlockRank && nUnlockRank > 0)
+    if (nUnlockRank > 0 && nJewelRank < nUnlockRank && nJewelRankNew >= nUnlockRank)
     {
         sub_71007e02c0(tACDItem, &pdefItem->unk_2b8, ACDTryToGet(tACDItem.tLocation.tInvLocation.idACDContainer));
     }
 
     nUnlockRank = pdefItem->unk_2f0;
-    if (nJewelRankNew >= nUnlockRank && nJewelRank < nUnlockRank && nUnlockRank > 0)
+    if (nUnlockRank > 0 && nJewelRank < nUnlockRank && nJewelRankNew >= nUnlockRank)
     {
         sub_71007e02c0(tACDItem, &pdefItem->unk_2d8, ACDTryToGet(tACDItem.tLocation.tInvLocation.idACDContainer));
     }
