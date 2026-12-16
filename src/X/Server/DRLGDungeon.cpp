@@ -3542,7 +3542,7 @@ static BOOL CheckForSpokeFreeSpace(DRLGDungeonGenerator * ptDRLG, int32 x, int32
         return FALSE;
     }
     return TRUE; }
-// NON_MATCHING: 3168 vs 3124 bytes. (1) the inlined blz::vector<TileCoords>::push_back: the original computes m_size + 1 once before the m_size == m_capacity test and grows with csel; ours computes it in both arms (csinc). (2) the hub block (3866) is laid out before the custom-tile block (3939); the original has them the other way round. Everything else is structurally identical.
+
 BOOL DRLGDungeonGenerator::CheckSoftConstraints(
     const DRLGTile * ptTile,
     DRLGExitDirection nDirection,
@@ -3838,11 +3838,11 @@ BOOL DRLGDungeonGenerator::CheckSoftConstraints(
                 int32 nCheckDir;
                 DRLGExitDirection nOppositeDirection = sOppositeDirection(nDirection);
 
-
-
-
-
-
+                // Inference: the original leaves with FALSE when there is no opposite direction (branch from 461).
+                if (nOppositeDirection == DRLG_EXIT_NONE)
+                {
+                    return FALSE;
+                }
 
                 for (nCheckDir = 0; nCheckDir < DRLG_EXIT_CNT; nCheckDir++)
                 {
