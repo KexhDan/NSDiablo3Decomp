@@ -397,7 +397,7 @@ namespace Console {
         }
 
 
-        // NON_MATCHING: 960 vs 964 bytes; only difference: ours keeps the GOT address of UIVID_CONSOLE_CINEMATICS_PREVIEW_WIDE in x19 from the line-462 assignment, the original reloads it (adrp+ldr) for the second Stop(); everything else identical.
+        // Inference: lines 456-461 are the first branch of the preview choice. Both branches pick the wide preview here: the original has the copies of both merged.
         void OnCutsceneListChanged(
             const UIID & id)
         {
@@ -453,14 +453,14 @@ namespace Console {
                 }
 
                 UIID idPrimaryCutscene;
-                // Lines 456-461 leave no code; the original assigns the wide preview on line 462
-                // (inlined UIID::operator= at 462 in the DWARF).
-
-
-
-
-                idPrimaryCutscene = UIVID_CONSOLE_CINEMATICS_PREVIEW_WIDE;
-
+                if (tCinematic.nCinematicIndex == 0 || tCinematic.nCinematicIndex == 7)
+                {
+                    idPrimaryCutscene = UIVID_CONSOLE_CINEMATICS_PREVIEW_WIDE;
+                }
+                else
+                {
+                    idPrimaryCutscene = UIVID_CONSOLE_CINEMATICS_PREVIEW_WIDE;
+                }
 
                 UI_GetCutsceneFromID(UIVID_CONSOLE_CINEMATICS_PREVIEW).Stop();
                 UI_GetCutsceneFromID(UIVID_CONSOLE_CINEMATICS_PREVIEW_WIDE).Stop();

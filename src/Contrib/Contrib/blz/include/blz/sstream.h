@@ -111,24 +111,26 @@ protected:
         return this;
     }
 
-    // NON_MATCHING: same instructions and tests as the binary (148 bytes against 152),
-    // but clang places the in / out / end blocks of the `cur` case in a different
-    // order (the binary tests in, then out, then jumps to the join and puts the end
-    // case first); switch and if/else spellings tried give the same layout. (line 185)
+    // line 185; sp stays unset for `cur` when which names neither sequence, as in the binary
     virtual pos_type seekoff(off_type off, ios_base::seekdir way, ios_base::openmode which) {
         if (way == ios_base::cur && (which & (ios_base::in | ios_base::out)) == (ios_base::in | ios_base::out))
             return pos_type(off_type(-1));
         _sync();
-        pos_type sp = off;
-        if (way == ios_base::beg) {
-        } else if (way == ios_base::end) {
-            sp = off_type(m_string.size()) + off;
-        } else if (way == ios_base::cur) {
+        pos_type sp;
+        switch (way) {
+        case ios_base::beg:
+            sp = off;
+            break;
+        case ios_base::cur:
             if (which & ios_base::in)
                 sp = (this->m_gnext - this->m_gbegin) + off;
             else if (which & ios_base::out)
                 sp = (this->m_pnext - this->m_pbegin) + off;
-        } else {
+            break;
+        case ios_base::end:
+            sp = off_type(m_string.size()) + off;
+            break;
+        default:
             return pos_type(off_type(-1));
         }
         return seekpos(sp, which);
