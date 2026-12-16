@@ -199,6 +199,7 @@ static const uint32 PROGRESSION_PERCENT_DISPLAY_SPRINT_TIME = 10; // DWARF UIGam
 void UILoreCommon_DisposeForGame();
 #include "../../../Common/Powers/PowersCommon.h"
 #include "../../../Common/GameSwig.h"
+#include "../../../Common/GizmoSwig.h"
 // X/Client/ImageCollection.cpp:107
 ImageHandle StringToImageHandle(LPCSTR pszName);
 // X/Client/UserInterface/Interface/UIGame.cpp:203; original initializer supplies these fade durations.
@@ -3991,6 +3992,16 @@ void sSetRActorTooltip(const RActor * ptRActor, UIText & tTag)
         float flDist = Vector3D::Distance(wp, wpCamera);
         tTag.SetStereoDepth(flDist);
     } }
+// 2.7.7: the dark alchemy altar keeps its tooltip text even when the usual tooltip test fails.
+static inline BOOL sRActorIsDarkAlchemyAltar(const RActor * ptRActor)
+{
+    if (!ptRActor)
+        return FALSE;
+
+    ActorCommonData * ptACD = ACDTryToGet(ptRActor->idACD);
+    return ptACD && ptACD->GetGizmoType() == ACTORGIZMO_DARKALCHEMY_ALTER;
+}
+
 void sSetRActorTooltip(
     const RActor * ptRActor,
     const Player * ptPlayer,
@@ -4017,7 +4028,7 @@ void sSetRActorTooltip(
     CRefString usTooltipText;
 
     BOOL fUIRActorActive = FALSE;
-    if (RActorGetTooltip(ptRActor, usTooltipText, ptBannerPlayer) &&
+    if ((RActorGetTooltip(ptRActor, usTooltipText, ptBannerPlayer) || sRActorIsDarkAlchemyAltar(ptRActor)) &&
         (usTooltipText.Length() || ptBannerPlayer)) {
 
         tWindow.SetActive(TRUE);

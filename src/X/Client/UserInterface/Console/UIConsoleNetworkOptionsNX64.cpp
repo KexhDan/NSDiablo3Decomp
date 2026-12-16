@@ -110,7 +110,7 @@ public:
         tText.SetText( sLabel, FALSE );
 
 
-        tText.SetTextColor( tListBox.GetSelectedIndex() == nIndex ? crgbaWhite : crgbaGold );
+        tText.SetTextColor( IsItemEnabled( tListBox, nIndex ) ? ( tListBox.GetSelectedIndex() == nIndex ? crgbaWhite : crgbaGold ) : crgbaGray );
     }
 
     // 2.7.7: every row is disabled in a party game with this flag, except in challenge rifts.
@@ -276,6 +276,18 @@ void OnNetworkOptionsAccept( const UIID & id, const int32 nControllerIndex )
     }
 
 
+    // 2.7.7: a party game with this flag keeps its network mode, except in challenge rifts.
+    if ( ::Console::Online::PartyIsInGame() )
+    {
+        ::Console::Online::GameParams tGameParams;
+        ::Console::Online::PartyGetGameParams( tGameParams );
+        if ( tGameParams.unk_14 && tGameParams.m_eGameType != GT_CHALLENGE_RIFTS )
+        {
+            sCloseDialog();
+            return;
+        }
+    }
+
     UIConsoleListBox & tListBox = UI_GetConsoleListBoxFromID( UILIST_CONSOLE_NETWORK_OPTIONS );
     if ( tListBox.GetSelectedIndex() != -1 && ::Console::Online::PartyIsInParty() )
     {
@@ -302,7 +314,7 @@ void OnNetworkOptionsAccept( const UIID & id, const int32 nControllerIndex )
 
 
 
-        const ::Console::Online::PartyOnlineState eNewState = tListBox.GetSelectedIndex();
+        const ::Console::Online::PartyOnlineState eNewState = tListBox.GetSelectedIndex() == NetworkState_LocalCommunication ? ::Console::Online::PARTY_ADHOC : ::Console::Online::PartyOnlineState( 0 );
         const BOOL bWasLocal = ::Console::Online::PartyGetOnlineState() == ::Console::Online::PARTY_ADHOC;
 
         if ( ( eNewState == ::Console::Online::PARTY_ADHOC ) == bWasLocal )

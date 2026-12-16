@@ -7434,6 +7434,9 @@ void sInventoryConfirmItemUse(
 
 
 
+// 2.7.7 item use type 72 (name from its "SanctifyLegendaryItem" strings).
+static const ItemUseType ITEM_USE_SANCTIFY_LEGENDARY = (ItemUseType)72;
+
 static void sDoItemUse(
     ActorCommonData * ptACDItemInSlot,
     const Player * ptPlayer)
@@ -7469,6 +7472,24 @@ static void sDoItemUse(
                     else
                     {
                         tParams.uszMessage = StringListFetch("Inventory:AddSocketsConfirmation");
+                    }
+                    tParams.tCallbacks.pfnOnClickOkButton = OnlineService::internal::function_bind_0_1<void, const UIID &, &sInventoryConfirmItemUse>();
+                    sgtItemUsePromptData.idACDItemToUse = ptACDItemToUse->id;
+                    sgtItemUsePromptData.idACDItemInSlot = ptACDItemInSlot->id;
+                    HubGet().ModalNotificationManagerGet().SetOkCancelNotification(tParams);
+                    SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_CONFIRMATION_OPEN), cgtPSODefaults);
+                }
+                else if (eItemUseType == ITEM_USE_SANCTIFY_LEGENDARY)
+                {
+                    NotificationCreationParams tParams;
+                    tParams.uszTitle = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_GENERAL), "WarningTitle");
+                    if (ItemGetBoundToACD(*ptACDItemInSlot, FALSE) == ACDID_INVALID)
+                    {
+                        tParams.uszMessage = StringListFetch("Inventory:SanctifyLegendaryItemConfirmation_AccountBound");
+                    }
+                    else
+                    {
+                        tParams.uszMessage = StringListFetch("Inventory:SanctifyLegendaryItemConfirmation");
                     }
                     tParams.tCallbacks.pfnOnClickOkButton = OnlineService::internal::function_bind_0_1<void, const UIID &, &sInventoryConfirmItemUse>();
                     sgtItemUsePromptData.idACDItemToUse = ptACDItemToUse->id;
@@ -7976,6 +7997,9 @@ void UIInventory::OnClick(
 
 
 
+
+    case 14:  // a cursor state added after 2.3.1 (unnamed): clicking a slot does nothing
+        break;
 
     default:
         // Inference: original line table places the pickup test at 7944 and the call at 7969 (intervening lines emit no code).

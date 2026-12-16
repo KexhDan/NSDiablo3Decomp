@@ -66,6 +66,9 @@ void SceneCreatePlacePrefetchFrustum(WorldPlace tPlace, Frustum & tFrustum); nam
 // Declared here because their headers are not adopted yet; each comment names the defining file.
 const CmdLineParams * CmdLineGetParams();  // X/Common/Shell/CmdLine.cpp
 CRefString StringListFetch(LPCSTR szLabel);  // X/Common/Definitions/StringListDefinition.cpp
+extern UIID unk_710185ed08;  // the SoloSeasonalHeader window
+extern UIID unk_710185ed10;  // the SoloHardcoreSeasonalHeader window
+
 namespace Console { namespace GamerProfile { BOOL IsSignedInOnline(int32 nUserIdx); void SignOut(int32 nUserIdx); } } namespace Console { namespace GamerProfile { void EnsureNetworkServiceAccountForUser(int32 nUserIndex); uint32 GetNumAvailableHeroes(int32 nUserIdx); } }  // GamerProfileNX64.cpp GamerProfileNX64.cpp ; EnsureNetworkServiceAccountForUser GamerProfileNX64.cpp:1098, GetNumAvailableHeroes :1214
 namespace Console { namespace Screens { void OpenToScreen(int32 eScreen, BOOL bClearHistory, int32 nControllerIndex, BOOL bSkipTransition); } }  // ConsoleScreenManager.cpp
 namespace Console { namespace Online { void PartyRemovePlayer(int32 nControllerIndex); BOOL PartyCanStartGame(); } } namespace Console { namespace Online { void sForceSubmitNetworkRequest(); void PartyLeaveAndRemake(uint32 uFlags); } }  // X/Client/Console/Online.cpp ; sForceSubmitNetworkRequest Online.cpp:1199, PartyLeaveAndRemake :2944
@@ -607,7 +610,7 @@ void MainMenuListSource::UpdateItemUI(const UIConsoleListBox & tListBox, const U
 
 
 extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);
-BOOL MainMenuListSource::IsItemEnabled(const UIConsoleListBox & tListBox, const int32 nIndex)
+inline BOOL MainMenuListSource::IsItemEnabled(const UIConsoleListBox & tListBox, const int32 nIndex)
 {
     switch (m_menuItems[nIndex])
     {
@@ -764,6 +767,8 @@ void Refresh3DBackgroundHeroes()
                 BOOL bIsFemale = (tMember.tHeroDigest->player_flags() >> 1) & 1;
                 BOOL bIsHardcore = tMember.tHeroDigest->player_flags() & 1;
                 sbHeroIsSeasonal = tMember.tAccountDigest && ::Console::UIOnlineActions::IsActiveSeason(tMember.tHeroDigest->season_created(), *tMember.tAccountDigest);
+                // 2.7.7: solo self-found seasonal heroes have their own two headers.
+                BOOL bIsSoloSeasonal = sub_710072e0b0(tMember.tHeroDigest->season_created(), tMember.tHeroDigest->player_flags2());
 
                 VisualEquipment tEquipment; tEquipment.Init();
                 tEquipment.Import(tMember.tHeroDigest->visual_equipment());
@@ -775,8 +780,8 @@ void Refresh3DBackgroundHeroes()
 
 
                 ::Console::Online::GameParams tGameParams;
-                if (::Console::Online::PartyGetGameParams(tGameParams) && tGameParams.m_eGameType == GT_CHALLENGE_RIFTS &&
-                    tGameParams.m_tWeeklyChallengeData.has_hero_snapshot())
+                BOOL bIsWeeklyChallenge = ::Console::Online::PartyGetGameParams(tGameParams) && tGameParams.m_eGameType == GT_CHALLENGE_RIFTS;
+                if (bIsWeeklyChallenge && tGameParams.m_tWeeklyChallengeData.has_hero_snapshot())
                 {
 
                     OnlineService::HeroDigest tHeroDigest;
@@ -795,12 +800,11 @@ void Refresh3DBackgroundHeroes()
                 tHeroManager.ChangeBackgroundHero(eSlot, tHero);
                 if (eSlot == 0)
                 {
-                    ::Console::Online::GameParams tGameParams;
-                    BOOL bIsWeeklyChallenge = ::Console::Online::PartyGetGameParams(tGameParams) && tGameParams.m_eGameType == GT_CHALLENGE_RIFTS;
-
                     UI_GetWindowFromID(UIWND_CONSOLE_MAIN_MENU_HARDCORE).SetActive(!bIsWeeklyChallenge && bIsHardcore && !sbHeroIsSeasonal);
-                    UI_GetWindowFromID(UIWND_CONSOLE_MAIN_MENU_SEASONAL).SetActive(!bIsWeeklyChallenge && !bIsHardcore && sbHeroIsSeasonal);
-                    UI_GetWindowFromID(UIWND_CONSOLE_MAIN_MENU_SEASONAL_HARDCORE).SetActive(!bIsWeeklyChallenge && bIsHardcore && sbHeroIsSeasonal);
+                    UI_GetWindowFromID(UIWND_CONSOLE_MAIN_MENU_SEASONAL).SetActive(!bIsWeeklyChallenge && !bIsHardcore && sbHeroIsSeasonal && !bIsSoloSeasonal);
+                    UI_GetWindowFromID(unk_710185ed08).SetActive(!bIsWeeklyChallenge && !bIsHardcore && sbHeroIsSeasonal && bIsSoloSeasonal);
+                    UI_GetWindowFromID(UIWND_CONSOLE_MAIN_MENU_SEASONAL_HARDCORE).SetActive(!bIsWeeklyChallenge && bIsHardcore && sbHeroIsSeasonal && !bIsSoloSeasonal);
+                    UI_GetWindowFromID(unk_710185ed10).SetActive(!bIsWeeklyChallenge && bIsHardcore && sbHeroIsSeasonal && bIsSoloSeasonal);
                 }
             }
             else

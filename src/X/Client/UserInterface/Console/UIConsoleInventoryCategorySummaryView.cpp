@@ -155,9 +155,9 @@ void sUpdateShardCategoryUI(const UIID & idRoot)
 }
 void sUpdateItemCategoryUI(const UIID & idRoot, const ItemCategory eCategory)
 {
+    const LPCSTR arszTitleLabels[] = {"CategoryTreasureTitle", "CategoryCosmeticsTitle", "CategoryItems2Title", "CategoryGemTitle", "CategoryCraftingTitle"};
+    const LPCSTR arszDescriptionLabels[] = {"CategoryTreasureDescription", "CategoryCosmeticsDescription", "CategoryItems2Description", "CategoryGemDescription", "CategoryCraftingDescription"};
     if (eCategory == CATEGORY_NONE) return;
-    static const LPCSTR arszTitleLabels[] = {"CategoryTreasureTitle", "CategoryCosmeticsTitle", "CategoryItems2Title", "CategoryGemTitle", "CategoryCraftingTitle"};
-    static const LPCSTR arszDescriptionLabels[] = {"CategoryTreasureDescription", "CategoryCosmeticsDescription", "CategoryItems2Description", "CategoryGemDescription", "CategoryCraftingDescription"};
     ShowDetailsMode(idRoot, ITEM_CATEGORY_VIEW);
     UIID idGemBackground = UIIDCreateFromParent(idRoot, ".LayoutRoot.ItemCategory.GemCategoryBackground");
     UI_GetWindowFromID(idGemBackground).SetActive(FALSE);
