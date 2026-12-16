@@ -111,7 +111,7 @@ static blz::unordered_map<const char *, GBID> unk_71019011f8;
 static SNO unk_7101901218[30];
 static SNO unk_71010abbd8 = INVALID_SNO;
 static const char *unk_71010abad8[4] = {"class_clues1", "class_clues2", "class_clues3", "class_clues4"};
-static const char *unk_71010abaf8[7][4] = {
+static const char * const unk_71010abaf8[7][4] = {
     {"p4_SetDung_Clue_Barb_Kings", "p4_SetDung_Clue_Barb_Might", "p4_SetDung_Clue_Barb_Raekor", "p4_SetDung_Clue_Barb_Wastes"},
     {"p4_SetDung_Clue_Cru_Akkhan", "p4_SetDung_Clue_Cru_Roland", "p4_SetDung_Clue_Cru_Seeker", "p4_SetDung_Clue_Cru_Thorns"},
     {"p4_SetDung_Clue_DH_Ess", "p4_SetDung_Clue_DH_Mar", "p4_SetDung_Clue_DH_Nat", "p4_SetDung_Clue_DH_Shadows"},
