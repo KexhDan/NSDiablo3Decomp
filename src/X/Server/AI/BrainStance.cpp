@@ -1176,7 +1176,7 @@ static BOOL sBrainStanceRunGetHitLogic(
     float flChanceToPlayGetHit = 1.0f;
     const float flTargetMax = tACDTarget.GetHitPointsMaxTotal();
 
-    if (flTargetMax >= EPSILON)
+    if (!(flTargetMax < EPSILON))
     {
 
 
@@ -1211,7 +1211,7 @@ static BOOL sBrainStanceRunGetHitLogic(
 
     float flRandom = RandFloat_Internal(SGameGlobalsGet().rng);
 
-    return flRandom <= flChanceToPlayGetHit;
+    return !(flRandom > flChanceToPlayGetHit);
 }
 
 
@@ -1690,7 +1690,7 @@ static void sRefreshSpecialMonsterEngagementTracker(
     ACDID idACDTarget,
     ActorCommonData * ptACDDamageSource)
 {
-    if (idACDTarget != ACDID_INVALID && ptACDDamageSource)
+    if (idACDTarget != ACDID_INVALID && !(ptACDDamageSource == NULL))
     {
         ActorCommonData * ptACDTarget = ACDTryToGet(idACDTarget);
         if (ptACDTarget)
@@ -1710,7 +1710,7 @@ static void sRefreshSpecialMonsterEngagementTracker(
 
 
 
-// NON_MATCHING: 5412 vs 5456 bytes; get-hit/knockback branch layout and spills differ (frame 0xb0 vs 0xc0); tried combined guards and explicit facing-flag clearing.
+
 void BrainUpCallOnDamage(
     PowerAPIDamage & tDamage,
     float * pflDamageDone)
@@ -1968,7 +1968,7 @@ void BrainUpCallOnDamage(
     else if (tACDTarget.IsMonster())
     {
 
-        if (tDamage.eDeliveryMechanism != PDM_DOT)
+        if (!(tDamage.eDeliveryMechanism == PDM_DOT))
         {
 
 
@@ -2023,10 +2023,10 @@ void BrainUpCallOnDamage(
                 }
             }
             // Inference: bit 25 forces get-hit after the recoil result, as in the monster branch.
-            if (sgtAppGlobals.dwDebugFlags & (1 << APP_GLOBAL_ALWAYS_PLAY_GETHIT_BIT))
-            {
-                bPlayGetHitAnim = TRUE;
-            }
+            bPlayGetHitAnim = (sgtAppGlobals.dwDebugFlags & (1 << APP_GLOBAL_ALWAYS_PLAY_GETHIT_BIT)) || bPlayGetHitAnim;
+
+
+
         }
     }
 
@@ -2040,20 +2040,20 @@ void BrainUpCallOnDamage(
     {
         bIsEventWithFacing = FALSE;
     }
-
-
-    if (bIsEventWithFacing)
+    BOOL bHasSource = ptACDDamageSource != NULL;
+    if (bHasSource && bIsEventWithFacing)
     {
-        if (ptACDDamageSource)
-        {
             ActorMovement * ptMove = tACDTarget.GetActorMovement();
             if (ptMove)
             {
                 WorldPlace placeTarget = ptACDDamageSource->GetPlace();
                 ptMove->FaceTarget(placeTarget.wp, FALSE);
             }
-        }
+        bHasSource = TRUE;
     }
+
+
+
     // Inference: the ordinary animation is the default selected by the original conditional chain.
     uint32 dwGetHitAnimTag = TAG_ACTOR_ANIMATION_GETHIT;
     if (tDamage.bCausesTransform)
@@ -2139,7 +2139,7 @@ void BrainUpCallOnDamage(
         }
         else
         { // Inference: an absent source leaves the default direction, as in the original branch.
-            if (ptACDDamageSource)
+            if (bHasSource)
             {
 
                 wvKnockbackDirection = tACDTarget.GetWorldLocation().transform.wp - ptACDDamageSource->GetWorldLocation().transform.wp;
