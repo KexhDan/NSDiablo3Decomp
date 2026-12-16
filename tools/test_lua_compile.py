@@ -13,7 +13,8 @@ SPEC.loader.exec_module(launcher)
 CONTRIB = ROOT / 'src/Contrib/Contrib'
 CONFIG = json.loads((ROOT / 'toolchain/lua/config.json').read_text())
 OLDER_LLVM = {'-aarch64-experiment-separate-csr-stack-bump=true',
-              '-aarch64-experiment-mov-high-first=true', '-aarch64-experiment-reserve-lr=true'}
+              '-aarch64-experiment-mov-high-first=true', '-aarch64-experiment-reserve-lr=true',
+              '-aarch64-experiment-fold-free-zext=true', '-aarch64-experiment-no-sext-shift-extract=true'}
 
 
 class LauncherTests(unittest.TestCase):
