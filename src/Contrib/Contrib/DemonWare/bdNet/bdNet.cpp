@@ -160,7 +160,7 @@ bdBool bdNetImpl::start(const bdNetStartParams & params)
     }
     return success;
 }
-// NON_MATCHING: 3656 vs 3652. The findFirst block (264-272) now has the original's instructions (log duplicated into both branches, pushBack only when not found); what remains is register/stack layout: the original spills numNATHosts (180) to [sp, #28] and its frame is 0x10 larger (0x8b0 vs 0x8a0).
+
 void bdNetImpl::pump()
 {
 
@@ -281,7 +281,7 @@ void bdNetImpl::pump()
             }
 
 
-            if (status != bdGetHostByName::BD_LOOKUP_PENDING && m_currentNatTravHostIndex < numNATHosts)
+            if (m_currentNatTravHostIndex < numNATHosts && status != bdGetHostByName::BD_LOOKUP_PENDING)
             {
 
                 m_getHostByName->quit();
