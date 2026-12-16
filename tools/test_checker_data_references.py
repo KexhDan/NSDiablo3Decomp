@@ -131,6 +131,53 @@ class DataReferenceTests(unittest.TestCase):
         self.assert_wrong(self.check(code, fixtures.data_address(0x2000, RODATA + 0x40),
                                      contents=contents), 'hold different strings')
 
+    def test_number_table_that_looks_like_text(self):
+        """18000 is stored as "PF" and two zero bytes."""
+        def table(*numbers):
+            return struct.pack(f'<{len(numbers)}I', *numbers)
+
+        def check(target, guard, original, *load):
+            load = load or (0xB8687920,)  # ldr w0, [x9, x8, lsl #2]
+
+            def code(at, address):
+                before = fixtures.words(0xB9400028, 0x7100091F, 0x540000A8) if guard else b''  # x8 = 0 to 2
+                at += len(before)
+                return before + fixtures.words(fixtures.adrp(at, address, 9),
+                                               0x91000129 | (address & 0xFFF) << 10, *load, fixtures.RET,
+                                               fixtures.RET)
+            other = table(18000, 18000, 36000, 18000, 144000)
+            return self.check(code(0x1000, RODATA), code(0x2000, target),
+                              contents=({RODATA: original}, {RODATA + 0x20: other}))
+
+        numbers = table(18000, 18000, 36000)
+        sxtw = 0xB868D920  # ldr w0, [x9, w8, sxtw #2]
+        for target, reason in ((0x20, None), (0x24, 'different values'), (0x2C, 'different values')):
+            with self.subTest(target=hex(target)):
+                result = check(RODATA + target, True, numbers, sxtw)
+                if reason:
+                    self.assert_wrong(result, reason)
+                else:
+                    self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
+        # The index may be multiplied before the load: sbfiz x10, x8, #2, #32; ldr w0, [x9, x10].
+        for target, reason in ((0x20, None), (0x24, 'different values'), (0x2C, 'different values')):
+            with self.subTest(multiplied=hex(target)):
+                result = check(RODATA + target, True, numbers, 0x937E7D0A, 0xB86A6920)
+                if reason:
+                    self.assert_wrong(result, reason)
+                else:
+                    self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
+        # Multiplied by 8 instead, it reads past what the check allows for.
+        result = check(RODATA + 0x20, True, numbers, 0x937D7D0A, 0xB86A6920)
+        self.assertEqual((result['status'], result['unverified_data']), ('ok', [hex(RODATA)]))
+        # Without a certain limit on the index, the first number proves nothing.
+        for target in (0x20, 0x24, 0x2C):
+            with self.subTest(unlimited=hex(target)):
+                result = check(RODATA + target, False, numbers)
+                self.assertEqual((result['status'], result['unverified_data']), ('ok', [hex(RODATA)]))
+        # Text read byte by byte is still a string.
+        result = check(RODATA + 0x20, False, b'PF\0', 0x38686920)  # ldrb w0, [x9, x8]
+        self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
+
     def test_empty_string_literal(self):
         contents = ({RODATA: b'first\0\0second\0'},
                     {RODATA + 0x20: b'a\0\0other\0', RODATA + 0x40: b'\1\2\0\0\0\0'})

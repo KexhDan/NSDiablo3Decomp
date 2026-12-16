@@ -393,6 +393,57 @@ there. All SIMD instructions now count as writing only vector registers, except 
 up to 128 instructions may stand in between. Each must still leave the target, entry and base registers
 alone, and the guard and table checks are the same.
 
+### Patch 0031: tables behind other tables, and loads that move their base
+
+A jump table counts only when every jump in the function is understood. Four things kept the checker from
+understanding some of them:
+
+- **Order.** Code behind one table may hold the next one. The second table's address is only known there
+  once the first table's targets are, so the tables are now tried again for as long as that proves another.
+  As before, every table must then pass a second time with all targets in place.
+- **Distance.** The guard may be more than 128 instructions before the jump and branch to it. The branches
+  that lead to the dispatch are now tried as well.
+- **Reused registers.** Once `ADD` has made the target, the code may reuse the registers it came from. Only
+  the target must stay until the jump.
+- **Stores.** Up to sixteen instructions instead of eight may stand between the compare and its branch.
+
+It also **closes a gap**. The disassembler doesn't list the loaded register for loads like
+`LDR Wt,[Xn,#imm]!`, so the checker thought the register still held its old value. A table index replaced
+that way after its range check was accepted. The patch reads these registers from the instruction itself.
+No function marked `O` depended on it.
+
+### Patch 0032: number tables that look like text
+
+An unnamed address that holds the same printable text in both builds counts as the same string. Small
+numbers can look like text too: 18000 is stored as `PF` and two zero bytes. A table that began with
+such a number was accepted as that string, whatever came after it, so a wrong address that landed on
+another 18000 passed. The wrong-reference tests found this in a function that wasn't marked `O` yet and
+in one that was, 1605c0, where two wrong addresses for its second table passed.
+
+An address is now never a string when the code looks up 2, 4, 8 or 16-byte values in it by an index,
+or adds an index multiplied by a power of two to it. Such a table needs the same proof as any other,
+and where patch 0029 knows its size, the whole table is compared before anything else.
+
+Patch 0029 only knew loads that scale the index themselves. When two tables are read with one index,
+the compiler multiplies it once, before both loads (`SBFIZ Xd,Xn,#2,#32`). The size is now known there
+too: the multiplier must equal the load's width, and the register it multiplies needs the same range
+check. 1605c0's tables are proved this way, and every function marked `O` still passes.
+
+### Patch 0033: an index copied long before its range check
+
+The compiler may copy a switch value into two registers at the top of a function, compare one copy
+and look up the table with the other. The checker only followed copies back to the nearest place
+where two paths meet, so it couldn't tell that the two were still equal.
+
+It now finds the registers with equal low halves at that place, over every path from the start of
+the function. Only a plain register move makes two registers equal, and anything that writes one of
+them, a call included, ends it. The index must still have a zero upper half, and after the tables are
+found everything is proved again with all their targets in place.
+
+This changes the expected result of one earlier test. "Another way to the compare" was refused
+because the checker couldn't see along both ways. The copy is the same on both, so it now passes,
+and two new cases where the second way replaces a register are refused.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the

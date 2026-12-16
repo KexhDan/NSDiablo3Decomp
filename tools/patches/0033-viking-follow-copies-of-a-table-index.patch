@@ -1,0 +1,115 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 3282a4a..46cdc61 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -200,6 +200,25 @@ impl Copies {
+         }
+     }
+ 
++    /// Registers known to have equal low halves, and those whose high half is
++    /// zero as well.
++    fn assume(&mut self, equal: &[u32; 31], zeroed: u32) {
++        for first in 0..31 {
++            if equal[first].trailing_zeros() as usize != first {
++                continue;
++            }
++            let low = self.fresh();
++            self.extended.insert(low, low);
++            for reg in (first..31).filter(|reg| equal[first] >> reg & 1 == 1) {
++                if zeroed >> reg & 1 == 1 {
++                    self.regs[reg] = low;
++                } else {
++                    self.extended.insert(self.regs[reg], low);
++                }
++            }
++        }
++    }
++
+     fn fresh(&mut self) -> u32 {
+         self.next += 1;
+         self.next - 1
+@@ -641,6 +660,74 @@ fn global_zeroed(
+     entry(at, &output)
+ }
+ 
++/// Forward must-analysis of the registers whose low halves are equal, over the
++/// whole direct CFG: for each register the set it is equal to, itself included.
++/// Only plain register moves make registers equal. Paths are treated as in
++/// `global_zeroed`.
++fn global_equal(
++    code: &[u32],
++    nodes: &[FlowNode],
++    incoming: &[Vec<usize>],
++    at: usize,
++    optimistic: bool,
++) -> [u32; 31] {
++    let count = nodes.len();
++    let mut reached = vec![false; count];
++    let mut work = if count == 0 { vec![] } else { vec![0] };
++    while let Some(n) = work.pop() {
++        if !reached[n] {
++            reached[n] = true;
++            work.extend(nodes[n].successors.iter().copied().filter(|&t| t < count));
++        }
++    }
++    let mut alone = [0u32; 31];
++    for (reg, set) in alone.iter_mut().enumerate() {
++        *set = 1 << reg;
++    }
++    if at >= count || !reached[at] {
++        return alone;
++    }
++    // Start from "all equal" and only ever remove registers.
++    let all = [(1u32 << 31) - 1; 31];
++    let mut output = vec![all; count];
++    let entry = |n: usize, output: &[[u32; 31]]| -> [u32; 31] {
++        let mut sets = if n == 0 { alone } else { all };
++        for &p in &incoming[n] {
++            if reached[p] {
++                sets.iter_mut().zip(&output[p]).for_each(|(set, other)| *set &= other);
++            } else if !optimistic {
++                return alone;
++            }
++        }
++        sets
++    };
++    let mut queue: std::collections::VecDeque<usize> = (0..count).filter(|&n| reached[n]).collect();
++    while let Some(n) = queue.pop_front() {
++        let mut sets = entry(n, &output);
++        let word = code[n];
++        let (rd, rm) = ((word & 31) as usize, ((word >> 16) & 31) as usize);
++        // MOV of a W or X register, which copies the low half either way.
++        let copy = word & 0x7fe0_ffe0 == 0x2a00_03e0 && rd < 31 && rm < 31;
++        if !(copy && rd == rm) {
++            for &reg in nodes[n].killed.iter().filter(|&&reg| reg < 31) {
++                sets.iter_mut().for_each(|set| *set &= !(1 << reg));
++                sets[reg as usize] = 1 << reg;
++            }
++            if copy {
++                let class = sets[rm] | 1 << rd;
++                (0..31).filter(|reg| class >> reg & 1 == 1).for_each(|reg| sets[reg] = class);
++            }
++        }
++        let old = output[n];
++        sets.iter_mut().zip(&old).for_each(|(set, other)| *set &= other);
++        if sets != old {
++            output[n] = sets;
++            queue.extend(nodes[n].successors.iter().copied().filter(|&t| t < count));
++        }
++    }
++    entry(at, &output)
++}
++
+ fn same(a: Value, b: Value) -> bool {
+     match (a, b) {
+         (Value::Page(x), Value::Page(y)) | (Value::Address(x), Value::Address(y)) => x == y,
+@@ -891,8 +978,8 @@ fn prove(
+         let zeroed = global_zeroed(code, nodes, incoming, path[0], optimistic);
+         for reg in (0..31).filter(|reg| zeroed >> reg & 1 == 1) {
+             values[reg] = Value::Zero32;
+-            copies.extended.insert(reg as u32, reg as u32);
+         }
++        copies.assume(&global_equal(code, nodes, incoming, path[0], optimistic), zeroed);
+         for &at in &path[..path.len() - 1] {
+             copies.step(code[at], &nodes[at]);
+             step(

@@ -74,7 +74,12 @@ private:
     static void SetUpToastStoryboards(FanfareManager::FanfareToast &, BOOL, BOOL, BOOL);
     // 2.7.7: ctor stores {8, NULL, 0, 1.0f} at 0x1d8..0x1f0 and the dtors free the chains;
     // sub_71001635d0 hashes a uint64 key (fmix64) into it and edits a uint32 bitmask value.
-    blz::unordered_map<unsigned long, uint32> unk_1d8;  // 0x1d8
+    // The value is a type of its own: 2.7.7 has separate copies of operator[] and rehash for this map, next
+    // to those of <unsigned long, uint32>. Its name and the member's are not known.
+    struct Unk1d8Value {
+        uint32 uPlayerMask;
+    };
+    blz::unordered_map<unsigned long, Unk1d8Value> unk_1d8;  // 0x1d8
 };
 static_assert(sizeof(FanfareManager) == 0x1f8, "FanfareManager");
 

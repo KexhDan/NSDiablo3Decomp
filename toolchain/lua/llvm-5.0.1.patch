@@ -545,3 +545,38 @@
          continue;
        MachineInstr *Undef = MRI.getVRegDef(Base.getReg());
        if (!Undef->isImplicitDef() || Undef->getParent() != &MBB ||
+--- a/lib/Target/AArch64/AArch64ISelDAGToDAG.cpp
++++ b/lib/Target/AArch64/AArch64ISelDAGToDAG.cpp
+@@ -34,6 +34,14 @@
+ ///
+ namespace {
+
++static cl::opt<bool> ExperimentNoSExtShiftExtract(
++    "aarch64-experiment-no-sext-shift-extract", cl::Hidden, cl::init(false),
++    cl::desc("Keep a shift and its sign extension separate"));
++
++static cl::opt<bool> ExperimentFoldFreeO0Zext(
++    "aarch64-experiment-fold-free-zext", cl::Hidden, cl::init(false),
++    cl::desc("Fold a zero extension that is free into an add or subtract"));
++
+ static cl::opt<bool> ExperimentNoO0WideningConstantMul(
+     "aarch64-experiment-no-o0-widening-constant-mul", cl::Hidden,
+     cl::init(false),
+@@ -646,7 +654,7 @@
+     Reg = N.getOperand(0);
+
+     // Don't match if free 32-bit -> 64-bit zext can be used instead.
+-    if (Ext == AArch64_AM::UXTW &&
++    if (!ExperimentFoldFreeO0Zext && Ext == AArch64_AM::UXTW &&
+         Reg->getValueType(0).getSizeInBits() == 32 && isDef32(*Reg.getNode()))
+       return false;
+   }
+@@ -1727,6 +1735,8 @@
+
+ bool AArch64DAGToDAGISel::tryBitfieldExtractOpFromSExt(SDNode *N) {
+   assert(N->getOpcode() == ISD::SIGN_EXTEND);
++  if (ExperimentNoSExtShiftExtract)
++    return false;
+
+   EVT VT = N->getValueType(0);
+   EVT NarrowVT = N->getOperand(0)->getValueType(0);

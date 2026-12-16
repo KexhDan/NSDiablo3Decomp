@@ -69,16 +69,16 @@ class SwitchTests(unittest.TestCase):
                      original_targets=(40, 48), rebuilt_targets=(40, 48),
                      original_flags=2, rebuilt_flags=2, original_size=None,
                      rebuilt_size=None, owner='src/switch.cpp.obj', section='.rodata.switcher',
-                     bind=True, rebuilt_table=0x4200, original_relocation=False,
+                     bind=True, original_table=0x3100, rebuilt_table=0x4200, original_relocation=False,
                      rebuilt_relocation=False, original_load_flags=5, rebuilt_load_flags=5):
-        original_code = original_code or dispatch(0x1000, 0x3100)
+        original_code = original_code or dispatch(0x1000, original_table)
         rebuilt_code = rebuilt_code or dispatch(0x2000, rebuilt_table)
         original = [('switcher', 0x1000, common.words(*original_code))]
         rebuilt = [('switcher', 0x2000, common.words(*rebuilt_code))]
         original_path = self.root / 'data/main.elf'
         rebuilt_path = self.root / 'build/fixture'
-        with_table(original_path, original, 0x3100,
-                   [0x1000 + target - 0x3100 for target in original_targets],
+        with_table(original_path, original, original_table,
+                   [0x1000 + target - original_table for target in original_targets],
                    original_flags, original_size, original_relocation, original_load_flags)
         with_table(rebuilt_path, rebuilt, rebuilt_table,
                    [0x2000 + target - rebuilt_table for target in rebuilt_targets],
@@ -352,7 +352,127 @@ class SwitchTests(unittest.TestCase):
                 ('copy of the compared register', {}, 'ok'),
                 ('copy of another register', {2: 0x2A0303E9}, 'mismatch'),
                 ('full copy', {2: 0xAA0003E9}, 'mismatch'),
-                ('another way to the compare', {11: 0x17FFFFF9}, 'mismatch')))
+                # Patch 0033 follows both ways; before it, any second way was refused.
+                ('another way to the compare', {11: 0x17FFFFF9}, 'ok'),
+                ('another way that replaces the copy', {10: 0x2A0303E9, 11: 0x17FFFFF9, 3: 0xB50000E1}, 'mismatch'),
+                ('another way that replaces the index', {10: 0x2A0303E0, 11: 0x17FFFFF9, 3: 0xB50000E1}, 'mismatch')))
+
+    def test_registers_reused_after_the_target_is_known(self):
+        # +8: cmp w0,#1; b.hi +48; mov w9,w0; ldrsw x10; add x11,x10,x8; two moves; br x11
+        move = 0xAA0003F4  # mov x20,x0
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x54000128, 0x2A0003E9, 0xB8A9790A, 0x8B08014B, move, move,
+            0xD61F0160, common.RET, common.RET, common.RET], (40, 44), (
+                ('nothing', {}, 'ok'),
+                ('entry and base', {7: 0x5280012A, 8: 0xAA0103E8}, 'ok'),  # mov w10,#9; mov x8,x1
+                ('index', {7: 0x52800129}, 'ok'),
+                ('index not copied', {4: move}, 'mismatch'),
+                ('entry between load and ADD', {6: 0x5280012A, 7: 0x8B08014B}, 'mismatch'),
+                ('base between load and ADD', {6: 0xAA0103E8, 7: 0x8B08014B}, 'mismatch'),
+                ('target', {8: 0x5280012B}, 'mismatch')))
+
+    def test_guard_far_from_the_dispatch(self):
+        def far(at, table, changes):
+            code = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                    0x7100041F, 0x54000009 | 200 << 5, common.RET]  # cmp w0,#1; b.ls +812
+            code += [common.RET] * (203 - len(code))
+            code += [0x2A0003E9, 0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET]
+            for position, word in changes.items():
+                code[position] = word
+            return code
+
+        for name, changes, expected in (
+                ('kept', {}, 'ok'),
+                ('signed condition', {3: 0x5400000D | 200 << 5}, 'mismatch'),
+                ('higher limit', {2: 0x7100081F}, 'mismatch'),
+                ('another register', {2: 0x7100045F}, 'mismatch'),
+                ('entered from above', {202: common.NOP, 4: common.branch(16, 808, False)}, 'mismatch')):
+            with self.subTest(name=name):
+                self.assertEqual(self.check_switch(
+                    original_targets=(828, 832), rebuilt_targets=(828, 832),
+                    original_table=0x3500, rebuilt_table=0x4500,
+                    original_code=far(0x1000, 0x3500, changes),
+                    rebuilt_code=far(0x2000, 0x4500, changes))['status'], expected)
+
+    def test_many_stores_between_the_compare_and_its_branch(self):
+        for count, expected in ((10, 'ok'), (16, 'ok'), (17, 'mismatch')):
+            def code(at, table):
+                return [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF), 0x7100041F,
+                        *[0xA9017FE2] * count, 0x540000E8, 0x2A0003E9, 0xB8A9790A, 0x8B08014A, 0xD61F0140,
+                        common.RET, common.RET, common.RET]
+            targets = tuple((count + 8 + extra) * 4 for extra in (0, 1))
+            with self.subTest(count=count):
+                self.assertEqual(self.check_switch(
+                    original_targets=targets, rebuilt_targets=targets,
+                    original_code=code(0x1000, 0x3100), rebuilt_code=code(0x2000, 0x4200))['status'], expected)
+
+    def test_index_from_a_load_with_writeback(self):
+        # +8: <load>; cmp w0,#1; b.hi +48; <load>; ldrsw x10,[x8,x0,lsl#2]; add; br
+        self.check_layouts(lambda at: [
+            0xB8404C20, 0x7100041F, 0x540000E8, common.NOP, 0xB8A0790A, 0x8B08014A, 0xD61F0140,
+            common.RET, common.RET, common.RET], (36, 40), (
+                ('loaded before the compare', {}, 'ok'),                         # ldr w0,[x1,#4]!
+                ('loaded before it, post-index', {2: 0xB8404420}, 'ok'),
+                ('64 bits loaded', {2: 0xF8408C20}, 'mismatch'),
+                ('sign-extended to 64 bits', {2: 0xB8804C20}, 'mismatch'),
+                ('replaced after the compare', {2: 0xB8404420, 5: 0xB8404C20}, 'mismatch'),
+                ('replaced, post-index', {2: 0xB8404420, 5: 0xB8404420}, 'mismatch'),
+                ('replaced by a byte', {2: 0xB8404420, 5: 0x38401C20}, 'mismatch'),
+                ('first of a pair', {2: 0xB8404420, 5: 0x29C10C20}, 'mismatch'),               # ldp w0,w3,[x1,#8]!
+                ('second of a pair', {2: 0xB8404420, 5: 0x28C10023}, 'mismatch'),              # ldp w3,w0,[x1],#8
+                ('store with writeback', {2: 0xB8404420, 5: 0xB8004C22}, 'ok')))
+
+    def test_index_and_compared_copy_made_before_a_join(self):
+        # +8: mov w9,w0; mov w12,w0; cbz w2,+24; <word>; +24: cmp w12,#1; b.hi +52;
+        # ldrsw x10,[x8,x9,lsl#2]; add; br
+        self.check_layouts(lambda at: [
+            0x2A0003E9, 0x2A0003EC, 0x34000042, common.NOP, 0x7100059F, 0x540000C8,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (44, 48), (
+                ('kept', {}, 'ok'),
+                ('source replaced on one path', {5: 0x2A0103E0}, 'ok'),            # mov w0,w1
+                ('copied again on one path', {5: 0x2A0C03E9}, 'ok'),               # mov w9,w12
+                ('compared copy with its high half', {3: 0xAA0003EC}, 'ok'),       # mov x12,x0
+                ('index with its high half', {2: 0xAA0003E9}, 'mismatch'),         # mov x9,x0
+                ('index replaced on one path', {5: 0x2A0103E9}, 'mismatch'),       # mov w9,w1
+                ('compared copy replaced on one path', {5: 0x2A0103EC}, 'mismatch'),
+                ('call on one path', {5: 0xD63F0060}, 'mismatch'),  # blr x3
+                ('one added on one path', {5: 0x11000529}, 'mismatch'),
+                ('copies of different registers', {2: 0x2A0103E9}, 'mismatch')))
+
+    def test_table_behind_another_table(self):
+        # The second table's address (x12) is set before the first dispatch, and
+        # only the first table leads to the code that uses the second.
+        def nested(at, table, changes):
+            code = [common.adrp(at, table, 8), common.add_immediate(8, 8, table & 0xFFF),
+                    common.adrp(at + 8, table + 8, 12), common.add_immediate(12, 12, (table + 8) & 0xFFF),
+                    0x7100041F, 0x540001C8, 0x2A0003E9,            # cmp w0,#1; b.hi +76; mov w9,w0
+                    0xB8A9790A, 0x8B08014A, 0xD61F0140,            # ldrsw x10,[x8,x9,lsl#2]; add; br
+                    common.NOP,                                    # +40
+                    0x7100043F, 0x540000E8, 0x2A0103E9,            # cmp w1,#1; b.hi +76; mov w9,w1
+                    0xB8A9798A, 0x8B0C014A, 0xD61F0140,            # ldrsw x10,[x12,x9,lsl#2]; add; br
+                    common.NOP, common.RET, common.RET]            # +68
+            for position, word in changes.items():
+                code[position] = word
+            return code
+
+        back = common.branch(72, 40, False)
+        for name, changes, targets, expected in (
+                ('kept', {}, None, 'ok'),
+                ('going round', {18: back}, None, 'ok'),
+                ('going round with another address', {17: 0xAA0103EC, 18: back}, None, 'mismatch'),  # mov x12,x1
+                ('address replaced', {10: 0xAA0103EC}, None, 'mismatch'),
+                ('no guard on the second', {11: common.NOP}, None, 'mismatch'),
+                ('another target in the second', {}, (40, 72, 64, 64), 'mismatch'),
+                ('into the second guard', {}, (48, 72, 60, 64), 'mismatch'),
+                ('second leads past its guard', {}, (40, 72, 44, 64), 'mismatch')):
+            with self.subTest(name=name):
+                # Entries 2 and 3 are relative to the second table, 8 bytes on.
+                usual = (40, 72, 60, 64)
+                both = name != 'another target in the second'
+                self.assertEqual(self.check_switch(
+                    original_targets=(targets or usual) if both else usual, rebuilt_targets=targets or usual,
+                    original_code=nested(0x1000, 0x3100, changes),
+                    rebuilt_code=nested(0x2000, 0x4200, changes))['status'], expected)
 
     def test_rotated_loop_with_a_guard_at_each_entrance(self):
         def rotated(at, table, changes):

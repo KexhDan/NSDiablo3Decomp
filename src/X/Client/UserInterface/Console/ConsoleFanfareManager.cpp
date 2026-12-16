@@ -247,17 +247,18 @@ void FanfareManager::DisplayFanfareForPlayer(uint32 nPlayerIndex, OnlineService:
 
 BOOL FanfareManager::ToggleSharedAchievementFanfare(uint32 nPlayerIndex, OnlineService::AchievementId idAchievement)
 {
-    const uint32 nBit = 1u << nPlayerIndex;
-    blz::unordered_map<unsigned long, uint32>::iterator it = unk_1d8.find(idAchievement);
-    if (it != unk_1d8.end() && (it->second & nBit))
+    BOOL bShown = (unk_1d8[idAchievement].uPlayerMask >> nPlayerIndex) & 1;
+    if (bShown)
     {
-        it->second &= ~nBit;
-        if (it->second == 0)
+        unk_1d8[idAchievement].uPlayerMask &= ~(1u << nPlayerIndex);
+        if (unk_1d8[idAchievement].uPlayerMask == 0)
             unk_1d8.erase(idAchievement);
-        return TRUE;
     }
-    unk_1d8[idAchievement] |= nBit;
-    return FALSE;
+    else
+    {
+        unk_1d8[idAchievement].uPlayerMask |= 1u << nPlayerIndex;
+    }
+    return bShown;
 }
 
 
