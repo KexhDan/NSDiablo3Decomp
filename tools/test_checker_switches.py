@@ -244,6 +244,11 @@ class SwitchTests(unittest.TestCase):
                 ('BFI', {3: 0x331F1461}, 'ok'),
                 ('EOR', {3: 0x521A0021}, 'ok'),
                 ('STRB, register offset', {3: 0x3823685F}, 'ok'),
+                ('LSL by a register', {3: 0x1AC22021}, 'ok'),
+                ('CSET of another register', {3: 0x1A9F17E1}, 'ok'),
+                ('CSET of the index', {3: 0x1A9F17E0}, 'mismatch'),
+                ('LSL of the index', {3: 0x1AC22000}, 'mismatch'),
+                ('ADCS', {3: 0x3A020021}, 'mismatch'),
                 ('load of another register', {3: 0xB9400041}, 'mismatch'),
                 ('load of the index', {3: 0xB9400040}, 'mismatch'),
                 ('index replaced', {3: 0x2A0303E0}, 'mismatch'),
@@ -253,6 +258,57 @@ class SwitchTests(unittest.TestCase):
                 ('CMP of another register', {3: 0x7100047F}, 'mismatch'),
                 ('call', {3: 0xD63F0040}, 'mismatch'),
                 ('branch entered from elsewhere', {11: 0x17FFFFF9}, 'mismatch')))
+
+    def test_code_between_the_table_entry_and_the_jump(self):
+        # +8: cmp w0,#1; b.hi +64; mov w9,w0; ldrsw; mov x20,x0; add; 5 moves; br
+        move = 0xAA0003F4
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x540001A8, 0x2A0003E9, 0xB8A9790A, move, 0x8B08014A,
+            move, move, move, move, move, 0xD61F0140, common.RET, common.RET, common.RET], (56, 60), (
+                ('moves', {}, 'ok'),
+                ('vector move with the number of the target', {8: 0x4EA01C0A}, 'ok'),
+                ('FMUL', {8: 0x1E20082A}, 'ok'),
+                ('FMADD', {8: 0x1F00042A}, 'ok'),
+                ('SCVTF', {8: 0x1E22002A}, 'ok'),
+                ('load of S10', {8: 0xBD40002A}, 'ok'),
+                ('load of S10 before the ADD', {6: 0xBD40002A}, 'ok'),
+                ('load of D10 and D8', {8: 0x6D40202A}, 'ok'),
+                ('FCVTZS to the target', {8: 0x1E38000A}, 'mismatch'),
+                ('FMOV to the target', {8: 0x9E66000A}, 'mismatch'),
+                ('UMOV to the target', {8: 0x0E043C0A}, 'mismatch'),
+                ('FCVTZS to the entry', {6: 0x1E38000A}, 'mismatch'),
+                ('load of the low half of the target', {8: 0xB940002A}, 'mismatch'),
+                ('pair load of the target', {8: 0xA9402823}, 'mismatch'),
+                ('vector load that moves the target', {8: 0xBC404540}, 'mismatch'),
+                ('target replaced', {8: 0xD28000AA}, 'mismatch'),
+                ('base replaced before the ADD', {6: 0xAA0103E8}, 'mismatch'),
+                ('call', {8: 0xD63F0040}, 'mismatch')))
+
+    def test_load_that_overwrites_its_table_address(self):
+        # +8: cmp w0,#1; b.hi +44; mov w9,w0; mov x11,x8; ldrsw x8,[x8,x9,lsl#2]; add x8,x8,x11; br x8
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x54000108, 0x2A0003E9, 0xAA0803EB,
+            0xB8A97908, 0x8B0B0108, 0xD61F0100, common.RET, common.RET, common.RET], (36, 40), (
+                ('copied first', {}, 'ok'),
+                ('no copy', {5: common.NOP}, 'mismatch'),
+                ('copy of something else', {5: 0xAA0103EB}, 'mismatch'),
+                ('copy of the low half', {5: 0x2A0803EB}, 'mismatch'),
+                ('copy moved on', {5: 0x9100110B}, 'mismatch'),
+                ('original moved on', {5: 0x91001108}, 'mismatch'),
+                ('index added instead', {7: 0x8B090108}, 'mismatch')))
+
+    def test_guard_behind_the_taken_edge_of_another_branch(self):
+        # +8: cmp w0,#1; cbz w1,+20; ret; b.hi +48; mov w9,w0; ldrsw; add; br
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x34000041, common.RET, 0x540000E8, 0x2A0003E9,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET], (40, 44), (
+                ('CBZ', {}, 'ok'),
+                ('B.EQ', {3: 0x54000040}, 'ok'),
+                ('another way in', {4: common.NOP}, 'mismatch'),
+                ('another way in with other flags', {4: 0x7100FC1F}, 'mismatch'),
+                ('limit of another register', {2: 0x7100043F}, 'mismatch'),
+                ('no compare', {2: common.NOP}, 'mismatch'),
+                ('other index', {6: 0x2A0103E9}, 'mismatch')))
 
     def test_index_extracted_again_after_the_guard(self):
         # +8: and w11,w0,#7; cmp w11,#1; b.hi +48; nop; and x9,x0,#7; ldrsw; add; br

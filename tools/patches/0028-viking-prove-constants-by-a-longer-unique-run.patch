@@ -1,0 +1,33 @@
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+index afd079d..9334c97 100644
+--- a/viking/src/data_references.rs
++++ b/viking/src/data_references.rs
+@@ -160,13 +160,22 @@ fn count_up_to_two(bytes: &[u8], wanted: &[u8]) -> usize {
+ }
+ 
+ /// An unnamed constant of unknown size is still identified when the bytes at
+-/// both addresses are equal and appear nowhere else in either image.
++/// both addresses are equal and appear nowhere else in either image. Constants
++/// that begin like another one need a longer run to be told apart. A run that
++/// goes on into the next constant only asks for more to agree.
+ fn same_unique_contents(original: &Image, at1: u64, rebuilt: &Image, at2: u64) -> bool {
+-    const LENGTH: u64 = 16;
+-    matches!(same_contents(original, at1, rebuilt, at2, LENGTH), Evidence::Proven)
+-        && original.bytes(at1, LENGTH).map_or(false, |bytes| {
+-            original.appears_once(&bytes) && rebuilt.appears_once(&bytes)
+-        })
++    for length in (16..=64).step_by(8) {
++        if !matches!(same_contents(original, at1, rebuilt, at2, length), Evidence::Proven) {
++            return false;
++        }
++        let Some(bytes) = original.bytes(at1, length) else {
++            return false;
++        };
++        if original.appears_once(&bytes) && rebuilt.appears_once(&bytes) {
++            return true;
++        }
++    }
++    false
+ }
+ 
+ /// Compare initial contents. Pointers must sit at the same places; what they

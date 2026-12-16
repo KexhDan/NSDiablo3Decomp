@@ -1,0 +1,192 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 46e36e6..b25c0ac 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -298,13 +298,16 @@ struct Proof {
+ 
+ // Structural recognition is deliberately narrow. Other branch expressions remain
+ // unresolved, including absolute pointer loads and all tail-call hypotheses.
+-// The LDRSW/ADD/BR triple may be interleaved with up to four scheduled
++// The LDRSW/ADD/BR triple may be interleaved with up to sixteen scheduled
+ // instructions that neither branch nor write any of the three registers.
+ fn neutral(word: u32, regs: &[usize]) -> bool {
+     // Reject any control flow (branch, exception and system classes).
+     if word & 0x1c00_0000 == 0x1400_0000 {
+         return false;
+     }
++    if writes_only_vector(word) {
++        return true;
++    }
+     let rd = (word & 31) as usize;
+     let rn = ((word >> 5) & 31) as usize;
+     let rt2 = ((word >> 10) & 31) as usize;
+@@ -319,6 +322,10 @@ fn neutral(word: u32, regs: &[usize]) -> bool {
+         if (single || pair) && word & (1 << 22) == 0 {
+             return true; // store: writes only memory (and Rn, checked above)
+         }
++        // A vector register has the same number as an unrelated general one.
++        if word & (1 << 26) != 0 && (single || pair) {
++            return true;
++        }
+         if pair && regs.contains(&rt2) {
+             return false;
+         }
+@@ -326,7 +333,20 @@ fn neutral(word: u32, regs: &[usize]) -> bool {
+     !regs.contains(&rd)
+ }
+ 
+-fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize)> {
++/// Floating-point arithmetic and moves between vector registers. Listed by
++/// encoding: the neighbouring forms that write a general register (FCVTZS,
++/// FMOV Xd, UMOV) are left to the caller, which reads their destination.
++fn writes_only_vector(word: u32) -> bool {
++    word & 0xff20_0000 == 0x1e20_0000 && word & 0xfc00 != 0 // FP data processing
++        || word & 0xff00_0000 == 0x1f00_0000 // FMADD and its relatives
++        || word & 0xff3e_fc00 == 0x1e22_0000 // SCVTF, UCVTF from W
++        || word & 0xbfe0_fc00 == 0x0ea0_1c00 // MOV (ORR) of a whole vector
++            && (word >> 16) & 31 == (word >> 5) & 31
++}
++
++/// The register that holds the table for the load, the one added to the entry,
++/// the index and the position of the load.
++fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+     if branch < 2 {
+         return None;
+     }
+@@ -343,7 +363,7 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize)> {
+         if word & 0xffe0_fc00 == 0x8b00_0000 && (word & 31) as usize == target {
+             break at;
+         }
+-        if skipped == 4 || !neutral(word, &[target]) {
++        if skipped == 16 || !neutral(word, &[target]) {
+             return None;
+         }
+         skipped += 1;
+@@ -357,18 +377,20 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize)> {
+         if word & 0xffe0_fc00 == 0xb8a0_7800 {
+             break at;
+         }
+-        if skipped == 4 || !neutral(word, &[target, entry, base]) {
++        if skipped == 16 || !neutral(word, &[target, entry, base]) {
+             return None;
+         }
+         skipped += 1;
+     };
+     let load = code[load_at];
++    // The load may overwrite its own base when the ADD uses a copy of it.
++    let loaded = ((load >> 5) & 31) as usize;
+     if target == 31
+         || entry == 31
+         || base == 31
++        || loaded == 31
+         || entry == base
+         || (load & 31) as usize != entry
+-        || ((load >> 5) & 31) as usize != base
+     {
+         return None;
+     }
+@@ -380,7 +402,7 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize)> {
+     {
+         return None;
+     }
+-    Some((base, ((load >> 16) & 31) as usize, load_at))
++    Some((loaded, base, ((load >> 16) & 31) as usize, load_at))
+ }
+ 
+ fn predecessors(nodes: &[FlowNode]) -> Vec<Vec<usize>> {
+@@ -729,6 +751,8 @@ fn keeps_flags(word: u32) -> bool {
+         || word & 0x1f80_0000 == 0x1300_0000 // bit-field move
+         || word & 0x1f80_0000 == 0x1200_0000 && logical // AND, ORR, EOR immediate
+         || word & 0x1f00_0000 == 0x0a00_0000 && logical // the same, register
++        || word & 0x7fe0_f000 == 0x1ac0_2000 // LSL, LSR, ASR, ROR by a register
++        || word & 0x3fe0_0800 == 0x1a80_0000 // CSEL, CSINC, CSINV, CSNEG
+ }
+ 
+ /// A branch that leaves the flags alone on the way to the next instruction:
+@@ -759,8 +783,8 @@ fn prove(
+     branch: usize,
+     optimistic: bool,
+ ) -> Option<Proof> {
+-    let (base, index, load) = shape(code, branch)?;
+-    if index == 31 || index == base {
++    let (loaded, base, index, load) = shape(code, branch)?;
++    if index == 31 || index == base || index == loaded {
+         return None;
+     }
+     // Search CMP/B.HI or CMP/B.LS, where CMP may also be a SUBS that keeps its
+@@ -771,10 +795,12 @@ fn prove(
+             return None;
+         }
+         let condition = code[guard];
+-        if incoming[guard] != [guard - 1] {
++        // Follow the only way back, which may be the taken edge of a branch on
++        // something else, such as CBZ.
++        let [mut cmp_at] = incoming[guard][..] else {
+             return None;
+-        }
+-        let mut cmp_at = guard - 1;
++        };
++        let mut between = vec![cmp_at];
+         let mut blocked = false;
+         for _ in 0..8 {
+             let passes = passes_flags(code[cmp_at]);
+@@ -783,17 +809,18 @@ fn prove(
+             }
+             // Require the CMP on every entry to the store, including after
+             // the tentative jump-table edges have been added.
+-            if cmp_at == 0
+-                || incoming[cmp_at] != [cmp_at - 1]
+-                || nodes[cmp_at - 1].successors != [cmp_at]
+-                || !passes && nodes[cmp_at].successors != [cmp_at + 1]
+-                || incoming[cmp_at + 1] != [cmp_at]
+-            {
++            let [before] = incoming[cmp_at][..] else {
++                blocked = true;
++                break;
++            };
++            if cmp_at == 0 || !passes && nodes[cmp_at].successors != [cmp_at + 1] {
+                 blocked = true;
+                 break;
+             }
+-            cmp_at -= 1;
++            cmp_at = before;
++            between.push(before);
+         }
++        between.reverse();
+         if blocked {
+             return None;
+         }
+@@ -875,7 +902,7 @@ fn prove(
+             copies.zero_extended(copies.regs[cmp_reg])
+         };
+         // A SUBS that keeps its result may overwrite the register it compared.
+-        for at in cmp_at..guard {
++        for &at in &between {
+             copies.step(code[at], &nodes[at]);
+             step(
+                 &mut values,
+@@ -898,15 +925,21 @@ fn prove(
+         }
+         // A loop-invariant base is materialised before the loop header; take it
+         // from the whole-function must-analysis instead of the local walk.
+-        if !matches!(values[base], Value::Address(_)) {
++        if [loaded, base].iter().any(|&reg| !matches!(values[reg], Value::Address(_))) {
+             let mut global = global_entry(function, code, nodes, incoming, start, optimistic);
+             for at in start..load {
+                 step(&mut global, code[at], function.addr + at as u64 * 4, &nodes[at]);
+             }
+-            if let Value::Address(_) = global[base] {
+-                values[base] = global[base];
++            for reg in [loaded, base] {
++                if let Value::Address(_) = global[reg] {
++                    values[reg] = global[reg];
++                }
+             }
+         }
++        // The load and the ADD must use the same table address.
++        if !same(values[loaded], values[base]) {
++            return None;
++        }
+         let Value::Address(table) = values[base] else {
+             return None;
+         };
