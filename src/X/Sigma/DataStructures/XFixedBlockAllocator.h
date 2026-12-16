@@ -488,6 +488,7 @@ inline void* FixedBlockAllocator::Alloc_Tracked() {
     if (m_ptFreeList != NULL) {
         ptr = m_ptFreeList;
         m_ptFreeList = m_ptFreeList->m_pNext;
+        m_nFreeBlockCount--;
     } else {
         if (m_nMaxBlockAlloced >= m_nBlockCount) {
             return NULL;
@@ -525,12 +526,11 @@ inline void* FixedBlockAllocator::Alloc_Tracked() {
 
 
 
-
         ptr = _GetBlock(m_nMaxBlockAlloced);
         m_nMaxBlockAlloced++;
+        m_nFreeBlockCount--;
     }
 
-    m_nFreeBlockCount--;
     return ptr;
 }
 
