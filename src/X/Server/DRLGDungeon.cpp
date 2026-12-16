@@ -5859,7 +5859,7 @@ void DRLGDungeonGenerator::CmdRemoveDeadEnds(
 
 
 
-                while (nDeadEndCnt > nMaxDeadEndCnt || nDeadEndLength > nMaxDeadEndLen)
+                for (; nDeadEndCnt > nMaxDeadEndCnt || nDeadEndLength > nMaxDeadEndLen; nTotalTilesConsidered++)
                 {
 
 
@@ -5881,9 +5881,9 @@ void DRLGDungeonGenerator::CmdRemoveDeadEnds(
 
 
 
-                    nTotalTilesConsidered++;
                     ptTile = ptTileNext;
                 }
+
 
 
 
@@ -10131,7 +10131,7 @@ int32 DRLGDungeonGenerator::ConnectExits(
     return nExitAddedCnt;
 }
 
-// NON_MATCHING: 600 vs 592 B; the original keeps nTotalTilesConsidered as a conditional increment (cmp; cinc lt; b.lt), ours becomes a pre-incremented counter
+
 int32 DRLGDungeonGenerator::ConnectDRLGTiles(
     DRLGTileConnectTechnique nTechnique,
     int32 nMaxExitsToAddPerTile)

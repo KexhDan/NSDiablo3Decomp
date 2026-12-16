@@ -1445,9 +1445,10 @@ BOOL SItemUpgradeJewel(ActorCommonData & tACDItem, int32 nUpgradeRanks, ActorCom
     {
         if (nJewelRank < it->second.unk_0 && nJewelRankNew >= it->second.unk_0)
         {
+            GBID gbidAffix = it->first;
             D3::Items::Generator tGenerator;
             ItemGeneratorPopulateFromACDID(tACDItem, tGenerator, TRUE);
-            ItemsAddItemAffixGBID(tACDItem, it->first, tGenerator.flags() & (1 << IGF_IDENTIFIED_BIT), tGenerator.item_quality_level(), FALSE, NULL);
+            ItemsAddItemAffixGBID(tACDItem, gbidAffix, tGenerator.flags() & (1 << IGF_IDENTIFIED_BIT), tGenerator.item_quality_level(), FALSE, NULL);
             it->second.unk_4 = TRUE;
         }
     }
@@ -1547,7 +1548,6 @@ extern "C" void sub_71007e02c0(ActorCommonData & tACDItem, const AttributeSpecif
     }
     FastAttribSetValue(tACDItem.idFastAttrib, tKey, tValue);
 }
-
 
 
 
