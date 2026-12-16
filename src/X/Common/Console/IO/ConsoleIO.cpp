@@ -413,37 +413,37 @@ static void sRemoveArchiveFromGlobalList(CPKArchiveReader * ptArchive)
 
             if (stGlobalFileMap.Lookup(info.dwHash, ptGlobalFileInfo))
             {
-                while (ptGlobalFileInfo)
+                while (ptGlobalFileInfo && ptGlobalFileInfo->ptArchive != ptArchive)
                 {
-                    if (ptGlobalFileInfo->ptArchive == ptArchive)
-                    {
-                        if (ptLastInfo)
-                        {
-                            ptLastInfo->ptNextInfo = ptGlobalFileInfo->ptNextInfo;
-                        }
-                        else if (ptGlobalFileInfo->ptNextInfo)
-                        {
-
-
-
-
-
-
-
-
-
-
-                            stGlobalFileMap.SetAt_Tracked(info.dwHash, ptGlobalFileInfo->ptNextInfo);
-                        }
-                        else
-                        {
-                            stGlobalFileMap.RemoveAt(info.dwHash);
-                        }
-                        break;
-                    }
                     ptLastInfo = ptGlobalFileInfo;
                     ptGlobalFileInfo = ptGlobalFileInfo->ptNextInfo;
                 }
+                if (ptGlobalFileInfo)
+                {
+                    if (ptLastInfo)
+                    {
+                        ptLastInfo->ptNextInfo = ptGlobalFileInfo->ptNextInfo;
+                    }
+                    else if (ptGlobalFileInfo->ptNextInfo)
+                    {
+
+
+
+
+
+
+
+
+
+
+                        stGlobalFileMap.SetAt_Tracked(info.dwHash, ptGlobalFileInfo->ptNextInfo);
+                    }
+                    else
+                    {
+                        stGlobalFileMap.RemoveAt(info.dwHash);
+                    }
+                }
+
             }
         }
     }
