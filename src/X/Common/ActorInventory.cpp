@@ -9211,7 +9211,7 @@ void ACDInventoryEquippedItemsChanged(ActorCommonData & tACD)
 void ACDInventoryUpdateSkillButtons(ActorCommonData & tACD);  /* ActorInventory.cpp:8692 */  void SACDInventoryRemoveIllegalItems(ActorCommonData & tACD);  /* :12937 */  void SACDInventoryRestoreIllegalItems(ActorCommonData & tACD);  /* :13065 */
 
 
-static void sUpdateSetItems(ActorCommonData & tACD)
+__attribute__((noinline)) static void sUpdateSetItems(ActorCommonData & tACD)
 {
 
 
