@@ -491,8 +491,8 @@ static_assert(sizeof(RiftJoinMessage) == 0x18, "RiftJoinMessage");
 
 struct RiftStartAcceptedMessage {  // size 0x10
     RequiredMessageHeader tHeader;  // 0x00
-    int32 unk_08;  // 0x08
-    BOOL unk_0c;  // 0x0c
+    int32 nRiftLevel;  // 0x08  greater rift tier index, -1 for a normal rift
+    BOOL bEmpowered;  // 0x0c
 };
 static_assert(sizeof(RiftStartAcceptedMessage) == 0x10, "RiftStartAcceptedMessage");
 

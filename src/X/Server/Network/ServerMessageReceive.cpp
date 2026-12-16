@@ -4144,15 +4144,14 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
                 break;
             }
 
-            const IntDataMessage * ptRiftMessage = (const IntDataMessage *)pMessage;
-            BOOL bEmpowered = FALSE;
-
-            int32 nRiftLevel = ptRiftMessage->nData;
-            if (nRiftLevel > 0)
-            {
-                bEmpowered = (nRiftLevel >> 30) & 1;
-                nRiftLevel &= ~(1 << 30);
-            }
+            // The console client (UIConsoleRiftEntry sConfirmSelection) sends the
+            // rift level and the empowered choice as two fields. Reading it as an
+            // IntDataMessage with the empowered bit packed into bit 30 dropped the
+            // choice, so empowered greater rifts were never charged or rewarded
+            // (issue 455).
+            const RiftStartAcceptedMessage * ptRiftMessage = (const RiftStartAcceptedMessage *)pMessage;
+            int32 nRiftLevel = ptRiftMessage->nRiftLevel;
+            BOOL bEmpowered = ptRiftMessage->bEmpowered && nRiftLevel >= 0;
 
             if (nRiftLevel >= 0 &&
                 ptACDPlayer->AttributesGetInt(ATTRIBUTE_LEVEL) != 70)
