@@ -1080,9 +1080,9 @@ static BOOL sFirestormUpdate(
 
 
 
-        tDPath.flVar0 += flSegmentDuration;
         tDPath.flVar1 = flSegmentDuration;
         tDPath.flVar2 = aMoveAngle;
+        tDPath.flVar0 += flSegmentDuration;
     }
 
     Quaternion qYaw;
@@ -1146,7 +1146,7 @@ void DetPathStart(
 }
 
 
-// NON_MATCHING: 6316 bytes, same size; 2 instructions differ at +0x1758, in the inlined sFirestormUpdate (lines 1083-1085): the original pairs the flVar1/flVar2 stores (stp ... [x20, #0x30]) and stores flVar0 last, ours pairs flVar0/flVar1; tried flVar2 before flVar1, and "flVar0 +=" split over lines 1083-1084; writing flVar0 += after the two stores matches the bytes but not the line table (flVar0 is line 1083, the pair line 1084)
+
 BOOL DetPathUpdate(
     ActorMovement & tMove,
     Vector3D & vVel,

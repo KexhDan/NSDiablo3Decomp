@@ -917,7 +917,7 @@ void UIText::ShrinkToFit()
 }
 
 
-// NON_MATCHING: 1732 bytes. The empty GetLineCount path follows the reset block in this build; the original places it before.
+
 void UIText::sTruncateIfNecessary()
 
 {
@@ -926,7 +926,7 @@ void UIText::sTruncateIfNecessary()
     BOOL fResizeToFit = (m_uTCFlags & ((1 << UITCF_RESIZE_TO_FIT_HORIZONTAL_BIT) | (1 << UITCF_RESIZE_TO_FIT_VERTICAL_BIT))) && m_vecMaxDim == Vector2D(-1.0f, -1.0f);
     BOOL fShrinkToFit = (m_uTCFlags >> UITCF_SHRINK_TO_FIT_BIT) & 1;
 
-    if (!fShrinkToFit && !fResizeToFit && m_nLinesBeforeTruncation > 0 &&
+    if (m_nLinesBeforeTruncation > 0 && !fResizeToFit && !fShrinkToFit &&
 
 
         !IsType(UIT_EDIT) &&
