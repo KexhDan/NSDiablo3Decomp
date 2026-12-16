@@ -421,16 +421,16 @@ void SetThreadAffinity(Thread thread, uint32 dwAffinityMask)
 // line 342
 bool SetPriority(Thread thread, EThreadPriority priority)
 {
-    Thread phy_thread = thread;
-    if (thread->worker != NULL && System_Thread::WorkerPhysical(thread->worker) != thread)
+    if (thread->worker == NULL || System_Thread::WorkerPhysical(thread->worker) == thread)
     {
-        phy_thread = System_Thread::WorkerPhysical(thread->worker);
-        if (System_Thread::WorkerLogical(thread->worker) != thread)
-        {
-            return false;
-        }
+        return System_Thread::InternalSetPriority(thread, priority);
     }
-    return System_Thread::InternalSetPriority(phy_thread, priority);
+    if (System_Thread::WorkerLogical(thread->worker) != thread)
+    {
+        return false;
+    }
+    return System_Thread::InternalSetPriority(System_Thread::WorkerPhysical(thread->worker), priority);
+
 }
 
 // line 399

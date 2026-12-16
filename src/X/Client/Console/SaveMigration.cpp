@@ -634,8 +634,8 @@ void sOnImportConfirmation(int32 nUserIndex, SaveMigrationCallback pfnCallback, 
         ptMigrationData->mutable_account()->mutable_console_data()->clear_avenger_data();
         MergeLegacyLicenses(*ptMigrationData);
 
-        if (GamerProfile::GetAccount(nUserIndex).console_data().has_bnet_account())
-            ptMigrationData->mutable_account()->mutable_console_data()->set_has_bnet_account(true);
+
+
 
         s_bInProgress = TRUE;
         GamerProfile::ImportSave(nUserIndex, ptMigrationData, TRUE, OnlineService::internal::function_binder_3<void, int32, SaveMigrationCallback, GamerProfile::ImportSaveResult>::bind<&sOnImportSaveComplete>(nUserIndex, pfnCallback));

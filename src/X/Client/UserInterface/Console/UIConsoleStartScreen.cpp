@@ -467,7 +467,7 @@ void OnGameInviteAccepted(int32 nUserIdx)
 
     sDoSignIn(TRUE, nUserIdx);
 }
-// NON_MATCHING: the original tests (bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) before the UIEULA result (tbz then cbnz); ours tests them in the other order. The bitwise form below is the closest of 16 variants, not the original spelling.
+
 void OnUpdate(
     const UIID &)
 {
@@ -479,8 +479,8 @@ void OnUpdate(
 
     if (!UIFirstTimeFlow::Console::IsActive()
         && !UIWhatsNew::Console::IsVisible()
-        && (!UIEULA::Console::IsVisible() & (bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow))
-        && s_bCutscenePlaying == FALSE && s_bSigningIn == FALSE)
+        && ((bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) & (!UIEULA::Console::IsVisible() & !s_bCutscenePlaying) & !s_bSigningIn))
+
     {
 
 
