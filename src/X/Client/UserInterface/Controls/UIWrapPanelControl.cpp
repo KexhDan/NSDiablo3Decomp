@@ -153,9 +153,9 @@ inline void UIWrapPanel::RelayoutChild(UIWindow * ptWindow, Vector2D & vecOffset
     Vector2D vecNewOffset = vecOffset;
     if (m_fStackVertically)
     {
-        if (vecChildDim.y + vecOffset.y > m_vecDim.y - m_vecMarginBottomRight.y)
+        if (vecNewOffset.y + vecChildDim.y > m_vecDim.y - m_vecMarginBottomRight.y)
         {
-            vecNewOffset.x = vecOffset.x + (m_flContentStripSize + m_flHSpacing);
+            vecNewOffset.x += m_flContentStripSize + m_flHSpacing;
             vecNewOffset.y = m_vecMarginTopLeft.y;
             m_flContentStripSize = vecChildDim.x;
             vecOffset = vecNewOffset;
@@ -167,10 +167,10 @@ inline void UIWrapPanel::RelayoutChild(UIWindow * ptWindow, Vector2D & vecOffset
     }
     else
     {
-        if (vecChildDim.x + vecOffset.x > m_vecDim.x - m_vecMarginBottomRight.x)
+        if (vecNewOffset.x + vecChildDim.x > m_vecDim.x - m_vecMarginBottomRight.x)
         {
             vecNewOffset.x = m_vecMarginTopLeft.x;
-            vecNewOffset.y = vecOffset.y + (m_flContentStripSize + m_flVSpacing);
+            vecNewOffset.y += m_flContentStripSize + m_flVSpacing;
             m_flContentStripSize = vecChildDim.y;
             vecOffset = vecNewOffset;
         }
@@ -214,7 +214,7 @@ inline void UIWrapPanel::GetStartingLayout(int32 nStartingChildIndex, Vector2D &
     const int32 nNumChildren = GetChildList().size();
     if (nStartingChildIndex == nNumChildren)
     {
-        if (nStartingChildIndex < 0 || m_fReverseOrder)
+        if (m_fReverseOrder || nStartingChildIndex < 0)
             return;
     }
     else if (nStartingChildIndex < 0)

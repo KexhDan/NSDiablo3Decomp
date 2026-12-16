@@ -422,6 +422,7 @@ void UITutorial::sUpdatePosition()
     {
         return;
     }
+    Vector2D vecTutorialTL, vecTutorialDim, vecPos;
 
 
 
@@ -446,7 +447,6 @@ void UITutorial::sUpdatePosition()
 
 
     UIWindow & tWndAnchored = UI_GetWindowFromID(UIIDCreateFromParent(GetID(), ".anchored"));
-    Vector2D vecTutorialTL, vecTutorialDim, vecPos;
     tWndAnchored.GetRelativePosition(vecTutorialTL, vecTutorialDim);
     Rect2D rectParent;
     if (GetParentID() != GetUIIDNone())
@@ -479,6 +479,7 @@ void UITutorial::sUpdatePosition()
 
     if (m_eStyleOverride != TILEDSTYLE_NONE)
     {
+        eTiledStyle = m_eStyleOverride;
         switch (m_eStyleOverride)
         {
         case TILEDSTYLE_TUTORIAL_TL:
@@ -492,7 +493,6 @@ void UITutorial::sUpdatePosition()
             vecUIC.x = -vecUIC.x;
             break;
         }
-        eTiledStyle = m_eStyleOverride;
     }
 
 
