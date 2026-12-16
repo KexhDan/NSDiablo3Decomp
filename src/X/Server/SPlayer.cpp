@@ -2622,6 +2622,52 @@ void PlayerSendHeroStateCurrencyToClient(
 
 
 
+extern "C" BOOL sub_7100506d10(const Player & tPlayer, GBID gbidItem, LegendaryPowerSlotType eSlotType);  // X/Common/Items.cpp
+uint64 ItemGenerateConsoleEquipmentManagerID(const ActorCommonData & tACDItem);  // X/Common/Items.cpp
+
+// 2.7.7 only; the names of these two helpers are invented. The original folds both into the function below.
+static inline ACDID sMatchLoadoutSoulShard(const ActorCommonData * ptACDItem, GBID gbidSoulShard, const uint64 & uSoulShardIdLow)
+{
+    if (!ptACDItem || !ptACDItem->IsItem() || ptACDItem->GetGBHandle().gbid != gbidSoulShard)
+        return ACDID_INVALID;
+    const Actor * ptActor = ActorTryToGet((ActorID)ptACDItem->idOwner);
+    if (!ptActor || ItemGenerateConsoleEquipmentManagerID(*ptACDItem) != uSoulShardIdLow)
+        return ACDID_INVALID;
+    return ptActor->idACD;
+}
+
+// Looks for the saved soul shard among the player's items and in their sockets.
+static inline ACDID sFindLoadoutSoulShard(ACDID idACDPlayer, GBID gbidSoulShard, const uint64 & uSoulShardIdLow)
+{
+    ActorCommonData * ptACDPlayer = ACDTryToGet(idACDPlayer);
+    if (!ptACDPlayer)
+        return ACDID_INVALID;
+
+    InventoryIterator tIt(ptACDPlayer);
+    while (ACDInventoryIterate(tIt))
+    {
+        ACDID idACDFound = sMatchLoadoutSoulShard(ACDTryToGet(tIt.m_idItem), gbidSoulShard, uSoulShardIdLow);
+        if (idACDFound != ACDID_INVALID)
+            return idACDFound;
+
+        const ActorCommonData * ptACDItem = ACDTryToGet(tIt.m_idItem);
+        if (!ItemHasSockets(*ptACDItem))
+            continue;
+
+        int32 nSockets = ptACDItem->AttributesGetInt(ATTRIBUTE_SOCKETS);
+        for (int32 nSocket = 0; nSocket < nSockets; nSocket++)
+        {
+            IVector2D tPoint(0, nSocket);
+            ACDID idACDSocketed = ACDInventoryGetSquareItem(*ptACDItem, SLOT_ITEM_SOCKETS, tPoint);
+            idACDFound = sMatchLoadoutSoulShard(ACDTryToGet(idACDSocketed), gbidSoulShard, uSoulShardIdLow);
+            if (idACDFound != ACDID_INVALID)
+                return idACDFound;
+        }
+    }
+    return ACDID_INVALID;
+}
+
+#line 2625 "X/Server/SPlayer.cpp"
 void PlayerSendHeroStateLoadoutToClient(
     Player & tPlayer,
     int32 nLoadoutIndex,
@@ -2635,7 +2681,7 @@ void PlayerSendHeroStateLoadoutToClient(
     PlayerList listPlayers(PlayerListGetElementPool());
     PlayerListGetSingle(listPlayers, tPlayer);
 
-    const LoadoutSavedData & tLoadout = tPlayer.tLoadouts[nLoadoutIndex];
+    LoadoutSavedData & tLoadout = tPlayer.tLoadouts[nLoadoutIndex];
     if (tLoadout.bEmpty)
     {
         PlayerLoadoutTabIconMessage tMessage;
@@ -2643,6 +2689,23 @@ void PlayerSendHeroStateLoadoutToClient(
         tMessage.nTabIcon = tLoadout.nTabIcon;
         MessageSendToClient(listPlayers, SMSG_LOADOUT_EMPTY, &tMessage, sizeof(tMessage));
         return;
+    }
+
+    for (int32 i = 0; i < 4; i++)
+    {
+        if (!sub_7100506d10(tPlayer, tLoadout.gbidLegendaryPowers[i], (LegendaryPowerSlotType)i))
+            tLoadout.gbidLegendaryPowers[i] = GBID_NONE;
+    }
+
+    for (int32 i = 0; i < NUM_PLAYER_BODYSLOTS; i++)
+    {
+        LoadoutItemData & tLoadoutItem = tLoadout.tEquipment[i];
+        if (tLoadoutItem.uSoulShardIdLow != 0)
+        {
+            ActorCommonData * ptACDSoulShard = ACDTryToGet(sFindLoadoutSoulShard(tPlayer.idPlayerACD, tLoadoutItem.gbidSockets[0], tLoadoutItem.uSoulShardIdLow));
+            if (ptACDSoulShard)
+                tLoadoutItem.unk_20 = ptACDSoulShard->ann;
+        }
     }
 
     PlayerLoadoutDataMessage tMessage;
@@ -2661,6 +2724,7 @@ void PlayerSendHeroStateLoadoutToClient(
 
 
 
+#line 2664 "X/Server/SPlayer.cpp"
 void PlayerSendHeroStateAllLoadoutsToClient(
     Player & tPlayer)
 {
@@ -14991,6 +15055,10 @@ void sPlayerGiveRewardCosmetic(Player & player, OnlineService::RewardId rewardId
 
 
 
+extern "C" BOOL sub_71004f8950(GBID gbidItem);  // X/Common/Items.cpp
+extern "C" void sub_71005285b0(const LoadoutItemData & tLoadoutItem, XPooledDataIDList & listACDIDSocketables);  // X/Common/Player.cpp
+
+#line 14994 "X/Server/SPlayer.cpp"
 static void sPlayerLoadoutEquipGems(
     ActorCommonData & tACDItem,
     XPooledDataIDList & listACDIDSocketables,
@@ -15005,6 +15073,10 @@ static void sPlayerLoadoutEquipGems(
     for (int32 nSocket = 0; nSocket < tLoadoutItem.nSocketsCount && nSocket < nSocketsTotal; nSocket++)
     {
         GBID gbidDesiredSocketable = tLoadoutItem.gbidSockets[nSocket];
+        if (sub_71004f8950(gbidDesiredSocketable))
+        {
+            sub_71005285b0(tLoadoutItem, listACDIDSocketables);
+        }
 
         POS posSocketables = listACDIDSocketables.GetHeadPosition();
         while (posSocketables)
@@ -15690,15 +15762,18 @@ void SPlayerLoadout_Equip(
     }
 
 
-    for (int32 nBodySlot = 0; nBodySlot < NUM_PLAYER_BODYSLOTS; nBodySlot++)
+    // 2.7.7: the left hand again, then every other slot twice.
+    sPlayerLoadoutEquipItemSlot(ptACDPlayer, tLoadout, SLOT_PLAYER_LEFT_HAND, listACDIDSocketables, listACDIDRemovedItems, bDropToStash, NULL);
+    for (int32 nPass = 0; nPass < 2; nPass++)
     {
-        InventorySlotType eInvSlot = SLOT_PLAYER_BODYSLOT_START + nBodySlot;
-        if (eInvSlot == SLOT_PLAYER_RIGHT_HAND || eInvSlot == SLOT_PLAYER_LEFT_HAND)
-            continue;
+        for (int32 nBodySlot = 0; nBodySlot < NUM_PLAYER_BODYSLOTS; nBodySlot++)
+        {
+            InventorySlotType eInvSlot = SLOT_PLAYER_BODYSLOT_START + nBodySlot;
+            if (eInvSlot == SLOT_PLAYER_RIGHT_HAND || eInvSlot == SLOT_PLAYER_LEFT_HAND)
+                continue;
 
-
-
-        sPlayerLoadoutEquipItemSlot(ptACDPlayer, tLoadout, eInvSlot, listACDIDSocketables, listACDIDRemovedItems, bDropToStash, NULL);
+            sPlayerLoadoutEquipItemSlot(ptACDPlayer, tLoadout, eInvSlot, listACDIDSocketables, listACDIDRemovedItems, bDropToStash, NULL);
+        }
     }
 
 
