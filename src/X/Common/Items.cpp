@@ -4548,6 +4548,9 @@ int32 ItemGetMaxNumberOfSockets(const ActorCommonData & tACDItem)
 
 
 
+extern "C" BOOL sub_710048bfd0(InventorySlotType eSlot, const ActorCommonData & tOwner, ACDID idSkipped);  // ActorInventory.cpp
+extern "C" BOOL sub_71004f88d0(const ActorCommonData * ptACDItem);
+
 SocketReason ItemCanSocketInto(
     const ActorCommonData & tACDItemToSocket,
     ActorCommonData & tACDItemSocketedInto)
@@ -4584,7 +4587,7 @@ SocketReason ItemCanSocketInto(
     if (ItemIsEquipped(tACDItemSocketedInto))
     {
 
-        int32 nRequiredLevel = ItemGetLevelRequirement(tACDItemToSocket.hGB.gbid, &tACDItemToSocket, 0);
+        int32 nRequiredLevel = ItemGetLevelRequirement(tACDItemToSocket.hGB.gbid, &tACDItemToSocket, 0); nRequiredLevel = sub_71004b8900(ptACDOwner, nRequiredLevel);
         int32 nOwnerLevel = ptACDOwner->AttributesGetInt(ATTRIBUTE_LEVEL);
         if (nOwnerLevel < nRequiredLevel)
         {
@@ -4662,11 +4665,21 @@ SocketReason ItemCanSocketInto(
         {
             return SOCKET_REASON_UNIQUE_EQUIPPED;
         }
-    }
 
+        // 2.7.7: these gems also need the equipped-slot rule below to allow another one.
+        if (sub_71004f88d0(&tACDItemToSocket))
+        {
+            const InventoryLocation * ptInvLoc = tACDItemSocketedInto.TryToGetInventoryLocation();
+            if (ptInvLoc && !sub_710048bfd0(ptInvLoc->eSlot, *ptACDOwner, tACDItemSocketedInto.id))
+            {
+                return SOCKET_REASON_UNIQUE_EQUIPPED;
+            }
+        }
+    }
 
     return SOCKET_REASON_SUCCESS;
 }
+#line 4670
 
 
 static int32 sItemTypeGetNumParents(GBID gbidItemType)

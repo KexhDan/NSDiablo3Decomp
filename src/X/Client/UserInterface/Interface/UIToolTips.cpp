@@ -54,6 +54,8 @@ void UIToolTips_Nothing(const UIID &)
 {
 }
 
+extern "C" BOOL sub_71004b8ae0(const ActorCommonData * ptACD);  // Player.cpp, the bonus that also refills rest experience
+
 CRefString sTooltipExperienceForACD(ACDID idACD)
 {
     ActorCommonData & tACD = ACDGet(idACD);
@@ -115,7 +117,13 @@ CRefString sTooltipExperienceForACD(ACDID idACD)
         float flRestXPBonusPct = tACD.AttributesGetFloat(ATTRIBUTE_REST_EXPERIENCE_BONUS_PCT) * 100.0f;
         CRefString usRestXPBonusPct = UnicodeText::FormatNumber(flRestXPBonusPct, TRUE, FNS_NORMAL, 2, 2, XLOCALE_INVALID);
         CRefString usRestXP = UnicodeText::FormatNumber(nRestXP, TRUE, FNS_NORMAL, XLOCALE_INVALID);
-        CRefString usRestXPTip = LocalizedSprintf(StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_UI_TOOLTIPS), "TipBonusExperience"), usRestXPBonusPct.str(), usRestXP.str(), NULL);
+        CRefString usRestXPTip;
+        CRefString usRestXPFormat;
+        if (sub_71004b8ae0(&tACD))
+            usRestXPFormat = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_UI_TOOLTIPS), "TipBonusExperience_p75");
+        else
+            usRestXPFormat = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_UI_TOOLTIPS), "TipBonusExperience");
+        usRestXPTip = LocalizedSprintf(usRestXPFormat, usRestXPBonusPct.str(), usRestXP.str(), NULL);
         usExpTip += "\n";
         usExpTip += usRestXPTip;
     }

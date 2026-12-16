@@ -1991,6 +1991,13 @@ void CHero::OnCharacterKilled(Player * ptPlayer, SNO snoKiller, MonsterRarity eK
         }
 
         tHeroConsoleData.set_killer_name(usKiller);
+
+        // 2.7.7 also keeps the paragon level the hero died with.
+        ActorCommonData * ptACDPlayer = ACDTryToGet(ptPlayer->idPlayerACD);
+        if (ptACDPlayer)
+        {
+            tHeroProfile.set_alt_level_at_death(ptACDPlayer->AttributesGetInt(ATTRIBUTE_ALT_LEVEL));
+        }
     }
 }
 

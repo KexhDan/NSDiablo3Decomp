@@ -496,6 +496,10 @@ InternalCategoryDefinition * AchievementsStaticData::CreateInternalCategoryDefin
         {
             internalCategoryDefinition->m_flags |= 4;
         }
+        else if (Blizzard::String::Equal(attribute.key().c_str(), "SoloSeasonJourney"))
+        {
+            internalCategoryDefinition->m_flags |= 8;
+        }
     }
 
     internalCategoryDefinition->m_pszNameKey = internalCategoryDefinition->m_nameKey.c_str();

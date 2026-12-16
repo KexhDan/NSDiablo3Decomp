@@ -17,6 +17,7 @@ ACDID LocalPlayerACDGet();  // X/Client/CPlayer.cpp
 FastAttribKey MakeAttribKey(Attrib eAttrib, int32 nParam);  // X/Common/Attributes/FastAttribute.cpp
 struct RNG;
 float AffixGetFormulaValue(uint8 * pbAttributeFormula, int32 nAttributeFormulaSize, const ActorCommonData * ptACDOwner, GBID gbidItem, RNG * ptRNGOverride, uint32 uFlags, int32 nLegendaryItemLevelOverride);  // X/Common/Definitions/GameBalanceDefinition.cpp
+extern "C" const AttributeSpecifier * sub_7100527380(const ActorCommonData & tACDPlayer, GBID gbidBonus, uint32 nIndex);  // X/Common/Player.cpp
 
 namespace UIParagonBonuses {
 
@@ -31,15 +32,16 @@ BOOL UIParagonBonuses::ResolveValueTagForParagonBonusTooltip(
     GBID gbidParagonBonus = (GBID)(intptr_t)pData1;
     int32 nLevel = (int32)(intptr_t)pData2;
 
-    // The lock keeps the record alive across the attribute read and the formula evaluation; the
-    // result is never dereferenced.
+    // The lock keeps the record alive across the formula evaluation. 2.7.7 picks the attribute
+    // through the player, who may be on the capped paragon table.
     ScopedParagonBonusLockR pdefParagonBonus( gbidParagonBonus );
 
-    FastAttribKey tKey = MakeAttribKey( pdefParagonBonus->ptAttributes[0].eAttribute,
-                                        pdefParagonBonus->ptAttributes[0].nParam );
+    const AttributeSpecifier * ptAttribute = sub_7100527380( *ACDTryToGet( LocalPlayerACDGet() ), gbidParagonBonus, 0 );
 
-    float flAttributeValue = AffixGetFormulaValue( pdefParagonBonus->ptAttributes[0].pbAttributeFormula,
-                                                   pdefParagonBonus->ptAttributes[0].serAttributeFormula.dwSize,
+    FastAttribKey tKey = MakeAttribKey( ptAttribute->eAttribute, ptAttribute->nParam );
+
+    float flAttributeValue = AffixGetFormulaValue( ptAttribute->pbAttributeFormula,
+                                                   ptAttribute->serAttributeFormula.dwSize,
                                                    ACDTryToGet( LocalPlayerACDGet() ), -1, NULL, 0, 0 );
 
     flResultMin = flAttributeValue * (float)nLevel;

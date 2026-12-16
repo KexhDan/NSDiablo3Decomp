@@ -813,6 +813,12 @@ static void sSelectPower()
 
     int32 nSlot = sgptEqipLegendaryPowersGlobals->tPowerDataSource.GetSlot();
 
+    // 2.7.7: a power can sit in one slot only, so clear it from any other slot that holds it.
+    for (int32 i = 0; i < 4; ++i) {
+        if (i != nSlot && ptPlayer->tHeroStateData.tSavedData.gbidLegendaryPowers[i] == gbidPower)
+            sgptEqipLegendaryPowersGlobals->gbidEquippedPower[i] = GBID_NONE;
+    }
+
     AssignLegendaryPowerMessage tMessage;
     tMessage.gbidLegendaryItem = gbidPower;
     tMessage.nSlot = nSlot;

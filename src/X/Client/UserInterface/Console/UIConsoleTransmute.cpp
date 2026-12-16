@@ -236,7 +236,14 @@ public:
 struct RecipeIngredientInfo {  // size 0x10
     TransmuteRecipeIngredient tIngredient;  // 0x00
     int32 nHave;  // 0x0c
-    RecipeIngredientInfo() {}  // DWARF line 264; no out-of-line copy and the inlined instance leaves no code: empty body inferred
+    RecipeIngredientInfo() : nHave(0)  // 2.7.7 fills every field before the copy
+    {
+        tIngredient.eType = -1;
+        tIngredient.nTypeValue = 0;
+        tIngredient.nQuantity = 0;
+        tIngredient.unk_0c = -1;
+        tIngredient.unk_10 = -1;
+    }
 };
 
 struct TransmuteGlobalsConsole {  // size 0x88
@@ -1727,7 +1734,6 @@ static void sSetupIngredientsSelect()
     {
         const TransmuteRecipeIngredient &tIngredient = pdefTransmuteRecipe->tIngredients[nIngredient];
         RecipeIngredientInfo tIngredientInfo;
-        tIngredientInfo.nHave = 0;
         tIngredientInfo.tIngredient = tIngredient;
         sgptTransmuteGlobalsConsole->arRecipeIngredientInfo.push_back(tIngredientInfo);
 
@@ -1828,6 +1834,7 @@ static void sAutoFillCallback(
 
 static void sAutoFillIngredients()
 {
+    sgptTransmuteGlobalsConsole->unk_48 = FALSE;  // set again below when only unidentified items would do
 
     Player *ptPlayer = PlayerGetByControllerIndex(sgptTransmuteGlobalsConsole->nControllerIndex);
     if (ptPlayer == NULL)
