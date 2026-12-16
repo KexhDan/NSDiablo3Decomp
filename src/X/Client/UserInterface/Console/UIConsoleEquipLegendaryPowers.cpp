@@ -753,7 +753,7 @@ static void sSwitchState(EquipLegendaryPowersState eState)
     switch (eState) {
     case SELECTING_SLOT:
         UI_SetControllerFocus(UILIST_KANAIS_COLLECTION_LIST_SLOTS);
-        for (int32 nPowerSlot = 0; nPowerSlot < 3; nPowerSlot++) {
+        for (int32 nPowerSlot = 0; nPowerSlot < 4; nPowerSlot++) {
             if (sgptEqipLegendaryPowersGlobals->gbidEquippedPower[nPowerSlot] != GBID_NO_PENDING_POWER) {
                 gtTutorialMgr.ShowTutorial(UIWND_KANAIS_COLLECTION_SLOTS, GlobalSNOGet(GLOBALSNO_TUTORIAL_CONSOLE_CUBE_EQUIP_FIRST_POWER), NULL, TRUE);
                 break;

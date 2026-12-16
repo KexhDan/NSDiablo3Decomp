@@ -6548,6 +6548,20 @@ static void sAggregateFloatAttribute(ActorCommonData & tACDItem, FastAttribKey t
 
 
 
+static inline void sAddAttributeValue(const AttribGroupID idFastAttrib, const FastAttribKey tKey, const float flAttributeValue)
+{
+    AttributeDataType eAttribType = KeyGetDataType(tKey);
+    FastAttribValue tValue(flAttributeValue);
+    if (eAttribType != ATTRIBUTEDT_FLOAT)
+        tValue.nValue = (int32)flAttributeValue;
+    FastAttribValue tCurrentValue = FastAttribGetValue(idFastAttrib, tKey);
+    if (eAttribType == ATTRIBUTEDT_FLOAT)
+        tValue.flValue += tCurrentValue.flValue;
+    else
+        tValue.nValue += tCurrentValue.nValue;
+    FastAttribSetValue(idFastAttrib, tKey, tValue);
+}
+
 void ItemAddBaseAttributesForItem(ActorCommonData & tACDItem,
                                   GBHandle hGBItem,
                                   BOOL bIsCrafted,
@@ -6618,51 +6632,27 @@ void ItemAddBaseAttributesForItem(ActorCommonData & tACDItem,
             float flAttributeValuePerRank = ItemGetAttributeSpecifierValue(hGBItem.gbid, ptItemDef->tJewelUpgradeAttribute, ptACDOwner, tACDItem.ptRNG, tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE), FALSE);
             if (!bSimulateOnly && nJewelRank > 0)
             {
-                FastAttribKey tKey = MakeAttribKey(ptItemDef->tJewelUpgradeAttribute.eAttribute, ptItemDef->tJewelUpgradeAttribute.nParam);
-                AttributeDataType eAttribType = KeyGetDataType(tKey);
-
-
                 float flAttributeValue = flAttributeValuePerRank * nJewelRank;
-                FastAttribValue tValue(flAttributeValue); if (eAttribType != ATTRIBUTEDT_FLOAT) tValue.nValue = (int32)flAttributeValue;
-                FastAttribValue tCurrentValue = FastAttribGetValue(tACDItem.idFastAttrib, tKey);
-
-                if (eAttribType == ATTRIBUTEDT_FLOAT)
-                {
-                    tValue.flValue += tCurrentValue.flValue;
-                }
-                else
-                {
-                    tValue.nValue += tCurrentValue.nValue;
-                }
-
-                FastAttribSetValue(tACDItem.idFastAttrib, tKey, tValue);
+                sAddAttributeValue(tACDItem.idFastAttrib, MakeAttribKey(ptItemDef->tJewelUpgradeAttribute.eAttribute, ptItemDef->tJewelUpgradeAttribute.nParam), flAttributeValue);
             }
 
-
-
-            if (ptItemDef->nJewelSecondaryEffectUnlockRank > 0)
+            if (ptItemDef->nJewelSecondaryEffectUnlockRank > 0 && !bSimulateOnly && nJewelRank >= ptItemDef->nJewelSecondaryEffectUnlockRank)
             {
-                float flSecondaryEffectAttributeValue = ItemGetAttributeSpecifierValue(hGBItem.gbid, ptItemDef->tJewelSecondaryEffectAttribute, ptACDOwner, tACDItem.ptRNG, tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE), FALSE);
-                if (!bSimulateOnly && nJewelRank >= ptItemDef->nJewelSecondaryEffectUnlockRank)
-                {
-                    FastAttribKey tKey = MakeAttribKey(ptItemDef->tJewelSecondaryEffectAttribute.eAttribute, ptItemDef->tJewelSecondaryEffectAttribute.nParam);
-                    AttributeDataType eAttribType = KeyGetDataType(tKey);
+                float flAttributeValue = ItemGetAttributeSpecifierValue(hGBItem.gbid, ptItemDef->tJewelSecondaryEffectAttribute, ptACDOwner, tACDItem.ptRNG, tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE), FALSE);
+                sAddAttributeValue(tACDItem.idFastAttrib, MakeAttribKey(ptItemDef->tJewelSecondaryEffectAttribute.eAttribute, ptItemDef->tJewelSecondaryEffectAttribute.nParam), flAttributeValue);
+            }
 
+            // 2.7.7: second and third effects of a legendary gem, each with its own unlock rank.
+            if (ptItemDef->unk_2d0 > 0 && !bSimulateOnly && nJewelRank >= ptItemDef->unk_2d0)
+            {
+                float flAttributeValue = ItemGetAttributeSpecifierValue(hGBItem.gbid, ptItemDef->unk_2b8, ptACDOwner, tACDItem.ptRNG, tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE), FALSE);
+                sAddAttributeValue(tACDItem.idFastAttrib, MakeAttribKey(ptItemDef->unk_2b8.eAttribute, ptItemDef->unk_2b8.nParam), flAttributeValue);
+            }
 
-                    FastAttribValue tValue(flSecondaryEffectAttributeValue); if (eAttribType != ATTRIBUTEDT_FLOAT) tValue.nValue = (int32)flSecondaryEffectAttributeValue;
-                    FastAttribValue tCurrentValue = FastAttribGetValue(tACDItem.idFastAttrib, tKey);
-
-                    if (eAttribType == ATTRIBUTEDT_FLOAT)
-                    {
-                        tValue.flValue += tCurrentValue.flValue;
-                    }
-                    else
-                    {
-                        tValue.nValue += tCurrentValue.nValue;
-                    }
-
-                    FastAttribSetValue(tACDItem.idFastAttrib, tKey, tValue);
-                }
+            if (ptItemDef->unk_2f0 > 0 && !bSimulateOnly && nJewelRank >= ptItemDef->unk_2f0)
+            {
+                float flAttributeValue = ItemGetAttributeSpecifierValue(hGBItem.gbid, ptItemDef->unk_2d8, ptACDOwner, tACDItem.ptRNG, tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_LEGENDARY_ITEM_LEVEL_OVERRIDE), FALSE);
+                sAddAttributeValue(tACDItem.idFastAttrib, MakeAttribKey(ptItemDef->unk_2d8.eAttribute, ptItemDef->unk_2d8.nParam), flAttributeValue);
             }
         }
 
@@ -7332,6 +7322,18 @@ BOOL ItemGenerateCommon(
         sSetItemAttribute(tACD, ATTRIBUTE_ITEM_WAS_TOUCHED_BY_ARMORY, 1);
     }
 
+    BOOL bSanctified = (tGenerator.flags() >> IGF_SANCTIFIED_BIT) & 1;  // 2.7.7
+    if (bSanctified)
+    {
+        sSetItemAttribute(tACD, ATTRIBUTE_ITEM_WAS_SANCTIFIED, 1);
+    }
+
+    BOOL bPrimalized = (tGenerator.flags() >> IGF_PRIMALIZED_BIT) & 1;  // 2.7.7
+    if (bPrimalized)
+    {
+        sSetItemAttribute(tACD, ATTRIBUTE_ITEM_WAS_PRIMALIZED, 1);
+    }
+
     GBUnlockR(pdefGB);
 
     BOOL bIsGold = ItemHasLabel(hGBItem.gbid, ITL_GOLD);
@@ -7520,9 +7522,10 @@ BOOL ItemGenerateCommon(
             if (gbidAffix != GBID_NONE)
             {
                 int32 nUnlockRank = tProperties.unlock_rank();
+                BOOL bUnlocked = nJewelRank >= nUnlockRank;
                 ActorCommonData::Unk2c0Value & tValue = tACD.unk_2c0[gbidAffix];
                 tValue.unk_0 = nUnlockRank;
-                tValue.unk_4 = nJewelRank >= nUnlockRank;
+                tValue.unk_4 = bUnlocked;
             }
         }
     }
@@ -7823,6 +7826,8 @@ void ItemGeneratorPopulateFromACDID(const ActorCommonData & tACDItem,
     uFlags = tACDItem.AttributesGetInt(ATTRIBUTE_POST_260A_LEGENDARY_GEM_CAP) ? (uFlags | (1 << IGF_POST_2_6_0A_LEGENDARY_GEM_CAP_BIT)) : (uFlags & ~(1 << IGF_POST_2_6_0A_LEGENDARY_GEM_CAP_BIT));
     uFlags = tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_WAS_TOUCHED_BY_ARMORY) ? (uFlags | (1 << IGF_TOUCHED_BY_ARMORY_BIT)) : (uFlags & ~(1 << IGF_TOUCHED_BY_ARMORY_BIT));
     uFlags = tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_WAS_TOUCHED_BY_ARMORY_LAST_GAME) ? (uFlags | (1 << IGF_TOUCHED_BY_ARMORY_LAST_GAME_BIT)) : (uFlags & ~(1 << IGF_TOUCHED_BY_ARMORY_LAST_GAME_BIT));
+    uFlags = tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_WAS_SANCTIFIED) ? (uFlags | (1 << IGF_SANCTIFIED_BIT)) : (uFlags & ~(1 << IGF_SANCTIFIED_BIT));
+    uFlags = tACDItem.AttributesGetInt(ATTRIBUTE_ITEM_WAS_PRIMALIZED) ? (uFlags | (1 << IGF_PRIMALIZED_BIT)) : (uFlags & ~(1 << IGF_PRIMALIZED_BIT));
 
     AncientRank eAncientRank = ItemGetAncientRank(tACDItem);
     uFlags = (eAncientRank == 1) ? (uFlags | (1 << IGF_ANCIENT_BIT)) : (uFlags & ~(1 << IGF_ANCIENT_BIT));

@@ -185,7 +185,7 @@ Timestamp MakeTime(TimeRec & rec);
 // Time.cpp:258
 Timestamp FromHTTPDate(const char * httpDate)
 {
-    const char * const k_month[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    static const char * const k_month[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
     const char * dayIndex;
     const char * monthIndex;
     const char * yearIndex;
@@ -236,7 +236,12 @@ Timestamp FromHTTPDate(const char * httpDate)
     rec.nanosecond = 0;
     rec.year = atoi(yearIndex);
     if (!isdigit(yearIndex[2]))
-        rec.year += (rec.year > 68) ? 1900 : 2000;
+    {
+        if (rec.year > 68)
+            rec.year += 1900;
+        else
+            rec.year += 2000;
+    }
 
     return MakeTime(rec);
 }

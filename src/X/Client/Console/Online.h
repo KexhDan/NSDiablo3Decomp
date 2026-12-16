@@ -276,7 +276,7 @@ enum PartySwitchOnlineResult {
 };
 PartyOnlineState PartyGetOnlineState();  // Online.cpp:4628
 PartySwitchOnlineResult PartyCanSwitchOnlineState(PartyOnlineState eState);  // Online.cpp:4659
-void PartySwitchPreferredOnlineState(PartyOnlineState eState);  // Online.cpp:4763
+void PartySwitchPreferredOnlineState(PartyOnlineState eState, BOOL bForce);  // Online.cpp:4763
 struct PartyMember {  // size 0x1d8
     PartyMember();
     uint8 idPlayer;  // 0x00

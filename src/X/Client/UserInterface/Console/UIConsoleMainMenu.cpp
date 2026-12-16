@@ -606,31 +606,51 @@ void MainMenuListSource::UpdateItemUI(const UIConsoleListBox & tListBox, const U
 }
 
 
+extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);
 BOOL MainMenuListSource::IsItemEnabled(const UIConsoleListBox & tListBox, const int32 nIndex)
 {
-    if (m_menuItems[nIndex] != OPTION_CONTINUE)
-        return TRUE;
-
-    if (!sbHaveNecroLicense)
+    switch (m_menuItems[nIndex])
     {
-        int32 nPrimaryIndex = ::Console::GamerProfile::GetPrimaryProfileUserIndex();
-        if (nPrimaryIndex != -1)
+    case OPTION_CONTINUE:
+        if (!sbHaveNecroLicense)
         {
-            D3::Hero::SavedDefinition & tHero = ::Console::GamerProfile::GetHero(nPrimaryIndex);
-            if (tHero.has_digest() && PlayerClassFromGBID(tHero.digest().gbid_class()) == PLAYER_CLASS_NECROMANCER)
-                return FALSE;
+            int32 nPrimaryIndex = ::Console::GamerProfile::GetPrimaryProfileUserIndex();
+            if (nPrimaryIndex != -1)
+            {
+                D3::Hero::SavedDefinition & tHero = ::Console::GamerProfile::GetHero(nPrimaryIndex);
+                if (tHero.has_digest() && PlayerClassFromGBID(tHero.digest().gbid_class()) == PLAYER_CLASS_NECROMANCER)
+                    return FALSE;
+            }
         }
         return ::Console::Online::PartyCanStartGame();
+
+    case OPTION_MATCHMAKE:
+        // 2.7.7: a party with a solo season hero cannot look for a public game.
+        if (::Console::Online::PartyIsInParty())
+        {
+            ::Console::Online::GameParams tGameParams;
+            ::Console::Online::PartyGetGameParams(tGameParams);
+            if (tGameParams.m_eGameType != 6)
+            {
+                ::Console::Online::PartyMember arMembers[4];
+                uint32 nMembers = ::Console::Online::PartyGetMembers(arMembers, 1, FALSE);
+                BOOL bSoloHero = FALSE;
+                for (::Console::Online::PartyMember * ptMember = arMembers; ptMember != arMembers + nMembers; ++ptMember)
+                {
+                    if (ptMember->tHeroDigest && sub_710072e0b0(ptMember->tHeroDigest->season_created(), ptMember->tHeroDigest->player_flags2()))
+                    {
+                        bSoloHero = TRUE;
+                        break;
+                    }
+                }
+                if (bSoloHero)
+                    return FALSE;
+            }
+        }
+        break;
     }
-
-    return ::Console::Online::PartyCanStartGame();
+    return TRUE;
 }
-
-
-
-
-
-
 
 void MainMenuListSource::Initialize(MenuLevel eMenuLevel)
 {
@@ -1350,7 +1370,6 @@ void OnStartGameErrorAccepted(const UIID &)
     sgtMainMenuGlobals.idStartGameDialog = INVALID_MODAL_NOTIFICATION_ID;
 }
 extern "C" bool sub_71001bfef0();  // OnlineActions.cpp (2.7.7, unnamed; the caller tests bit 0, so it returns bool): a party member's hero is solo-seasonal
-// NON_MATCHING: only the missing `orr w1, wzr, #0x1`: 2.7.7 PartySwitchPreferredOnlineState takes (eState, BOOL bForce=TRUE here); Online.h/.cpp still have the 1-arg form.
 
 void OnStartOrContinue(BOOL bFromEvent, BOOL bSkipSignInAccepted)
 {
@@ -1387,11 +1406,10 @@ void OnStartOrContinue(BOOL bFromEvent, BOOL bSkipSignInAccepted)
 
         if (eReason == ::Console::UIOnlineActions::GAME_START_OK)
         {
-            // 2.7.7: a solo seasonal hero in a non-Challenge-Rift party game takes the party offline. The target
-            // passes a second argument (TRUE, force) to PartySwitchPreferredOnlineState; see the NON_MATCHING note.
+            // 2.7.7: a solo seasonal hero in a non-Challenge-Rift party game takes the party offline.
             if (tGameParams.m_eGameType != GT_CHALLENGE_RIFTS && sub_71001bfef0())
             {
-                ::Console::Online::PartySwitchPreferredOnlineState(::Console::Online::PARTY_OFFLINE);
+                ::Console::Online::PartySwitchPreferredOnlineState(::Console::Online::PARTY_OFFLINE, TRUE);
                 ::Console::Online::PartySwitchOnlineState(::Console::Online::PARTY_OFFLINE);
             }
             int32 nMaxLocalHeroLevel = GetMaxLocalHeroLevel();
@@ -1598,7 +1616,7 @@ namespace UIMainMenu { namespace Console {
 ::Console::GamerProfile::HeroInfo tHeroInfoList[17];
 
 
-
+extern "C" { BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags); void sub_71000b4c10(int32 nMode); }
 void sOnHeroesListed(int32 nControllerIndex, int32 nHeroCount)
 {
     sbHasSeasonalHero = FALSE;
@@ -1611,7 +1629,11 @@ void sOnHeroesListed(int32 nControllerIndex, int32 nHeroCount)
             break;
         }
     }
-
+    const D3::Hero::Digest & tHero = ::Console::GamerProfile::GetHero(nControllerIndex).digest();
+    if (sub_710072e0b0(tHero.season_created(), tHero.player_flags2()))
+        sub_71000b4c10(1);
+    else
+        sub_71000b4c10(0);
     RefreshMainMenu(sbHasSeasonalHero);
 }
 
@@ -1626,10 +1648,6 @@ void sCheckForSeasonalHero(int32 nControllerIndex)
         17,
         OnlineService::internal::function_bind_1_1<void, int, int, &sOnHeroesListed>(nControllerIndex));
 }
-
-
-extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);
-extern "C" void sub_71000b4c10(int32 nMode);
 
 void OpenForController(
     int32 nControllerIndex)
@@ -2700,7 +2718,6 @@ void UpdateCommunityEventsDisplay();
 
 
 
-// NON_MATCHING: The target tests season activity again after checking sbHeroIsSeasonal.
 void OnUpdate(const UIID &)
 {
     UpdateLogoText();
@@ -2906,7 +2923,7 @@ void OnUpdate(const UIID &)
 
 
 
-        if (bSeasonDataStateKnown && !sbHeroIsSeasonal && bSeasonActive)
+        if (bSeasonDataStateKnown && bSeasonActive && !sbHeroIsSeasonal)
         {
 
 

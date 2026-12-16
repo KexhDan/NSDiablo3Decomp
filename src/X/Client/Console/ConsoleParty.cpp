@@ -174,9 +174,9 @@ void Party::Create(const GameParams & tGameParams)
     QueueNotification(GetPartyJoinedEvent());
 }
 
-void Party::SetPreferredOnlineState(PartyOnlineState eState)
+void Party::SetPreferredOnlineState(PartyOnlineState eState, BOOL bForce)
 {
-    if (eState > PARTY_LAN)
+    if (eState > PARTY_LAN || bForce)
         m_ePreferredOnlineState = eState;
 }
 
@@ -5161,7 +5161,7 @@ void Party::SetOnlineState(
         m_aptPeers.clear();
     }
     m_ePendingOnlineState = eState;
-    SetPreferredOnlineState(eState);
+    SetPreferredOnlineState(eState, FALSE);
 #line 617
     bool wasInAdHocMode = GetOnlineState() == PARTY_ADHOC;
     bool willBeInAdHocMode = m_ePendingOnlineState == PARTY_ADHOC;
@@ -5268,7 +5268,6 @@ Party::Party(int32 nControllerIndex)
 #line 5264
 
 namespace Console { namespace Online {
-// NON_MATCHING: 1536 vs 1528 bytes; the bOk / m_uResult tests fold into one and+b.ne where the original keeps cbnz + eor/tbnz; tried bOk && result, result && bOk, nested ifs with bCleanup = !bOk.
 #line 3333
 PacketResult Party::HandleJoinResponse(
     const bdReceivedMessage & tReceivedMsg)
@@ -5285,14 +5284,14 @@ PacketResult Party::HandleJoinResponse(
     const bdBitBufferRef ptBuffer = ptMessage->getPayload();
 
     D3PartyJoinResponse tJoinResponse(JOIN_SUCCESS);
-    BOOL bOk = tJoinResponse.Deserialize(ptBuffer);
+    bdBool bOk = tJoinResponse.Deserialize(ptBuffer);
     // Inferred: no row; cleared once the join completes.
     BOOL bCleanup = TRUE;
 
 
-    if (bOk)
+    if (tJoinResponse.m_uResult == JOIN_SUCCESS)
     {
-        if (tJoinResponse.m_uResult == JOIN_SUCCESS)
+        if (bOk)
         {
 #line 3361
             m_eConnectionState = PARTY_CONNECTED;

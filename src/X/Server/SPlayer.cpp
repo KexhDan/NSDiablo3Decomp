@@ -696,8 +696,8 @@ bool GameSaveDataCampaignOrAdventureMode::PopulateDataFromGame(SGame & tSGame)
 
     BOOL bIsHardcoreGame = (tSGame.tStartParams.dwCreationFlags & (1 << GAMECREATEPARAM_HARDCORE)) != 0;
     BOOL bIsSeasonGame = (tSGame.tStartParams.dwCreationFlags & (1 << GAMECREATEPARAM_SEASON)) != 0;
-    eGamePartitionType = GetPartition(bIsHardcoreGame, bIsSeasonGame);
-
+    BOOL bIsSoloGame = (tSGame.tStartParams.dwCreationFlags & (1 << 20)) != 0;  // 2.7.7: solo season
+    eGamePartitionType = GetPartition(bIsHardcoreGame, bIsSeasonGame, bIsSoloGame);
 
     for (SPlayerSaveMap::iterator it = tPlayerSaveMap.begin(); it != tPlayerSaveMap.end(); ++it)
     {
@@ -2157,7 +2157,7 @@ void SPlayerDelete(
     {
         Achievement::EvaluationData tEvaluationData;
         tEvaluationData.SetPlayer(&tPlayer);
-        tEvaluationData.EvaluateEvent(&tPlayer, Achievement::ACH_EVENT_PLAYER_LEAVE_GAME, 1, (uint32)sub_71007b5e70());
+        tEvaluationData.EvaluateEvent(&tPlayer, Achievement::ACH_EVENT_PLAYER_LEAVE_GAME, 1, sub_71007b75d0(), (uint32)sub_71007b5e70());
 
 
 
@@ -11731,9 +11731,6 @@ static void sApplyConsumablePotionBuff(
 
 // 2.7.7: with CommunityBuffSeasonOnly the community event only counts in seasonal and
 // weekly-challenge games.
-// NON_MATCHING (inlined into SPlayersUpdate, 12 bytes shorter there): the original keeps
-// bCommunityEventEnabled as a full int (it tests "!= 0" before the feature-power call) and lays
-// the removal blocks out in another order; same calls and conditions.
 static void sPollPerkBuffs(
     Player & tPlayer,
     ActorCommonData & tACDPlayer)
@@ -11745,8 +11742,11 @@ static void sPollPerkBuffs(
         BOOL bAnniversaryEnabled = s_varAnniversaryPerkEnabled.Get();
         BOOL bCommunityEventRaw = s_varCommunityEventPerkEnabled.Get();
         BOOL bEasterEggWorldEnabled = s_varEasterEggWorldPerkEnabled.Get();
-        BOOL bCommunityEventEnabled = bCommunityEventRaw &&
-            (!s_varCommunityEventPerkSeasonOnly.Get() || GameIsSeasonal() || GameIsWeeklyChallenge());
+        BOOL bCommunityEventEnabled = bCommunityEventRaw;
+        if (bCommunityEventEnabled && s_varCommunityEventPerkSeasonOnly.Get())
+        {
+            bCommunityEventEnabled = GameIsSeasonal() || GameIsWeeklyChallenge();
+        }
 
         ServerPlayerGlobals * ptServerPlayerGlobals = SGameManager::GameGet().ptServerPlayerGlobals;
         if (ptServerPlayerGlobals != NULL)

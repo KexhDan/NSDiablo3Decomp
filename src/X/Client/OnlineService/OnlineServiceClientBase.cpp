@@ -23,6 +23,7 @@ BOOL HeroBasics::IsFemale() const { return (m_nFlags & (1 << PLAYERFLAG_FEMALE))
 BOOL HeroBasics::IsHardcore() const { return (m_nFlags & (1 << PLAYERFLAG_HARDCORE)) != 0; }
 inline uint32 HeroBasics::GetPlayerFlags() const { return m_nFlags; }
 inline void HeroBasics::SetPlayerFlags(uint32 nFlags) { m_nFlags = nFlags; }
+inline void HeroBasics::SetPlayerFlags2(uint32 nFlags2) { m_nFlags2 = nFlags2; }
 CRefString HeroBasics::GetClassName() const { return PlayerGetClassUIName(m_playerClass, !IsFemale()); }
 
 DetailsDigest::DetailsDigest()
@@ -77,6 +78,7 @@ void HeroDigest::Import(const GameAccountHandle & gameAccountHandle, const CRefS
     m_details.m_playerClass = playerClass;
     m_details.m_isInvalid = heroIsInvalid;
     m_details.SetPlayerFlags(uPlayerFlags);
+    m_details.SetPlayerFlags2(heroDigest.player_flags2());
     m_details.m_heroLevel = heroDigest.level();
     m_details.m_highestHeroSoloRiftCompleted = heroDigest.highest_solo_rift_completed();
     if (heroDigest.has_pvp_rank()) m_details.m_pvpRank.Set(heroDigest.pvp_rank());

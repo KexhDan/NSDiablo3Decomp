@@ -124,7 +124,7 @@ nn::Result ProcessMount(const void * ptParam)
         [](const void * ptParam) -> nn::Result
         {
             const ArgDeviceHandle * ptArg = static_cast<const ArgDeviceHandle *>(ptParam);
-            return nn::nfp::Mount(*ptArg->ptDeviceHandle, nn::nfp::ModelType_Amiibo);
+            return nn::nfp::Mount(*ptArg->ptDeviceHandle, nn::nfp::ModelType_Amiibo, nn::nfp::MountTarget_Rom);
         });
 }
 
@@ -1537,6 +1537,8 @@ void UpdateStateNone(ApplicationData & tData)
         nn::os::InitializeEvent(&g_tWork.atPlayerData[i].tProcessFinishEvent, false, nn::os::EventClearMode_AutoClear);
     }
 
+    tData.bAnyPlayerHasNFP = FALSE;
+    tData.bRecheckDeviceState = FALSE;
     TagAccessor::CreateInstance();
     TagAccessor::GetInstance().Initialize();
     g_tWork.ptAvailabilityChangeEvent = new nn::os::SystemEvent();
@@ -2501,11 +2503,27 @@ void UpdateState(
         {
             PlayerState nLastPlayerState = tPlayerData.eState;
 
-            GetUpdatePlayerStateFunc(nLastPlayerState)(i, tData);
+            if (tData.bRecheckDeviceState)
+            {
+                tData.bRecheckDeviceState = FALSE;
+                if (nLastPlayerState == PlayerState_TagSearch)
+                {
+                    PlayerTagAccessor & tAccessor = TagAccessor::GetInstance().GetPlayerTagAccessor(i);
+                    tAccessor.GetDeviceState(&g_tWork.atPlayerData[i].tDeviceState, GetDeviceHandle(i));
+                    tAccessor.Run(&g_tWork.atPlayerData[i].tProcessFinishEvent);
+                    tPlayerData.eState = PlayerState_DeviceCheck;
+                }
+            }
+
+            GetUpdatePlayerStateFunc(tPlayerData.eState)(i, tData);
             if (nLastPlayerState != tPlayerData.eState)
             {
                 tPlayerData.nTransitFrame = tData.nFrame;
             }
+        }
+        else
+        {
+            tData.bRecheckDeviceState = TRUE;
         }
     }
 

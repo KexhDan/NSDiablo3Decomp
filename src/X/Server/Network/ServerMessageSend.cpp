@@ -46,6 +46,7 @@
 #include "../System/LevelArea.h"
 #include "../../Common/Definitions/GameBalanceDefinition.h"
 #include "../../Common/HirelingSwig.h"
+extern "C" BOOL sub_7100505c90(const ActorCommonData & tACDItem);  // X/Common/Items.cpp (item was sanctified)
 extern "C" BOOL sub_71004f71e0(const ActorCommonData & tACDItem);  // X/Common/Items.cpp (ItemDefinition flag bit 30: soul shards)
 extern "C" void sub_7100483190(const ActorCommonData & tACD, const PlayerList & listDestPlayers);  // X/Common/ActorCommonData.cpp
 
@@ -204,7 +205,9 @@ enum ACDEnterKnownFlags {
     EKF_NO_COLLISION = 4,
     EKF_NEW_INVENTORY_ITEM_BIT = 5,
     EKF_FORCE_REMOTE_FX = 6,
-    EKF_COUNT = 7,
+    EKF_IS_PRIMAL = 7,  // 2.7.7
+    EKF_IS_SANCTIFIED = 8,  // 2.7.7
+    EKF_COUNT = 9,
 };
 
 
@@ -501,6 +504,14 @@ static void sSendACDEnterKnown(const PlayerList & listDestPlayers, ActorCommonDa
     if (tACD.IsItem())
     {
         tMessage.nRarity = tACD.AttributesGetInt(FastAttribKey(ATTRIBUTE_ITEM_QUALITY_LEVEL));
+        if (ItemGetAncientRank(tACD) == ANCIENT_RANK_PRIMAL_ANCIENT)
+        {
+            tMessage.dwFlags |= (1 << EKF_IS_PRIMAL);
+        }
+        if (sub_7100505c90(tACD))
+        {
+            tMessage.dwFlags |= (1 << EKF_IS_SANCTIFIED);
+        }
     }
     else
     {
@@ -1242,7 +1253,7 @@ void ServerMessageSendEnterMessages(const PlayerList & listDestPlayers, const Kn
 
 
         default:
-            DisplayInternalError(NULL, "", 1071, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+            DisplayInternalError(NULL, "", 1086, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             break;
         }
     }

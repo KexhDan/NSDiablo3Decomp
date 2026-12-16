@@ -12621,7 +12621,7 @@ SNO ActorInventory_GetItemLandingSound(const ActorCommonData & tACDItem);  // DW
 
 
 static void sRActorInitBannerData(RActor * ptRActor, const ActorCommonData & tACD);
-static void sRActorAddACDEffects(RActor * ptRActor, ActorCommonData & tACD);
+static void sRActorAddACDEffects(RActor * ptRActor, ActorCommonData & tACD, bool bPrimal, BOOL bSanctified);
 
 #line 744
 static void sRActorSetLightFilterFlags(
@@ -12646,7 +12646,9 @@ enum {
     EKF_NO_COLLISION = 4,
     EKF_NEW_INVENTORY_ITEM_BIT = 5,
     EKF_FORCE_REMOTE_FX = 6,
-    EKF_COUNT = 7,
+    EKF_IS_PRIMAL = 7,  // 2.7.7
+    EKF_IS_SANCTIFIED = 8,  // 2.7.7
+    EKF_COUNT = 9,
 };
 
 #line 1793
@@ -12668,7 +12670,7 @@ static BOOL sRActorACDCreateFromQueuedEvent(
 
     if (idSWorld == SWORLDID_INVALID ||
         ptACD->tLocation.eActorLocation != AL_WORLD ||
-        idSWorld != ptACD->tLocation.tWorldLocation.idSWorld)
+        ptACD->tLocation.tWorldLocation.idSWorld != idSWorld)
         return FALSE;
 #line 1820
     ScopedActorDefinitionLockR pdefActor(ptACD->snoActor);
@@ -12716,7 +12718,7 @@ static BOOL sRActorACDCreateFromQueuedEvent(
     int32 nNewLook = RActorLookIndexFromLookLink(pdefActor, ptACD->nLookLinkIndex);
     RActorChangeLookIndex(*ptRActor, nNewLook, FALSE);
     sRActorInitBannerData(ptRActor, *ptACD);
-    sRActorAddACDEffects(ptRActor, *ptACD);
+    sRActorAddACDEffects(ptRActor, *ptACD, FALSE, FALSE);
 #line 1873
     sRActorSetLightFilterFlags(ptRActor);
     ptRActor->dwFlags &= ~(1 << RACTOR_SHADOWS_ENABLED_BIT);
@@ -12911,12 +12913,20 @@ static SNO sRActorGetRarityEffect(
     return snoEffectGroup;
 }
 
-static SNO sGetTwinkleEffect(const ActorCommonData & tACD);
+// 2.7.7 helpers in X/Common/Items.cpp.
+extern "C" BOOL sub_71004f71e0(const ActorCommonData & tACDItem);
+extern "C" BOOL sub_71004f89b0(const ActorCommonData & tACDItem);
+extern "C" BOOL sub_710050e910(GBID gbidItem);
+extern "C" BOOL sub_710050eaa0(const ActorCommonData & tACDItem);
+
+static SNO sGetTwinkleEffect(const ActorCommonData & tACD, bool bPrimal, BOOL bSanctified);
 
 #line 1682
 static void sRActorAddACDEffects(
     RActor * ptRActor,
-    ActorCommonData & tACD)
+    ActorCommonData & tACD,
+    bool bPrimal,
+    BOOL bSanctified)
 {
     SNO snoEffectGroup = sRActorGetRarityEffect(tACD);
     if (snoEffectGroup != SNO_NONE)
@@ -12927,7 +12937,7 @@ static void sRActorAddACDEffects(
 
     if (tACD.IsItem())
     {
-        SNO snoEffectGroupScoped = sGetTwinkleEffect(tACD);
+        SNO snoEffectGroupScoped = sGetTwinkleEffect(tACD, bPrimal, bSanctified);
         if (snoEffectGroupScoped != SNO_NONE)
         {
             EffectGroupCreateUntracked(snoEffectGroupScoped, ptRActor->id, 0, FALSE, FALSE);
@@ -12966,8 +12976,25 @@ static void sRActorDeleteACDEffectsOnDeath(
 
 #line 4538
 static SNO sGetTwinkleEffect(
-    const ActorCommonData & tACD)
+    const ActorCommonData & tACD,
+    bool bPrimal,
+    BOOL bSanctified)
 {
+    if (bSanctified)
+    {
+        return GlobalSNOGet(GLOBALSNO_UNK_361);
+    }
+
+    if (sub_710050eaa0(tACD))
+    {
+        return GlobalSNOGet(GLOBALSNO_UNK_371);
+    }
+
+    if (sub_71004f89b0(tACD))
+    {
+        return GlobalSNOGet(sub_71004f71e0(tACD) ? GLOBALSNO_UNK_369 : GLOBALSNO_UNK_370);
+    }
+
     if (ItemIsGlyph(tACD))
     {
         return SNO_NONE;
@@ -13011,7 +13038,8 @@ static SNO sGetTwinkleEffect(
             return GlobalSNOGet(GLOBALSNO_EFFECTGROUP_TWINKLE_RARE);
         }
 
-        return GlobalSNOGet(GLOBALSNO_EFFECTGROUP_TWINKLE_SET);
+        return GlobalSNOGet(ItemGetAncientRank(tACD) == ANCIENT_RANK_PRIMAL_ANCIENT || bPrimal ?
+            GLOBALSNO_UNK_368 : GLOBALSNO_EFFECTGROUP_TWINKLE_SET);
     }
     else if (eIQL == IQL_LEGENDARY)
     {
@@ -13027,7 +13055,12 @@ static SNO sGetTwinkleEffect(
         }
         else if (ItemGetUseType(tACD) != ITEM_USE_PLAYER_GIFT)
         {
-            return GlobalSNOGet(GLOBALSNO_EFFECTGROUP_TWINKLE_LEGENDARY);
+            if (sub_710050e910(tACD.hGB.gbid))
+            {
+                return GlobalSNOGet(GLOBALSNO_UNK_360);
+            }
+            return GlobalSNOGet(ItemGetAncientRank(tACD) == ANCIENT_RANK_PRIMAL_ANCIENT || bPrimal ?
+                GLOBALSNO_UNK_359 : GLOBALSNO_EFFECTGROUP_TWINKLE_LEGENDARY);
         }
     }
     else
@@ -14833,7 +14866,7 @@ void AnimPlayerIdleAnimationChanged(ActorCommonData & tACD, const uint32 dwAnimT
 void CPlayersAddNecroCorpse(ActorCommonData * ptACD);  // CPlayer.h
 
 
-#line 1883
+#line 1887
 static ACDID sRActorACDCreateFromEvent(
     const ACDNetworkName & ann,
     const GBHandle & hGB,
@@ -14900,7 +14933,7 @@ static ACDID sRActorACDCreateFromEvent(
 
     if (idSWorld != SWORLDID_INVALID &&
         tLocationToUse.eActorLocation == AL_WORLD &&
-        idSWorld == tLocation.tWorldLocation.idSWorld && fCreateActor)
+        tLocation.tWorldLocation.idSWorld == idSWorld && fCreateActor)
     {
 
 
@@ -14953,12 +14986,16 @@ static ACDID sRActorACDCreateFromEvent(
         (dwFlags & (1 << EKF_FORCE_INVENTORY_BIT)) != 0,
         (dwFlags & (1 << EKF_NO_COLLISION)) == 0);
 
+    BOOL bPrimal = FALSE;
+    BOOL bSanctified = FALSE;
     if (tACD.IsItem())
     {
 
 
         tACD.eMonsterRarity = MR_NONE;
         FastAttribSetValueInt(tACD.AttributesGetAttributeGroup(), FastAttribKey(ATTRIBUTE_ITEM_QUALITY_LEVEL), nRarity);
+        bPrimal = (dwFlags & (1 << EKF_IS_PRIMAL)) != 0;
+        bSanctified = (dwFlags & (1 << EKF_IS_SANCTIFIED)) != 0;
     }
     else
     {
@@ -14999,7 +15036,7 @@ static ACDID sRActorACDCreateFromEvent(
 
         sRActorInitBannerData(ptRActor, tACD);
 
-        sRActorAddACDEffects(ptRActor, tACD);
+        sRActorAddACDEffects(ptRActor, tACD, bPrimal, bSanctified);
         sRActorSetLightFilterFlags(ptRActor);
 
         if (bFlippyActor)
@@ -15158,7 +15195,7 @@ void RActorACDEnterKnown(
     ActorCommonData * ptACD = ACDTryToGet(idACD);
     if (!ptACD)
     {
-#line 6885
+#line 6938
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 

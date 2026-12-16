@@ -195,7 +195,7 @@ public:
     void SetOnlineState(Console::Online::PartyOnlineState eState);
     void FinalizeOnlineStateChange();
     Console::Online::PartyOnlineState GetOnlineState() const { return m_eOnlineState; }  // line 344
-    void SetPreferredOnlineState(Console::Online::PartyOnlineState eState);
+    void SetPreferredOnlineState(Console::Online::PartyOnlineState eState, BOOL bForce);
     Console::Online::PartyOnlineState GetPreferredOnlineState() const { return m_ePreferredOnlineState; }  // line 348
     BOOL IsOffline() const { return m_eOnlineState == PARTY_OFFLINE; }  // line 352
     BOOL IsLAN() const { return m_eOnlineState == PARTY_LAN; }  // line 353

@@ -2687,19 +2687,26 @@ void OnButton1(const UIID &, const int32)  // line 3891
                 UIGame::DisplayError(GameErrorData(GAMEERROR_SKILLS_CANT_CHANGE_WHILE_IN_COOLDOWN), FALSE, sgptSkillsGlobals->ptPlayer);
                 return;
             }
-            break;
-        case PlayerSkillsGlobals::TRAIT_SELECTION_MODE:
-            SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_INVALID_SELECTION), cgtPSODefaults);
-            break;
-        default:
-            return;
-    }
-    {
+            {
         ActorCommonData * ptACD = ACDTryToGet(sgptSkillsGlobals->ptPlayer->idPlayerACD);
         if (ptACD == NULL || !PlayerCanChangeSkillorTrait(*ptACD, FALSE)) {
             UIGame::DisplayError(GameErrorData(GAMEERROR_SKILLS_CANT_CHANGE_WHILE_IN_BOSS_ENCOUNTER), FALSE, sgptSkillsGlobals->ptPlayer);
         }
     }
+            break;
+        case PlayerSkillsGlobals::TRAIT_SELECTION_MODE:
+            SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_INVALID_SELECTION), cgtPSODefaults);
+            {
+        ActorCommonData * ptACD = ACDTryToGet(sgptSkillsGlobals->ptPlayer->idPlayerACD);
+        if (ptACD == NULL || !PlayerCanChangeSkillorTrait(*ptACD, FALSE)) {
+            UIGame::DisplayError(GameErrorData(GAMEERROR_SKILLS_CANT_CHANGE_WHILE_IN_BOSS_ENCOUNTER), FALSE, sgptSkillsGlobals->ptPlayer);
+        }
+    }
+            break;
+        default:
+            return;
+    }
+
 }
 
 void OnButton2(const UIID &, const int32)  // line 3963

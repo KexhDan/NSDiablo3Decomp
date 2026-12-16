@@ -203,16 +203,16 @@ void LeaderboardRiftEndDataSource::UpdateItemUI(const UIConsoleListBox & tListBo
     if ((size_t)nIndex >= tLeaderboardScores.size())
         return;
 
-    UIID idName = UIIDCreateFromParent(idItemUI, ".EntryName");
-    UIID idTier = UIIDCreateFromParent(idItemUI, ".TierNumber");
-    UIID idTime = UIIDCreateFromParent(idItemUI, ".TierTime");
+    UIID idName = UIIDCreateFromParent(idItemUI, ".EntryName_Switch");
+    UIID idTier = UIIDCreateFromParent(idItemUI, ".TierNumber_Switch");
+    UIID idTime = UIIDCreateFromParent(idItemUI, ".TierTime_Switch");
 
     D3::Leaderboard::Score tScore = tLeaderboardScores[nIndex];
     PlayerClass ePlayerClass = PlayerClassFromGBID(tScore.metadata().team_member(0).hero_gbid_class());
     BOOL fIsMale = !(tScore.metadata().team_member(0).hero_flags() & 2);
 
     CRefString sIcon;
-    sIcon.Format("{icon:%s, 4}", GetPortraitImageName(ePlayerClass, fIsMale).str());
+    sIcon.Format("{icon:%s, %d}", GetPortraitImageName(ePlayerClass, fIsMale).str(), 3);
     CRefString sName;
     sName.Format("%s %s", sIcon.str(), tScore.metadata().team_member(0).battle_tag().c_str());
     UI_GetTextFromID(idName).SetText(sName.str(), FALSE);

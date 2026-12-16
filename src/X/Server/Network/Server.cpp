@@ -2362,7 +2362,7 @@ static BOOL sServerSendOutgoingQueue(GameConnection * ptGameConnection)
         (void)ptHeader;
         if (!GameIsNetworked())
         {
-            DisplayInternalError(NULL, "", 1347, ERROR_INTERNAL_FATAL);
+            DisplayInternalError(NULL, "", 1352, ERROR_INTERNAL_FATAL);
             ExitProgram(ERROR_INTERNAL_FATAL);
         }
         if (ptGameConnection->idServerSocket != -1)
@@ -2420,6 +2420,7 @@ static BOOL sServerSendOutgoingQueue(GameConnection * ptGameConnection)
     }
     return TRUE;
 }
+BOOL XServerSocketIDValid(ServerSocketID idServerSocket);  // XServerSocket.cpp:198
 #line 1505  // DWARF: ServerSendOutgoingMessages is declared at Server.cpp:1505
 void ServerSendOutgoingMessages()
 
@@ -2430,6 +2431,8 @@ void ServerSendOutgoingMessages()
     while (GameConnectionDataArrayIterate(tIt))
     {
         GameConnection * ptGameConnection = tIt.ptElement;
+        if (ptGameConnection->idServerSocket != -1 && !XServerSocketIDValid(ptGameConnection->idServerSocket))
+            continue;
 
         BOOL bConnectionStillExists = sServerSendOutgoingQueue(ptGameConnection);
 

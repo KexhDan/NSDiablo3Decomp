@@ -968,26 +968,26 @@ void ItemUIElements::PositionSubControls(
     else if (bSeasonOnly)
     {
         tWndFrameEquippedSeasonOnly.SetActive(fEquipped);
-        tWndFrameTop.SetTiledStyle(static_cast<TiledStyle>(32));
-        tWndFrameBody.SetTiledStyle(static_cast<TiledStyle>(33));
-        tWndFrameCost.SetTiledStyle(static_cast<TiledStyle>(34));
-        tWndFrameInstruction.SetTiledStyle(static_cast<TiledStyle>(35));
+        tWndFrameTop.SetTiledStyle(TILEDSTYLE_TOOLTIP_TITLE_SEASON_ONLY);
+        tWndFrameBody.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_BODY_SEASON_ONLY);
+        tWndFrameCost.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_COST_SEASON_ONLY);
+        tWndFrameInstruction.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_SEASON_ONLY);
     }
     else if (bSanctified)
     {
         tWndFrameEquippedSanctified.SetActive(fEquipped);
-        tWndFrameTop.SetTiledStyle(static_cast<TiledStyle>(36));
-        tWndFrameBody.SetTiledStyle(static_cast<TiledStyle>(37));
-        tWndFrameCost.SetTiledStyle(static_cast<TiledStyle>(38));
-        tWndFrameInstruction.SetTiledStyle(static_cast<TiledStyle>(39));
+        tWndFrameTop.SetTiledStyle(TILEDSTYLE_TOOLTIP_TITLE_SANCTIFIED);
+        tWndFrameBody.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_BODY_SANCTIFIED);
+        tWndFrameCost.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_COST_SANCTIFIED);
+        tWndFrameInstruction.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_SANCTIFIED);
     }
     else if (bPrimalized)
     {
         tWndFrameEquippedPrimalized.SetActive(fEquipped);
-        tWndFrameTop.SetTiledStyle(static_cast<TiledStyle>(40));
-        tWndFrameBody.SetTiledStyle(static_cast<TiledStyle>(41));
-        tWndFrameCost.SetTiledStyle(static_cast<TiledStyle>(42));
-        tWndFrameInstruction.SetTiledStyle(static_cast<TiledStyle>(43));
+        tWndFrameTop.SetTiledStyle(TILEDSTYLE_TOOLTIP_TITLE_PRIMALIZED);
+        tWndFrameBody.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_BODY_PRIMALIZED);
+        tWndFrameCost.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_COST_PRIMALIZED);
+        tWndFrameInstruction.SetTiledStyle(TILEDSTYLE_ITEM_TOOLTIP_INSTRUCTION_PRIMALIZED);
     }
     else
     {

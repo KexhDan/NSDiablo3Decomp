@@ -966,6 +966,8 @@ BOOL FlippyFindLandingLocation(
 
 static const int32 LEGENDARY_MAP_PING_TICKS = 0;
 // NON_MATCHING: 4108 of 4116 bytes; the only remaining difference is block placement in the inlined XGrowableList destructor loop of sFlippyTraceSpecStat (line 474; original: tbnz/b/ldr/cbnz/b around +0x818, ours one branch fewer). Taking tActorLocation out of its invented bare scope (DWARF: it sits in the if (ptACDItem) block with the 1077 inline and the eIQL block) removed the register/spill and tail-merge differences.
+extern "C" BOOL sub_71004f88d0(const ActorCommonData * ptACDItem);  // X/Common/Items.cpp (soul shard)
+extern "C" BOOL sub_710050e880(const ActorCommonData * ptACDItem);  // X/Common/Items.cpp (season only item)
 void FlippiesCreateOnActor(
     const ActorCommonData & tACDSpawningActor,
     const ACDID idACDAssigned,
@@ -1111,16 +1113,31 @@ void FlippiesCreateOnActor(
                 }
                 else
                 {
-                    ItemQualityLevel eIQL = ItemGetDisplayedQualityLevel(*ptACDItem);
                     SNO snoTexturePing = SNO_NONE;
-                    switch (eIQL)
+                    if (sub_710050e880(ptACDItem))
                     {
-                    case IQL_LEGENDARY:
-                        snoTexturePing = GlobalSNOGet(GLOBALSNO_TEXTURE_MARKER_LEGENDARY_PING);
-                        break;
-                    case IQL_DISPLAY_AS_SET_ITEM:
-                        snoTexturePing = GlobalSNOGet(GLOBALSNO_TEXTURE_MARKER_SET_ITEM_PING);
-                        break;
+                        snoTexturePing = GlobalSNOGet(GLOBALSNO_UNK_1352);
+                    }
+                    else if (sub_71004f88d0(ptACDItem))
+                    {
+                        snoTexturePing = GlobalSNOGet(GLOBALSNO_UNK_1353);
+                    }
+                    else if (ItemGetAncientRank(*ptACDItem) == ANCIENT_RANK_PRIMAL_ANCIENT)
+                    {
+                        snoTexturePing = GlobalSNOGet(GLOBALSNO_UNK_1349);
+                    }
+                    else
+                    {
+                        ItemQualityLevel eIQL = ItemGetDisplayedQualityLevel(*ptACDItem);
+                        switch (eIQL)
+                        {
+                        case IQL_LEGENDARY:
+                            snoTexturePing = GlobalSNOGet(GLOBALSNO_TEXTURE_MARKER_LEGENDARY_PING);
+                            break;
+                        case IQL_DISPLAY_AS_SET_ITEM:
+                            snoTexturePing = GlobalSNOGet(GLOBALSNO_TEXTURE_MARKER_SET_ITEM_PING);
+                            break;
+                        }
                     }
                     if (snoTexturePing != SNO_NONE &&
                         !ItemHasLabel(ptACDItem->hGB.gbid, ITL_CRAFTING) &&

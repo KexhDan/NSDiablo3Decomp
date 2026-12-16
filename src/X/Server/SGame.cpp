@@ -326,7 +326,7 @@ XVarUint32 s_varGameSimThreshold(s_scopeSGame, "GameSimThreshold", GAME_SIM_THRE
 XVarUint32 s_varMatchmakingPlayerExitFunctionalityEnabled(s_scopeSGame, "MatchmakingPlayerExitFunctionalityEnabled", 0);
 XVarUint32 s_varMatchmakingForceOpenDuration(s_scopeSGame, "MatchmakingForceOpenDuration", MATCHMAKING_FORCE_OPEN_DURATION);
 XVarUint32 s_varMatchmakingCloseAfterPlayerExitDuration(s_scopeSGame, "MatchmakingCloseAfterPlayerExitDuration", MATCHMAKING_CLOSE_AFTER_PLAYER_EXIT_DURATION);
-
+XVarBool s_varMatchmakingCloseDuringGreaterRift(s_scopeSGame, "MatchmakingCloseDuringGreaterRift", false);
 XVarBool s_varRogerCheatDetectionEnabled(s_scopeSGame, "RogerCheatDetectionEnabled", false);
 
 XVarBool s_varVerboseSlowFrameLogging(s_scopeSGame, "VerboseSlowFrameLogging", true);

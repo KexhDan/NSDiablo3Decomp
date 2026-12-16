@@ -86,6 +86,8 @@ enum {
     CLE_DUNGEON_FINDER_NEGATE_BIT = 23,
     CLE_REQUIRES_DUNGEON_FINDER_PAYMENT_BIT = 24,
     CLE_REQUIRES_DUNGEON_FINDER_PAYMENT_NEGATE_BIT = 25,
+    CLE_UNK_26_BIT = 26,  // 2.7.7: tests a condition that is always true in this build
+    CLE_UNK_26_NEGATE_BIT = 27,  // 2.7.7
 };
 
 struct Player;
