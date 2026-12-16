@@ -2718,19 +2718,19 @@ void ACDInventoryIterateSlot(
             tStop = tSize;
             if (ptRect)
             {
-                // Inference: orig rows 2555:24 / 2556:23 hold the ptRect->left/top and right/bottom loads; the clamps sit on
-                // their Max/Min call lines 2559-2562. The GetSize call (2545-2547 here) has no DIE of its own: it merged with the IsMultiItemSlot copy.
+                // The GetSize call has no DIE of its own: it merged with the IsMultiItemSlot copy.
+                tStart.x = ptRect->left; tStart.y = ptRect->top;
+                tStop.x = ptRect->right; tStop.y = ptRect->bottom;
 
 
 
 
 
 
-
-                tStart.x = Math::Max(ptRect->left, 0);
-                tStart.y = Math::Max(ptRect->top, 0);
-                tStop.x = Math::Min(tSize.x, ptRect->right);
-                tStop.y = Math::Min(tSize.y, ptRect->bottom);
+                tStart.x = Math::Max(tStart.x, 0);
+                tStart.y = Math::Max(tStart.y, 0);
+                tStop.x = Math::Min(tSize.x, tStop.x);
+                tStop.y = Math::Min(tSize.y, tStop.y);
             }
 
 
@@ -2748,15 +2748,15 @@ void ACDInventoryIterateSlot(
             }
 
 
-            IVector2D tPoint;
-            for (tPoint.y = tStart.y; tPoint.y < tStop.y; tPoint.y++)
+
+            for (int32 y = tStart.y; y < tStop.y; y++)
             {
-                for (tPoint.x = tStart.x; tPoint.x < tStop.x; tPoint.x++)
+                for (int32 x = tStart.x; x < tStop.x; x++)
                 {
 
                     IVector2D tNewPoint;
-                    tNewPoint.x = abs(tPoint.x);
-                    tNewPoint.y = abs(tPoint.y);
+                    tNewPoint.x = abs(x);
+                    tNewPoint.y = abs(y);
 
 
 

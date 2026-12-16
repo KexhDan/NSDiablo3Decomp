@@ -114,26 +114,26 @@ static_assert(sizeof(dmBody) == 0x1a0, "dmBody");
 //   line   309  void dmBody::Advance(dm_vec4Arg t)  [inlined into 1 functions]
 //   line   324  void dmBody::SetSleeping(bool flag)  [inlined into 10 functions]
 
-// dmBody.h:324. Written from dmJoint::Destroy, whose calls pass false; the
-// flag == true path (lines 327-330) is not visible there.
+// dmBody.h:324. The flag == true path is on lines 327-330: the four zero stores,
+// which the other path repeats after the sleep time.
 inline void dmBody::SetSleeping(bool flag)
 {
-    if (flag == m_isSleeping)
-    {
-        return;
-    }
-
+    if (flag == m_isSleeping) { return; }
     m_isSleeping = flag;
-
-    if (flag == false)
+    if (flag)
+    {
+        m_linearVelocity = dmVecSet(0.0f); m_angularVelocity = dmVecSet(0.0f);
+        m_force = dmVecSet(0.0f);
+        m_torque = dmVecSet(0.0f);
+    }
+    else
     {
         m_sleepTime = 0.0f;
+        m_linearVelocity = dmVecSet(0.0f);
+        m_angularVelocity = dmVecSet(0.0f);
+        m_force = dmVecSet(0.0f);
+        m_torque = dmVecSet(0.0f);
     }
-
-    m_linearVelocity = dmVecSet(0.0f);
-    m_angularVelocity = dmVecSet(0.0f);
-    m_force = dmVecSet(0.0f);
-    m_torque = dmVecSet(0.0f);
 }
 
 // dmBody.h:302 (DW_INL_inlined only, no concrete DIE). Written from the inlined copy in
