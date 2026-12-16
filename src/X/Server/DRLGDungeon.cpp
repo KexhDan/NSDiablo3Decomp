@@ -9067,7 +9067,7 @@ void DRLGDungeonGenerator::CmdAddPerimeterNubs(
 
 
 
-// NON_MATCHING: 1644 vs 1640 bytes: after the last PrePlaceTile call the original reloads the list head from the stack and re-tests the count before the list is disposed; ours keeps the head in a register and drops the test (depends on the attributes inferred for GetEligibleListForTile, itself NON_MATCHING).
+
 TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     DRLGCommand * ptCommand,
     DRLGTile * ptTile,
@@ -9102,7 +9102,7 @@ TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     }
 
 
-    if (listTiles.Count() == 0)
+    if (listTiles.IsEmpty())
     {
         return NULL;
     }
@@ -9141,26 +9141,26 @@ TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     POS pos = listTiles.GetHeadPosition();
     while (pos)
     {
-        DungeonTileChooser tTileChooser = listTiles.GetNext(pos);
         if (nRandomTile-- <= 0)
         {
+            DungeonTileChooser tTileChooser = listTiles.GetAt(pos);
+
+
             if (PrePlaceTile(ptCommand, tTileChooser.ptTileInfo, nTileSet, tTileChooser.nTileIndex, ptTile->nXCoord, ptTile->nYCoord, ptTile->nHeight, bForceTileSet, nOverrideGroupId))
             {
-
                 int32 nActualFrequency = 0;
                 m_TileFrequencies.Lookup(tTileChooser.nTileIndex, nActualFrequency);
                 m_TileFrequencies.SetAt_Tracked(tTileChooser.nTileIndex, nActualFrequency + 1);
-
                 return tTileChooser.ptTileInfo;
             }
-
             break;
         }
+        listTiles.GetNext(pos);
     }
-
-
     return NULL;
 }
+
+
 
 
 
