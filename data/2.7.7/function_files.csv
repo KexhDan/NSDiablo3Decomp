@@ -4008,7 +4008,7 @@ Address,File,Compiler
 0x0000007100191370,X/Client/UserInterface/Console/ConsoleScreenManager.cpp,7.1.0
 0x0000007100191560,,
 0x00000071001917c0,,
-0x00000071001917d0,,
+0x00000071001917d0,X/Client/UserInterface/Console/UIConsoleLeaderboards.cpp,7.1.0
 0x00000071001917e0,X/Client/UserInterface/Console/UIConsoleLeaderboards.cpp,7.1.0
 0x00000071001918c0,,
 0x00000071001918d0,X/Client/UserInterface/Console/sub_71001918c0.cpp,7.1.0
