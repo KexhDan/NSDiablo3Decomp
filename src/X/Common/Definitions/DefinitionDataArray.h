@@ -26,7 +26,7 @@ public:
         ptData[dwMaximumCount - 1].unk_4 = 0x3ffff;
     }
 
-    // NON_MATCHING: 2.7.7 runtime-unrolls the inlined sGrow init loop x2 (prolog remainder); the loop body and the rest are identical.
+    // sGrow fills the free slots through word pointers: with named members the loop is too big to be unrolled x2 as in 2.7.7.
     DefDataElementID ElementNew() {
         if (dwFreeCount == 0 && !sGrow()) return DEFDATAELEMENTID_INVALID;
         uint32 index = unk_110;
@@ -101,8 +101,8 @@ private:
         for (uint32 index = dwMaximumCount; index < newCount; ++index) {
             DefDataElement* element = &ptData[index];
             element->id = DEFDATAELEMENTID_INVALID;
-            element->unk_8 = 1;
-            element->unk_4 = index + 1;
+            ((uint32*)element)[2] = 1;
+            ((uint32*)element)[1] = index + 1;
         }
         ptData[newCount - 1].unk_4 = 0x3ffff;
         unk_110 = dwMaximumCount;
