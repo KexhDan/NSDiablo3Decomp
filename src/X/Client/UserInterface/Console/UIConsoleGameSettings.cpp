@@ -1245,16 +1245,15 @@ BOOL IsResumeFromSave(Act eAct, SNO snoInitialQuest, int32 nInitialQuestStepUID)
 
 // Original line 2062.
 extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);
-// NON_MATCHING: Clang lays out the warning paths differently and splits a paired stack store.
 void ConfirmGameParams(BOOL bSkipWarning, BOOL bCloseScreen)
 {
     ::Console::Online::GameParams tGameParams;
     ::Console::Online::PartyGetGameParams(tGameParams);
     BOOL bMatchMakingMode = (sgtGameSettingsGlobals.dwFlags >> MATCHMAKING_MODE) & 1;
-    int32 nHandicap = sgtGameSettingsGlobals.nSelectedDifficulty;
     BOOL bShowTags = sgtGameSettingsGlobals.dwFlags & (1 << SHOW_TAGS);
     ScreenClosedCallback cbCopy;
     if (sgtGameSettingsGlobals.eSelectedMode == CAMPAIGN_MODE) {
+        int32 nHandicap = sgtGameSettingsGlobals.nSelectedDifficulty;
         SNO snoInitialQuest = sgtGameSettingsGlobals.snoSelectedQuest;
         int32 nInitialQuestStepUID = sgtGameSettingsGlobals.nSelectedQuestStep;
         Act eAct = sgtGameSettingsGlobals.eSelectedCampaignAct;
@@ -1298,7 +1297,7 @@ void ConfirmGameParams(BOOL bSkipWarning, BOOL bCloseScreen)
         tGameParams.m_snoQuest = SNO_NONE;
         tGameParams.m_ePreferredAdventureAct = sgtGameSettingsGlobals.eSelectedAdventureAct;
         tGameParams.m_nQuestStep = -1;
-        tGameParams.m_nHandicap = nHandicap;
+        tGameParams.m_nHandicap = sgtGameSettingsGlobals.nSelectedDifficulty;
     }
     if (bMatchMakingMode || bShowTags)
         tGameParams.m_nTag = sgtGameSettingsGlobals.nSelectedQuickMatchTag;
@@ -1316,6 +1315,7 @@ void ConfirmGameParams(BOOL bSkipWarning, BOOL bCloseScreen)
         cbCopy(0);
 }
 } } }
+
 
 namespace UIGameSettings { namespace Console { namespace {
 // Original line 3338.

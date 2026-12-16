@@ -1116,26 +1116,26 @@ void DetailsSkillsScreen::UpdateUIForSelectedTrait(const int32 nIconSlot)
     UI_GetWindowFromID(UITXT_CONSOLE_LEADERBOARDS_SKILLS_PASSIVE_SKILLS_INFO).SetActive(snoPower == -1);
 }
 
-// line 1394. DWARF: sPowerName/sPowerDesc share line 1400; eClass (1415) and bIsMale (1416) are DWARF locals.
-static void sUpdateKanaisPowerUI(int32 eSlot, const UIID & idVisual, const UIID & idNameText, const UIID & idDescText)
-{
-    CRefString sPowerName, sPowerDesc;
-    GBID gbidPower = eSlot < sgptUILeaderboardInspectData->tHeroSnapshot.gbid_legendary_powers_size() ? sgptUILeaderboardInspectData->tHeroSnapshot.gbid_legendary_powers(eSlot) : -1;
-    if (gbidPower != -1)
-    {
-        sPowerName = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_ITEMS), GBIDToString(gbidPower).str());
-        sPowerDesc = UIEquipLegendaryPowers::GetPowerTooltipText(gbidPower, false);
-    }
-    else
-    {
-        sPowerName = StringListFetch("ConsoleSkills:NoKanaiPowerAssigned");
-    }
-    PlayerClass eClass = sgptUILeaderboardInspectData->ePlayerClass;
-    BOOL bIsMale = !sgptUILeaderboardInspectData->bFemale;
-    UIEquipLegendaryPowers::ShowPowerIcon(idVisual, gbidPower, eClass, bIsMale);
-    UI_GetTextFromID(idNameText).SetText(sPowerName, FALSE);
-    UI_GetTextFromID(idDescText).SetText(sPowerDesc, FALSE);
-}
+extern "C" void sub_710019bb60(Unk19b630 * pThis, const D3::Leaderboard::HeroSnapshot & tHero, int32 nClass, BOOL bIsMale);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // line 1426
 void DetailsSkillsScreen::SkillsIconSelectionChanged(const UIID & idIcon, const BOOL bSelected)
@@ -1154,9 +1154,9 @@ void DetailsSkillsScreen::SkillsIconSelectionChanged(const UIID & idIcon, const 
             UI_GetTextFromID(UITXT_CONSOLE_LEADERBOARDS_SKILLS_CATEGORY_NAME).SetText(StringListFetch("ConsoleSkills:KanaiSlotName"), FALSE);
             UI_GetTextFromID(UITXT_CONSOLE_LEADERBOARDS_SKILLS_CATEGORY_DESCRIPTION).SetText(StringListFetch("ConsoleSkills:Cat_Kanai_Description"), FALSE);
 
-            sUpdateKanaisPowerUI(0, UIWND_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_WEAPON_VISUAL, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_WEAPON_NAME, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_WEAPON_DETAILS);
-            sUpdateKanaisPowerUI(1, UIWND_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_ARMOR_VISUAL, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_ARMOR_NAME, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_ARMOR_DETAILS);
-            sUpdateKanaisPowerUI(2, UIWND_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_JEWELRY_VISUAL, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_JEWELRY_NAME, UITXT_CONSOLE_LEADERBOARDS_SKILLS_KANAIS_POWERS_JEWELRY_DETAILS);
+            sub_710019bb60(&unk_98, sgptUILeaderboardInspectData->tHeroSnapshot, sgptUILeaderboardInspectData->ePlayerClass, !sgptUILeaderboardInspectData->bFemale);
+
+
 
             if (CanScrollDetails())
             {
@@ -1184,16 +1184,17 @@ void DetailsSkillsScreen::SkillsIconSelectionChanged(const UIID & idIcon, const 
             if (fIsSkill)
             {
                 const D3::Leaderboard::HeroSnapshot & tHeroSnapshot = sgptUILeaderboardInspectData->tHeroSnapshot;
+                const PlayerClass ePlayerClass = sgptUILeaderboardInspectData->ePlayerClass;
                 if (nSlot < tHeroSnapshot.active_skills().runes_size())
                 {
                     SNO snoPower = tHeroSnapshot.active_skills().runes(nSlot).skill();
                     if (snoPower == -1)
                     {
-                        eCategory = UISkills::GetSkillCategoryForSlot(nSlot, sgptUILeaderboardInspectData->ePlayerClass);
+                        eCategory = UISkills::GetSkillCategoryForSlot(nSlot, ePlayerClass);
                     }
                     else
                     {
-                        eCategory = UISkills::Console::GetSkillCategory(snoPower, sgptUILeaderboardInspectData->ePlayerClass, FALSE);
+                        eCategory = UISkills::Console::GetSkillCategory(snoPower, ePlayerClass, FALSE);
                     }
                 }
             }

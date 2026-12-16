@@ -1995,9 +1995,6 @@ BOOL PlayerSkillsGlobals::SkillSelectionPredicate(const int32 nIndex)  // line 2
     return nIndex >= -1 && nIndex < GetNumSkills(m_nCurrentlyViewedSkillSlot);
 }
 
-// NON_MATCHING: 8 of 128 instructions. The sxtw of nIndex is shared by both tSkillEntry
-// accesses here; the original folds it into an smaddl at the level compare and redoes it
-// for the SetBit index. tACDPlayer is const per DWARF; that alone does not change it.
 #line 2794
 void PlayerSkillsGlobals::OnSkillSelectionChanged(
     const UIID & idSkill,
@@ -2009,6 +2006,9 @@ void PlayerSkillsGlobals::OnSkillSelectionChanged(
         return;
     }
     if (bSelected) {
+
+
+
 
 
 
@@ -2025,8 +2025,8 @@ void PlayerSkillsGlobals::OnSkillSelectionChanged(
 
             const ActorCommonData & tACDPlayer = ACDGet(ptPlayer->idPlayerACD);
             const int32 nLevel = tACDPlayer.AttributesGetInt(ATTRIBUTE_LEVEL);
-            if (nLocalPlayerIndex != -1 && nLevel >= tSkillEntry.nLevel) {
-
+            const BOOL bMeets = nLevel >= tSkillEntry.nLevel;
+            if (nLocalPlayerIndex != -1 && bMeets) {
 
 
                 SetBit(arExploredSkills[nLocalPlayerIndex].tExploredSkills, SkillRuneIndexToBit(tSkillEntry.nIndex, -1));

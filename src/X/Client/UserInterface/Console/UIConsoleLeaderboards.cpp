@@ -185,6 +185,7 @@ extern "C" void sub_7100191f20(int32 nCategory);
 BOOL RingIncludeControlPredicate(const UIID & idControl);
 void OnClose(const UIID & id, const int32 nControllerIndex);
 void ActivateScreen(CurrentTab eTab);
+extern "C" BOOL sub_7100527d30(const Player * ptPlayer);
 void IconSelectionChanged(const ::Console::RingWrapper & tRingWrapper, const UIID & idIcon, const BOOL bSelected);
 void UpdateLeaderboardDisplay(LeaderboardFilters eFilter, BOOL bForce, int32 nIndexOffset);
 
@@ -492,9 +493,15 @@ void SetRiftCompletionOpenContext(int32 nParticipants, BOOL bWeeklyChallenge)
 
 inline UIConsoleListBox & GetCurrentList()
 {
-    return UI_GetConsoleListBoxFromID(sgtUILeaderboardData.eLeaderboardFilter == LEADERBOARD_FILTER_FRIENDS ? UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_FRIENDS
-        : sgtUILeaderboardData.eLeaderboardFilter == LEADERBOARD_FILTER_GLOBAL_POSITION ? UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_GLOBAL
-        : UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_TOP_GLOBAL);
+    switch (sgtUILeaderboardData.eLeaderboardFilter)
+    {
+    case LEADERBOARD_FILTER_FRIENDS:
+        return UI_GetConsoleListBoxFromID(UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_FRIENDS);
+    case LEADERBOARD_FILTER_GLOBAL_POSITION:
+        return UI_GetConsoleListBoxFromID(UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_GLOBAL);
+    default:
+        return UI_GetConsoleListBoxFromID(UILIST_CONSOLE_LEADERBOARDS_ENTRY_LIST_TOP_GLOBAL);
+    }
 }
 
 void ActivateScreen(CurrentTab eTab)
@@ -1058,7 +1065,6 @@ void NotifyInspectOpenedFromGameSettings(BOOL bOpened)
     sgtUILeaderboardData.bInspectOpenedFromGameSettings = bOpened;
 }
 
-
 } }
 extern UIID UITEXT_CONSOLE_ACHIEVEMENTS_DETAILVIEW_PROGRESS_TEXT;
 extern UIID UITEXT_CONSOLE_LEADERBOARDS_RING_TITLE;
@@ -1176,12 +1182,6 @@ void IconSelectionChanged(const ::Console::RingWrapper & tRingWrapper, const UII
 BOOL CreateLeaderboardKeyForSelection(LeaderboardKeyAndPartition & tKey, CurrentTab eCurrentTab, int32 nIndex, BOOL bHardcore, BOOL bUnk, BOOL bPreviousResults); // DWARF owner:3503.
 // 2.7.7: Greater Rifts leaderboard key builder (0x71001918d0); the last argument is the previous-results flag.
 extern "C" BOOL sub_71001918d0(LeaderboardKeyAndPartition & tKey, int32 nIndex, BOOL bHardcore, BOOL bUnk, BOOL bPreviousResults);
-
-
-
-
-
-
 
 
 
@@ -2037,15 +2037,18 @@ void OpenForController(
         if (::Console::Online::PartyGetGameParams(tParams))
         {
             sgtUILeaderboardData.bHardcoreGreaterRifts = tParams.m_bIsHardcore;
+            sgtUILeaderboardData.unk_b8 = tParams.unk_14;
         }
         else
         {
             sgtUILeaderboardData.bHardcoreGreaterRifts = FALSE;
+            sgtUILeaderboardData.unk_b8 = FALSE;
         }
     }
     else
     {
         sgtUILeaderboardData.bHardcoreGreaterRifts = PlayerIsHardcore(PlayerGetByControllerIndex(nControllerIndex));
+        sgtUILeaderboardData.unk_b8 = sub_7100527d30(PlayerGetByControllerIndex(nControllerIndex));
     }
 
     sgtUILeaderboardData.bGlobalLeaderboardsEnabled = ::Console::Online::AreSeasonalGlobalLeaderboardsEnabled();
@@ -2091,9 +2094,6 @@ namespace UILeaderboards { namespace Console {
 void sUpdateConquestDetails(const OnlineService::AchievementId & idAchievement); // Same owning CPP:1262.
 
 #line 349 "X/Client/UserInterface/Console/UIConsoleLeaderboards.cpp"
-
-
-
 
 
 
