@@ -5386,7 +5386,8 @@ extern "C" int32 sub_71005274a0(const ActorCommonData & tACDPlayer)
 
 extern "C" void sub_7100527880(const ActorCommonData & tACDPlayer, int32 * pnCaps);
 
-// NON_MATCHING: Overflow guards and category cap loads and stores are scheduled differently.
+// NON_MATCHING: everything up to the last loop is the same apart from register numbers; there the original
+// loads the second and third category caps again after the first store, ours carries them over.
 extern "C" void sub_7100527730(const ActorCommonData & tACDPlayer, int32 * pnPoints)
 {
     int32 nLevel = tACDPlayer.AttributesGetInt(ATTRIBUTE_ALT_LEVEL);
@@ -5399,9 +5400,13 @@ extern "C" void sub_7100527730(const ActorCommonData & tACDPlayer, int32 * pnPoi
     {
         for (int32 i = 1; i < 4; ++i)
         {
-            int32 nExtra = nBase + (nRemainder > i) - arCaps[i];
-            if (nExtra > 0 && nExtra < 0x7fffffff - nPrimary)
-                nPrimary = Math::Min(nPrimary + nExtra, arCaps[0]);
+            int32 nCategoryPoints = nBase + (nRemainder > i);
+            if (nCategoryPoints > arCaps[i])
+            {
+                int32 nExtra = nCategoryPoints - arCaps[i];
+                if (0x7fffffff - nPrimary > nExtra)
+                    nPrimary = Math::Min(arCaps[0], nPrimary + nExtra);
+            }
         }
     }
     else
