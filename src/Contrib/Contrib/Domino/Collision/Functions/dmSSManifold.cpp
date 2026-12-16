@@ -25,7 +25,7 @@ void dmSSManifold(dmManifold* pManifold, const dmSphere* pSphereA, const dmSpher
     dm_vec4 radiusB = dmV4(pSphereB->m_radius);
     dm_vec4 totalRadius = radiusA + radiusB;
 
-    if (dmGT(dd, dmSplatX(totalRadius * totalRadius))) {
+    if (dmGT(dd, totalRadius * totalRadius)) {
 
         pManifold->m_pointCount = 0;
         return;

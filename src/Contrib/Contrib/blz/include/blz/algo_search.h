@@ -6,6 +6,7 @@
 // `mid` = first advanced by distance(first, last) / 2 (line 110), tests
 // comp(*mid, value) (line 111) and moves first past mid (line 114), then
 // tests comp(value, *mid) and returns true when neither holds.
+// lower_bound and upper_bound loop the same way (2.7.7 PowerAPI_DoDamage).
 
 #include "config.h"
 #include "func_op.h"
@@ -16,17 +17,13 @@ namespace blz {
 
 template <typename ForwardIt, typename T, typename Compare>
 inline ForwardIt lower_bound(ForwardIt first, ForwardIt last, const T& value, Compare comp) {
-    typename iterator_traits<ForwardIt>::difference_type len = distance(first, last);
-    while (len > 0) {
-        typename iterator_traits<ForwardIt>::difference_type half = len / 2;
+    while (first != last) {
         ForwardIt mid = first;
-        advance(mid, half);
-        if (comp(*mid, value)) {
+        advance(mid, distance(first, last) / 2);
+        if (comp(*mid, value))
             first = ++mid;
-            len -= half + 1;
-        } else {
-            len = half;
-        }
+        else
+            last = mid;
     }
     return first;
 }
@@ -38,17 +35,13 @@ inline ForwardIt lower_bound(ForwardIt first, ForwardIt last, const T& value) {
 
 template <typename ForwardIt, typename T, typename Compare>
 inline ForwardIt upper_bound(ForwardIt first, ForwardIt last, const T& value, Compare comp) {
-    typename iterator_traits<ForwardIt>::difference_type len = distance(first, last);
-    while (len > 0) {
-        typename iterator_traits<ForwardIt>::difference_type half = len / 2;
+    while (first != last) {
         ForwardIt mid = first;
-        advance(mid, half);
-        if (!comp(value, *mid)) {
+        advance(mid, distance(first, last) / 2);
+        if (comp(value, *mid))
+            last = mid;
+        else
             first = ++mid;
-            len -= half + 1;
-        } else {
-            len = half;
-        }
     }
     return first;
 }

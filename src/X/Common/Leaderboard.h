@@ -59,7 +59,7 @@ enum LeaderboardScope {
     LP_SEASONAL_SOFTCORE = 5,
     LP_CHALLENGE = 6,
     LP_CHALLENGE_SCORE = 7,
-    LP_COUNT = 8,
+    LP_SOLO_SEASONAL_HARDCORE = 8, LP_SOLO_SEASONAL_SOFTCORE = 9, LP_COUNT = 10,  // 2.7.7; Inference: names from creation bit 20 (solo season)
 };
 
 enum LeaderboardType {

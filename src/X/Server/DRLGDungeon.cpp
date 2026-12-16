@@ -3411,28 +3411,17 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
             if (ptTile)
             {
                 DRLGExitDirection nDir = i;
+                DRLGExitDirection nOppositeDir = sOppositeDirection(nDir);
 
                 if (nTileType & sExitDirectionToTileType(nDir))
                 {
-                    int32 nExitHeight = nHeight;
-
-                    if (arExitHeights)
-                    {
-                        nExitHeight += arExitHeights[nDir];
-                    }
-
-
-
-
-
-
-                    if (!ptTile->CanAddTile(sOppositeDirection(nDir), nExitHeight))
+                    if (!ptTile->CanAddTile(nOppositeDir, arExitHeights ? nHeight + arExitHeights[nDir] : nHeight))
                     {
                         bPasses = FALSE;
                         break;
                     }
                 }
-                else if (ptTile->IsExitRequired(sOppositeDirection(nDir)))
+                else if (ptTile->IsExitRequired(nOppositeDir))
                 {
                     bPasses = FALSE;
                     break;
@@ -3442,6 +3431,17 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
     }
     else
     {
+
+
+
+
+
+
+
+
+
+
+
 
 
         int32 tx = nTileX, ty = nTileY;
@@ -3458,25 +3458,25 @@ BOOL DRLGDungeonGenerator::CheckHardConstraintsXY(
 
             DRLGTile * ptTile = GetTileAtLoc(x, y);
 
-            if (ptTile && sIsValidTileType(ptTile->nTileType) && (ptTile->nTileType & sExitDirectionToOppositeTileType(i)))
+            if (ptTile && ptTile->IsExitRequired(sOppositeDirection(i)))
             {
                 DRLGExitDirection nDir = i;
 
 
 
-                int32 nExitHeight = nHeight;
-
-                if (arExitHeights)
+                if (!ptTile->CanAddTile(sOppositeDirection(nDir), arExitHeights ? nHeight + arExitHeights[nDir] : nHeight))
                 {
-                    nExitHeight += arExitHeights[nDir];
-                }
 
 
 
 
 
-                if (!ptTile->CanAddTile(sOppositeDirection(nDir), nExitHeight))
-                {
+
+
+
+
+
+
 
                     bPasses = FALSE;
                     break;
@@ -5859,7 +5859,7 @@ void DRLGDungeonGenerator::CmdRemoveDeadEnds(
 
 
 
-                while (nDeadEndCnt > nMaxDeadEndCnt || nDeadEndLength > nMaxDeadEndLen)
+                for (; nDeadEndCnt > nMaxDeadEndCnt || nDeadEndLength > nMaxDeadEndLen; nTotalTilesConsidered++)
                 {
 
 
@@ -5881,9 +5881,9 @@ void DRLGDungeonGenerator::CmdRemoveDeadEnds(
 
 
 
-                    nTotalTilesConsidered++;
                     ptTile = ptTileNext;
                 }
+
 
 
 
@@ -7400,7 +7400,7 @@ BOOL DRLGDungeonGenerator::sValidForChokepointExcludeDist(
 }
 
 
-// NON_MATCHING: 2528 vs 2516 B; cleanup spill/register allocation and mask scheduling differ (208-byte vs 192-byte stack frame).
+
 void DRLGDungeonGenerator::CmdAddPerimeter(DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
@@ -7590,7 +7590,7 @@ void DRLGDungeonGenerator::CmdAddPerimeter(DRLGCommand * ptCommand)
 
             if (nBorderEdgesCount == 1)
             {
-                if (ptPerimeterTile->ExitExists(nLastBorderEdgeDir))
+                if (!(nLastBorderEdgeDir < DRLG_EXIT_NORTH || nLastBorderEdgeDir >= DRLG_EXIT_CNT) && ptPerimeterTile->ExitExists(nLastBorderEdgeDir))
                 {
                     listPerimeterTiles.AddTail_Tracked(ptPerimeterTile->arNeighbors[nLastBorderEdgeDir]);
                 }
@@ -9067,7 +9067,7 @@ void DRLGDungeonGenerator::CmdAddPerimeterNubs(
 
 
 
-// NON_MATCHING: 1644 vs 1640 bytes: after the last PrePlaceTile call the original reloads the list head from the stack and re-tests the count before the list is disposed; ours keeps the head in a register and drops the test (depends on the attributes inferred for GetEligibleListForTile, itself NON_MATCHING).
+
 TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     DRLGCommand * ptCommand,
     DRLGTile * ptTile,
@@ -9102,7 +9102,7 @@ TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     }
 
 
-    if (listTiles.Count() == 0)
+    if (listTiles.IsEmpty())
     {
         return NULL;
     }
@@ -9141,26 +9141,26 @@ TileInfo * DRLGDungeonGenerator::CmdSwapForPrePlacedTile(
     POS pos = listTiles.GetHeadPosition();
     while (pos)
     {
-        DungeonTileChooser tTileChooser = listTiles.GetNext(pos);
         if (nRandomTile-- <= 0)
         {
+            DungeonTileChooser tTileChooser = listTiles.GetAt(pos);
+
+
             if (PrePlaceTile(ptCommand, tTileChooser.ptTileInfo, nTileSet, tTileChooser.nTileIndex, ptTile->nXCoord, ptTile->nYCoord, ptTile->nHeight, bForceTileSet, nOverrideGroupId))
             {
-
                 int32 nActualFrequency = 0;
                 m_TileFrequencies.Lookup(tTileChooser.nTileIndex, nActualFrequency);
                 m_TileFrequencies.SetAt_Tracked(tTileChooser.nTileIndex, nActualFrequency + 1);
-
                 return tTileChooser.ptTileInfo;
             }
-
             break;
         }
+        listTiles.GetNext(pos);
     }
-
-
     return NULL;
 }
+
+
 
 
 
@@ -10131,7 +10131,7 @@ int32 DRLGDungeonGenerator::ConnectExits(
     return nExitAddedCnt;
 }
 
-// NON_MATCHING: 600 vs 592 B; the original keeps nTotalTilesConsidered as a conditional increment (cmp; cinc lt; b.lt), ours becomes a pre-incremented counter
+
 int32 DRLGDungeonGenerator::ConnectDRLGTiles(
     DRLGTileConnectTechnique nTechnique,
     int32 nMaxExitsToAddPerTile)

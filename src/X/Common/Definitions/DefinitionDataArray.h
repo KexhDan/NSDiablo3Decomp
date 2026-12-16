@@ -57,9 +57,9 @@ public:
         uint32 id = (uint32)element->id;
         uint32 index = id & 0x3ffff;
         if (element->id == DEFDATAELEMENTID_INVALID) return;
+        element->id = DEFDATAELEMENTID_INVALID;
         uint32 generation = ((id >> 18) + 1) & 0x3fff;
         if (generation == 0x3fff || generation == 0) generation = 1;
-        element->id = DEFDATAELEMENTID_INVALID;
         element->unk_8 = generation;
         element->unk_4 = unk_110;
         unk_110 = index;

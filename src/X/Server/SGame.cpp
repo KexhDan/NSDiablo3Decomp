@@ -1018,7 +1018,7 @@ static void sSGameGlobalsInit(
 	tSGameGlobals.tReturnPoint.Reset();
 	tSGameGlobals.idACDReturnPointPortal = ACDID_INVALID;
 	tSGameGlobals.idGreedPortal = ACDID_INVALID;
-
+	tSGameGlobals.unk_2124 = ACDID_INVALID; for (int32 i = 0; i < 4; i++) { tSGameGlobals.unk_2128[i] = ACDID_INVALID; }
 	tSGameGlobals.uNextDynamicEntranceGUID = 100000;
 	tSGameGlobals.snoOpenWorldHubWorld = SNO_NONE;
 	tSGameGlobals.uOpenWorldHubEntranceGUID = 0;
@@ -1192,10 +1192,10 @@ static void sSGameGlobalsInit(
 	tSGameGlobals.dwLastTimeVerboseSlowFrameLog = GameGetServerTime();
 	tSGameGlobals.dwTimeBetweenVerboseSlowFrameLogs = DEFAULT_TIME_BETWEEN_VERBOSE_SLOW_FRAME_LOGS;
 	tSGameGlobals.dwVerboseSlowFrameLogMaxPowersPerLog = 3;
-
-
-
-
+	tSGameGlobals.arSplashDamageHits.reserve(256);
+	tSGameGlobals.arSplashDamageDealt.reserve(256);
+	tSGameGlobals.arSplashDamageTotals.reserve(10);
+	tSGameGlobals.unk_22c0 = 0;
 
 
 	if (!CmdLineGetParams()->tBitArray.Get(CMDLINE_BLIZZCON_BIT) && !GameIsWeeklyChallenge())
@@ -1291,7 +1291,7 @@ static void sSGameGlobalsDispose(
 
 
     tSGame.ptSGameGlobals->tMapPendingCCMessages.Dispose();
-
+    tSGame.ptSGameGlobals->arSplashDamageHits.clear(); tSGame.ptSGameGlobals->arSplashDamageHits.shrink_to_fit(); tSGame.ptSGameGlobals->arSplashDamageDealt.clear(); tSGame.ptSGameGlobals->arSplashDamageDealt.shrink_to_fit(); tSGame.ptSGameGlobals->arSplashDamageTotals.clear(); tSGame.ptSGameGlobals->arSplashDamageTotals.shrink_to_fit();
     SigmaMemoryFree(tSGame.ptSGameGlobals->ptSGamePrivate, tSGame.ptMemoryInterface); tSGame.ptSGameGlobals->ptSGamePrivate = NULL;
     SigmaMemoryFree(tSGame.ptSGameGlobals, tSGame.ptMemoryInterface); tSGame.ptSGameGlobals = NULL;
     tSGame.tGCD.Dispose();
@@ -1409,7 +1409,7 @@ extern XVarUint32 s_varKnownListUpdateInterval; extern XVarInt32 s_varElapseGame
 extern XVarUint32 s_varMatchmakingPlayerExitFunctionalityEnabled; extern XVarUint32 s_varMatchmakingForceOpenDuration; extern XVarUint32 s_varMatchmakingCloseAfterPlayerExitDuration;  // X/Server/SGame.cpp:326-328
 extern char s_szBroadcast[512]; extern XVarUint32 s_varMaxGameUpdateCount;  // X/Server/SGame.cpp:349
 void SGameSendShutdownWarning(int32 nTime, ServerShutdownType eType); static void SGameBroadcast(const char * szMessage); void SGameForcePlayersQuit(QuitReason eReason);  // X/Server/SGame.cpp:7507, :7522, :7555
-static void sSGameUpdateMatchmakingStatus(); static void sServerPartyGuideUpdate(); static void sServerVariableUpdate();  // X/Server/SGame.cpp:8179, :8074, :8052
+void sub_71007bd110(); static void sSGameUpdateMatchmakingStatus(); static void sServerPartyGuideUpdate(); static void sServerVariableUpdate();  // X/Server/SGame.cpp:8179, :8074, :8052
 
 void FastAttribGroupApplyDirty(AttribGroupID idAttribGroup); void GameDebugDumpInfo();  // X/Common/Attributes/FastAttribute.cpp:3250, X/Common/GameDebug.cpp:815
 void LuaScriptOnSGameUpdateStart(); void LuaScriptResetTimeoutTimer();  // X/Server/LuaScript/LuaScript.cpp:1173, :5407
@@ -3796,6 +3796,7 @@ static void sServerIdle(
     if (tGCD.GameModeGet() != GAMEMODE_PLAYING)
     {
 
+#line 3979
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
@@ -3972,10 +3973,12 @@ static void sServerIdle(
         if (bLogThisUpdate)
         {
             flTime = tStopwatch.Check();
-
-
-
-
+            tStopwatch.Reset();
+        }
+        sub_71007bd110();
+        if (bLogThisUpdate)
+        {
+            flTime = tStopwatch.Check();
             tStopwatch.Reset();
         }
 
@@ -4115,6 +4118,7 @@ static void sServerIdle(
 
 
 
+#line 4310
             DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
         }
     }
@@ -4123,7 +4127,9 @@ static void sServerIdle(
     ThreadGlobals::Get().m_bSimulatingGame = FALSE;
 
     SGame & tSGame = SGameManager::GameGet();
-    if (!(tSGame.tStartParams.dwCreationFlags & (1 << GAMECREATEPARAM_UTILITY)) && simTimeThreshold)
+    if (tSGame.tStartParams.dwCreationFlags & (1 << GAMECREATEPARAM_UTILITY))
+        return;
+    if (simTimeThreshold)
     {
 
 
@@ -6525,8 +6531,8 @@ static void sSGameResetOpenWorld()
 
     SWorldsDeleteFlagged();
     LevelAreasDeleteFlagged();
+    tSGameGlobals.arSplashDamageHits.clear(); tSGameGlobals.arSplashDamageDealt.clear(); tSGameGlobals.arSplashDamageTotals.clear();
 }
-
 
 
 BOOL SGameSetOpenWorldMode(Player * ptPlayerInitiating, OpenWorldMode eOpenWorldMode, Act eOpenWorldModeAct, int32 nOpenWorldModeParam, SNO snoHubWorld, uint32 hubEntranceGUID)
@@ -7044,6 +7050,7 @@ void SGameGetOpenWorldHubWorldForPlayer(const Player & tPlayer, ResolvedPortalDe
         tDest = pdefAct->aStartLocOverride[3].tStartLocation;
         break;
     default:
+#line 7047
         XASSERT(FALSE);
         break;
     }
@@ -8549,20 +8556,25 @@ static void sSGameUpdateMatchmakingStatus()
     else if (tSGame.ptSGameGlobals &&
         strcasecmp(tSGame.ptSGameGlobals->tMatchmakingData.szGameTag, OnlineService::GAME_TAG_GREATER_RIFT) == 0)
     {
-        if (NephalemRiftManager::IsAnyRiftActive())
+        if (s_varMatchmakingCloseDuringGreaterRift.Get() && NephalemRiftManager::IsAnyRiftActive())
         {
             bMatchmakingEnabled = FALSE;
         }
     }
 
 
-    if (bMatchmakingEnabled && NephalemRiftManager::IsTieredRiftActive())
+    if (bMatchmakingEnabled && s_varMatchmakingCloseDuringGreaterRift.Get() && NephalemRiftManager::IsTieredRiftActive())
     {
 
         if (!CmdLineGetParams()->tBitArray.Get(CMDLINE_BLIZZCON_BIT))
         {
             bMatchmakingEnabled = FALSE;
         }
+    }
+
+    if (bMatchmakingEnabled && GameIsWeeklyChallenge() && NephalemRiftManager::IsTieredRiftActive())
+    {
+        bMatchmakingEnabled = FALSE;
     }
 
     if (bMatchmakingEnabled && SetEncounterManager::IsInProgress())
@@ -9047,4 +9059,117 @@ void SGameUpdateServerVariables()
 
     tSGame.ptSGameGlobals->flBlizzconRiftTier1RewardDropChance = s_varBlizzconRiftTier1RewardDropChance.Get();
     tSGame.ptSGameGlobals->flBlizzconRiftTier2RewardDropChance = s_varBlizzconRiftTier2RewardDropChance.Get();
+}
+
+#include "../../Contrib/Contrib/blz/include/blz/algo_search.h"
+#include "Powers/PowerHelper.h"
+void ActorAccumulateAreaDamage(ACDID idACDAttacker, ACDID idACDTarget, float flDamage);  // X/Server/Actors/Actors.cpp
+
+// 2.7.7 (0x7bd950): deals one attacker's collected area damage around the middle of the box its targets stood in.
+// What a target already took from this attacker's direct hits in the tick is not dealt to it again. Name invented.
+void sub_71007bd950(const Vector3D & wpMin, const Vector3D & wpMax, const ActorCommonData & tACDAttacker, SWorldID idSWorld,
+                           const blz::vector<SplashDamageDealt> & arDealt, const blz::vector<SplashDamageTotal> & arTotals,
+                           int32 nHits, bool bUnk22c0, float flRadius)
+{
+    float flWidth = wpMax.x - wpMin.x;
+    float flDepth = wpMax.y - wpMin.y;
+    float flHeight = wpMax.z - wpMin.z;
+
+    WorldPlace placeCenter;
+    placeCenter.wp.x = flWidth * 0.5f + wpMin.x;
+    placeCenter.wp.y = flDepth * 0.5f + wpMin.y;
+    placeCenter.wp.z = flHeight * 0.5f + wpMin.z;
+    placeCenter.idSWorld = idSWorld;
+
+    float flSearchRadius = blz::max(flRadius, blz::max(blz::max(flWidth, flDepth), flHeight) * 0.5f);
+
+    XPooledDataIDList listTargets(MemoryPoolsGetDATAIDListPool());
+    PowerAPIChooseTargets tChooseTargets;
+    tChooseTargets.idPower = POWER_NONE;
+    tChooseTargets.ePassabilityType = 2;
+    PowerHelper_ChooseTargetsInitGeometrySphere(placeCenter, flSearchRadius, tChooseTargets.tGeometry);
+    PowerAPI_DoChooseTargets(tChooseTargets, listTargets);
+
+    int32 nTargetCap = PowerGetMaxAreaEffectTargetCount();
+    const SplashDamageTotal * ptTotal = blz::lower_bound(arTotals.begin(), arTotals.end(), tACDAttacker.id,
+        [](const SplashDamageTotal & tTotal, ACDID idACD) { return tTotal.idACDAttacker < idACD; });
+
+    int32 nTargetsHit = 0;
+    POS pos = listTargets.GetHeadPosition();
+    while (pos && nTargetsHit < nTargetCap)
+    {
+        ACDID idACDTarget = (ACDID)listTargets.GetNext(pos);
+        ActorCommonData * ptACDTarget = ACDTryToGet(idACDTarget);
+        if (!ptACDTarget)
+            continue;
+        if (ACDIsFriendly(tACDAttacker, *ptACDTarget, FALSE) && !ptACDTarget->IsWreckableObject())
+            continue;
+
+        float flDamage = ptTotal->flDamage;
+        const SplashDamageDealt * ptDealt = blz::lower_bound(arDealt.begin(), arDealt.end(), idACDTarget,
+            [&tACDAttacker](const SplashDamageDealt & tDealt, ACDID idACD) {
+                return tDealt.idACDAttacker < tACDAttacker.id || (tDealt.idACDAttacker == tACDAttacker.id && tDealt.idACDTarget < idACD);
+            });
+        if (ptDealt != arDealt.end() && ptDealt->idACDTarget == idACDTarget)
+        {
+            flDamage -= ptDealt->flDamage;
+        }
+        if (flDamage > 0.0f)
+        {
+            ActorAccumulateAreaDamage(tACDAttacker.id, idACDTarget, flDamage);
+            nTargetsHit++;
+        }
+    }
+}
+
+// 2.7.7 (0x7bd110): end of a tick. Walks the collected hits one attacker at a time. Name invented.
+void sub_71007bd110()
+{
+    if (SGameGlobalsGet().arSplashDamageHits.empty())
+        return;
+
+    blz::vector<SplashDamageHit> & arHits = SGameGlobalsGet().arSplashDamageHits;
+    blz::vector<SplashDamageDealt> & arDealt = SGameGlobalsGet().arSplashDamageDealt;
+    blz::vector<SplashDamageTotal> & arTotals = SGameGlobalsGet().arSplashDamageTotals;
+    uint8 bUnk22c0 = SGameGlobalsGet().unk_22c0;
+    ScopedGlobalDefinitionLockR pdefGlobal;
+    float flRadius = pdefGlobal->flSplashDamageEffectRadius;
+
+    blz::vector<SplashDamageHit>::iterator iterFirst = arHits.begin();
+    Vector3D wpMin = iterFirst->wpTarget;
+    Vector3D wpMax = iterFirst->wpTarget;
+    int32 nHits = 0;
+    blz::vector<SplashDamageHit>::iterator iter = arHits.begin();
+    for (; iter != arHits.end(); ++iter)
+    {
+        if (iter->idACDAttacker != iterFirst->idACDAttacker)
+        {
+            ActorCommonData * ptACDAttacker = ACDTryToGet(iterFirst->idACDAttacker);
+            if (!ptACDAttacker)
+                continue;
+            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0 != 0, flRadius);
+            iterFirst = iter;
+            wpMin = iter->wpTarget;
+            wpMax = iter->wpTarget;
+            nHits = 0;
+        }
+        wpMin.x = blz::min(wpMin.x, iter->wpTarget.x);
+        wpMin.y = blz::min(wpMin.y, iter->wpTarget.y);
+        wpMin.z = blz::min(wpMin.z, iter->wpTarget.z);
+        wpMax.x = blz::max(wpMax.x, iter->wpTarget.x);
+        wpMax.y = blz::max(wpMax.y, iter->wpTarget.y);
+        wpMax.z = blz::max(wpMax.z, iter->wpTarget.z);
+        ++nHits;
+    }
+    if (iter != iterFirst)
+    {
+        ActorCommonData * ptACDAttacker = ACDTryToGet(iterFirst->idACDAttacker);
+        if (ptACDAttacker)
+            sub_71007bd950(wpMin, wpMax, *ptACDAttacker, ptACDAttacker->GetSWorldID(), arDealt, arTotals, nHits, bUnk22c0 != 0, flRadius);
+    }
+
+    arHits.clear();
+    arHits.reserve(100);
+    arDealt.clear();
+    arTotals.clear();
 }

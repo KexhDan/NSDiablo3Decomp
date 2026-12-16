@@ -4281,10 +4281,9 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
-    if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
-        return TRUE;
     int32 nIterationCount = 1000;
-    do
+    BOOL fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
+    while (fShouldPurge && nIterationCount != 0)
     {
         BOOL fSuccess;
 
@@ -4310,13 +4309,14 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
-        if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
-            break;
-    } while (--nIterationCount);
+        fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
+        nIterationCount--;
+
+    }
     return TRUE;
 }
-// NON_MATCHING: 2412 vs 2400 bytes. Locals now declared in DWARF order; the remaining difference is block placement of
-// the fallback / not-thread-3 paths that converge on the 4510 version read (ours tail-duplicates the fUseFallbackData set).
+
+
 void GroupDefinition::sLoad(const SNO sno, const BOOL fIsExternal, const BOOL fWritable, const BOOL fLockCanFail, void *& lpDefinition, DefDataElementID & idDefinition, const BOOL fFromPending, const BOOL fForPreload)
 {
 
@@ -4548,8 +4548,8 @@ void GroupDefinition::sLoad(const SNO sno, const BOOL fIsExternal, const BOOL fW
 
             ptSNOElement = SNOMLFileOpenForRead(snoname);
         }
+        fUseFallbackData = TRUE;
     }
-
 
 
 
@@ -4679,7 +4679,7 @@ void GroupDefinition::sLoad(const SNO sno, const BOOL fIsExternal, const BOOL fW
 
 
 
-        if (!AutoPurgeIfNeeded(dwContiguousSize, FALSE, fLockCanFail, fThreadSafe && !fFromPending))
+        if (!AutoPurgeIfNeeded(dwContiguousSize, FALSE, fLockCanFail, !fFromPending && fThreadSafe))
         {
 
             lpDefinition = NULL;

@@ -1357,6 +1357,8 @@ void SoundManager::SetTypeMute(
 
 
 
+// Inference: PlaySound's volume test has a second operand (line 1854, column 93) that is constant in this build; name not known.
+static inline BOOL sSoundTracingCompiledOut() { return FALSE; }
 static float sGetTypeVolume(
     const SoundType eType,
     const RenderContext eContext)
@@ -1375,8 +1377,6 @@ static float sGetTypeVolume(
     }
     return flVolForType;
 }
-
-
 
 
 
@@ -4170,7 +4170,7 @@ float sComputeImpulseAttenuation(
 
 
 // Inference: single-exit do/while(FALSE) block (DWARF lexical block of locals 1899-2016 ends before the delete at 2088, reached after leaving the bank-lock scope via the cleanup-dest slot); idSound starts invalid so early exits skip the delete.
-// NON_MATCHING: 2668 vs 2652; original materialises fSuppressTracing as a 0/1 phi in w26 (threaded from the mute/paused paths, branch b.mi at 1854:93), ours keeps the float volume in s9 and re-compares at each use (+d11 spill); ternary and if-forms tried. IR: our fcmp of the inlined sGetTypeVolume phi is never folded into the phi (InstCombine FoldOpIntoPhi gives up in big CFGs), so the original likely branches on the compare in the phi block (an operator at col 93, after the constant); not found.
+
 SoundID SoundManager::PlaySound(
     const SNO snoSound,
     const PlaySoundOptions & tOptions)
@@ -4189,26 +4189,26 @@ SoundID SoundManager::PlaySound(
     SoundID idSound = SOUNDID_INVALID;
     const SoundPermutation * ptPermutation;
 
-    BOOL fSuppressTracing = (sGetTypeVolume(pdefSound->eType, tOptions.eContext) < 0.000001f);
+    BOOL fSuppressTracing = sGetTypeVolume(pdefSound->eType, tOptions.eContext) < 0.000001f || sSoundTracingCompiledOut();
 
     do
     {
     if (pdefSound->dwFlags & (1 << SOUND_LIMIT_INSTANCES_BIT))
     {
         if (!sLimitInstances(pdefSound, tOptions.pwp, fSuppressTracing))
-            break;
+            return SOUNDID_INVALID;
     }
 
 
 
     if (!sCheckCooldownTime(pdefSound, fSuppressTracing))
-        break;
+        return SOUNDID_INVALID;
 
 
 
 
     if (pdefSound->nPermutationCount == 0)
-        break;
+        return SOUNDID_INVALID;
 
 
 
@@ -4228,7 +4228,7 @@ SoundID SoundManager::PlaySound(
                     CGameGetDebugSoundMode())
                 {
                 }
-                break;
+                return SOUNDID_INVALID;
             }
         }
     }
@@ -4252,7 +4252,7 @@ SoundID SoundManager::PlaySound(
         if (tOptions.flStartOffset > flSampleLength)
         {
 
-            break;
+            return SOUNDID_INVALID;
         }
     }
 
@@ -4263,7 +4263,7 @@ SoundID SoundManager::PlaySound(
             CGameGetDebugSoundMode())
         {
         }
-        break;
+        return SOUNDID_INVALID;
     }
 
 

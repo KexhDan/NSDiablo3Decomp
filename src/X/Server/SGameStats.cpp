@@ -269,7 +269,7 @@ void SGameStatsDisposeForApp()
 
 // Defined below at its DWARF line; no earlier declaration is in the DWARF.
 void SGameStatsRecordGameStats();
-// NON_MATCHING: 1496 vs 1496 bytes; 11/374 insns differ, register swaps only in the inlined XPooledMap::Initialize stores of the MAX_PLAYERS loop (lines 292-296); tried ++i.
+
 void SGameStatsInitializeForGame()
 
 {

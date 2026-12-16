@@ -277,7 +277,7 @@ static_assert(sizeof(MailItemProvider) == 0x38, "MailItemProvider");
 class UnmailedItemProvider : public UIInventoryViewItemsProvider {  // size 0x1150
 public:
     virtual ~UnmailedItemProvider() {}
-    UnmailedItemProvider() : m_ptMailItemProvider(NULL) {}  // line 824
+    UnmailedItemProvider(MailItemProvider * ptProvider = NULL) : m_ptMailItemProvider(ptProvider) {}  // line 824; Inference: the 2.6.2 debug data lists no parameter, but 2.7.7 merges this store with the cleared arrays only after inlining.
     virtual const ACDIDArray & GetItemsWithFilter(const UIFilterType eFilterType) const {  // vtable slot 6
         if (eFilterType == FILTER_NONE)
             return m_tView.GetItems(eFilterType);
@@ -676,7 +676,7 @@ static void sOnUpdateCategoryUI(const UIID & idItemUI, const UIInventory::Consol
 namespace UIInventory {
 namespace Console {
 
-// NON_MATCHING: the target keeps &m_tListView in x25 across the provider initialization and reserves 0x100 stack bytes. Clang reserves 0xf0.
+
 PlayerMailScreen::PlayerMailScreen()
     : m_tItemsProvider(InventoryItems::PROVIDERMODE_BACKPACK)
     , m_tListView(m_tUnmailedItemProvider, UIDLG_INVENTORY_CONSOLE_LIST, TRUE)

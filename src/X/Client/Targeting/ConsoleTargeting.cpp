@@ -151,8 +151,8 @@ void ReduceWithCone(
         }
     }
 }
-// NON_MATCHING: 1936 vs 1940 bytes; same calls and branch structure, but the selection tail (lines 287-350) if-converts the eps path
-// and keeps flLowestHealth/flBestDist in stack slots where the original holds them in v10/v11 (6 tail shapes tried).
+
+
 const ActorCommonData * GetHostileTargetFromList(
     RActorIDListPooled & listRActors,
     const PowerDefinition * pdefPower,
@@ -196,8 +196,8 @@ const ActorCommonData * GetHostileTargetFromList(
         RActorID idRActor = (RActorID)listRActors.GetNext(pos);
         RActor * pRActor = RActorGet(idRActor);
         const ActorCommonData * ptACD = ACDTryToGet(pRActor->idACD);
-
-
+        if (!ptACD)
+            continue;
         if (fPowerCastTargetNecroCorpsesOnly)
         {
             if (!ptACD->IsNecroCorpse())
@@ -256,13 +256,13 @@ const ActorCommonData * GetHostileTargetFromList(
         {
             BOOL bPreferred = cosThetaFromIntersection > flCosPreferredTheta;
             BOOL bBestPreferred = flBestCosTheta > flCosPreferredTheta;
-
+            if (!bPreferred && bBestPreferred)
+                continue;
             if (bPreferred && !bBestPreferred)
                 flBestDist = FLT_MAX;
-
-            if (bBestPreferred && !bPreferred)
-                continue;
         }
+
+
 
 
 
@@ -283,7 +283,6 @@ const ActorCommonData * GetHostileTargetFromList(
         if (bUseTargetLockPriorities)
         {
             float flHealth = (float)(int32)ptACD->AttributesGetFloat(ATTRIBUTE_HITPOINTS_CUR) / (float)(int32)ptACD->AttributesGetFloat(ATTRIBUTE_HITPOINTS_MAX);
-
             if (ptACD->eMonsterRarity != MR_NORMAL)
             {
                 if (!bFoundElite)
@@ -293,65 +292,66 @@ const ActorCommonData * GetHostileTargetFromList(
                     ptResult = ptACD;
                     flBestDist = flDistSq;
                     flBestCosTheta = cosThetaFromIntersection;
+                    continue;
                 }
-
-
-
                 else if (flHealth < flLowestHealth)
                 {
                     flLowestHealth = flHealth;
                     ptResult = ptACD;
                     flBestDist = flDistSq;
                     flBestCosTheta = cosThetaFromIntersection;
+                    continue;
                 }
-                // Inference (lines 287-350): the original has no line rows for the selection stores, so where they sit
-                // is not recorded; this per-branch form was the closest of the six shapes tried.
-
-
             }
-            else if (!bFoundElite)
+            else
             {
-
-
-
-
+                if (bFoundElite)
+                    continue;
                 if (flHealth < flLowestHealth)
                 {
                     flLowestHealth = flHealth;
                     ptResult = ptACD;
                     flBestDist = flDistSq;
                     flBestCosTheta = cosThetaFromIntersection;
+                    continue;
                 }
-
-                else if (flHealth - flLowestHealth < EPSILON &&
-
-                         flDistSq <= flBestDist)
+                else if (flHealth - flLowestHealth < EPSILON)
                 {
+                    if (flDistSq > flBestDist)
+                        continue;
                     ptResult = ptACD;
                     flBestDist = flDistSq;
                     flBestCosTheta = cosThetaFromIntersection;
                 }
-
             }
         }
         else
         {
-
-
-
-
-            if (flDistSq <= flBestDist)
-            {
-                ptResult = ptACD;
-                flBestDist = flDistSq;
-                flBestCosTheta = cosThetaFromIntersection;
-            }
+            if (flDistSq > flBestDist)
+                continue;
+            ptResult = ptACD;
+            flBestDist = flDistSq;
+            flBestCosTheta = cosThetaFromIntersection;
         }
     }
-
-
     return ptResult;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

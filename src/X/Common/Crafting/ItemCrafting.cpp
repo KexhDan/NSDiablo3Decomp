@@ -165,7 +165,7 @@ static const float scflJewelUpgradeChanceLowerRank[11] =
 
 static const float scflJewelUpgradeChanceHigherRank[17] =
 {
-    0.6f, 0.3f, 0.15f, 0.08f, 0.04f, 0.02f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f,
+    0.6f, 0.3f, 0.15f, 0.08f, 0.04f, 0.02f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.01f, 0.0f,
 };
 
 // DWARF: X/Common/Crafting/ItemCrafting.h:67.

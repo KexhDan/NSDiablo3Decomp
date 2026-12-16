@@ -21,6 +21,7 @@
 #include "OnlineService/OnlineServiceServer.h"
 #include "OnlineService/PlayerResolver.h"
 #include "../../Contrib/Contrib/blz/include/blz/func_poly.h"
+#include "../../Contrib/Contrib/blz/include/blz/vector.h"
 #include "Definitions/DungeonFinderDefinition.h"
 #include "../Common/Definitions/HeroDefinition.h"
 
@@ -225,7 +226,27 @@ static_assert(sizeof(MatchmakingData) == 0x30, "MatchmakingData");
 struct CCInfo;  // X/Server/Powers/PowerAPI.h
 typedef XGrowableMap<ACDID, ACDID, CCInfo, CCInfo &> mapPendingCCMessages;  // SGame.h:252
 
-struct SGameGlobals {  // size 0x2278
+// 2.7.7: area damage is collected during a tick and dealt once at its end (sub_71007bd110). Names invented.
+struct SplashDamageHit {  // size 0x10; sorted by idACDAttacker
+    ACDID idACDAttacker;  // 0x00
+    Vector3D wpTarget;  // 0x04
+};
+static_assert(sizeof(SplashDamageHit) == 0x10, "SplashDamageHit");
+
+struct SplashDamageDealt {  // size 0xc; sorted by idACDAttacker, then idACDTarget
+    ACDID idACDAttacker;  // 0x00
+    ACDID idACDTarget;  // 0x04
+    float flDamage;  // 0x08
+};
+static_assert(sizeof(SplashDamageDealt) == 0xc, "SplashDamageDealt");
+
+struct SplashDamageTotal {  // size 0x8; sorted by idACDAttacker
+    ACDID idACDAttacker;  // 0x00
+    float flDamage;  // 0x04
+};
+static_assert(sizeof(SplashDamageTotal) == 0x8, "SplashDamageTotal");
+
+struct SGameGlobals {  // size 0x22c8
     BOOL WaypointIsActive(int32 nWaypoint);
     void WaypointEnable(int32 nWaypoint, BOOL bState);
     OnlineService::AchievementsInterface * ptAchievementsInterface;  // 0x00
@@ -308,8 +329,12 @@ struct SGameGlobals {  // size 0x2278
     uint8 _unadopted6h[0x2170 - 0x216c];  // (invented name: 0x216c .. 0x2170)
     XPooledList<struct PacketBuffer *, struct PacketBuffer *> tOrphanedPacketBufferList;  // 0x2170 (TPacketBufferList)
     ChallengeRiftData tChallengeRift;  // 0x2198
+    blz::vector<SplashDamageHit> arSplashDamageHits;  // 0x2278
+    blz::vector<SplashDamageDealt> arSplashDamageDealt;  // 0x2290
+    blz::vector<SplashDamageTotal> arSplashDamageTotals;  // 0x22a8
+    uint8 unk_22c0;  // 0x22c0 (2.7.7: cleared by SGameInitializeGame, read by sub_71007bd110)
 };
-static_assert(sizeof(SGameGlobals) == 0x2278, "SGameGlobals");
+static_assert(sizeof(SGameGlobals) == 0x22c8, "SGameGlobals");
 static_assert(__builtin_offsetof(SGameGlobals, dwActivatedWaypoints) == 0x139c, "SGameGlobals::dwActivatedWaypoints");
 static_assert(__builtin_offsetof(SGameGlobals, uDatabaseSerializeToken) == 0x13c8, "SGameGlobals::uDatabaseSerializeToken");
 static_assert(__builtin_offsetof(SGameGlobals, nLogHistoryCurrentIndex) == 0x1780, "SGameGlobals::nLogHistoryCurrentIndex");

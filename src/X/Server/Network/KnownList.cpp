@@ -3124,11 +3124,12 @@ static void sAddEntryByType(KnownEntry & tKnownEntry, KnownList * ptListAddedWor
     case KET_PREFETCH_SCENE:
         sAddKnownPrefetchScene(tKnownEntry, ptListAddedScenes, idKnownListCurrent);
         break;
-    case KET_PREFETCH_ACD: case KET_ACD:
+    case KET_PREFETCH_ACD:
         sAddKnownACD(tKnownEntry, ptListAddedACDs, idKnownListCurrent, TRUE);
         break;
-
-
+    case KET_ACD:
+        sAddKnownACD(tKnownEntry, ptListAddedACDs, idKnownListCurrent, TRUE);
+        break;
 
     default:
         DisplayInternalError(NULL, "", 2697, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);  // one row 2697 (a macro in the original)

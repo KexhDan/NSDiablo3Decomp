@@ -1299,7 +1299,7 @@ BOOL NavCellPathFinder::GetClosestPointOnEdge(const Vector2D& wpA, const Vector2
     return TRUE;
 }
 #line 522
-// NON_MATCHING: 1440 vs 1424 after the re-lay on DWARF 523-660 (was 1408 compact). x/y stores at 593/594 (DWARF has no inlined Vector2D::Set; Set gives 1408) put the unsmoothed AddHead blocks between the count loop and the alloca; the original places them last. Also 2 frame/spill differences around &arPathLocs[nCount - 1].
+// x/y stores at 593/594 (DWARF has no inlined Vector2D::Set).
 void NavCellPathFinder::MakeSolutionPath()
 
 {
@@ -1332,17 +1332,17 @@ void NavCellPathFinder::MakeSolutionPath()
             flEdgeOffset = 1.25f;
         }
 
-        while (ptNodeCur)
+        if (ptNodeCur)
+        {
+        do
         {
             nCount++;
             ptNodeCur = ptNodeCur->ptParentNode;
+        } while (ptNodeCur);
         }
 
-
-
-        NavCellPathLocation* arPathLocs = (NavCellPathLocation*)alloca(nCount * sizeof(NavCellPathLocation));
-        NavCellEdge* arEdges = (NavCellEdge*)alloca(nCount * sizeof(NavCellEdge));
-
+        NavCellPathLocation* arPathLocs = (NavCellPathLocation*)alloca((uint32)nCount * sizeof(NavCellPathLocation));
+        NavCellEdge* arEdges = (NavCellEdge*)alloca((uint32)nCount * sizeof(NavCellEdge));
 
         {
             int nIndex = nCount - 1;

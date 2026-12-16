@@ -4947,7 +4947,7 @@ void PowerBuffSetUINumber(ACDID idACD, int32 nBuffID, int32 nValue)
 {
     PowerID idPower = sGetCurrentPower();
     Power * ptPower = PowerGet(idPower);
-    if (idACD == ACDID_INVALID || !sPowerValidateBuff(ptPower, nBuffID)) {
+    if (!sPowerValidateBuff(ptPower, nBuffID) || idACD == ACDID_INVALID) {
         return;
     }
     ActorCommonData * ptACD = ACDTryToGet(idACD);

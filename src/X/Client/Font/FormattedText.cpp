@@ -98,8 +98,8 @@ enum {
 
 
 extern AppGlobals sgtAppGlobals;
-const uint32 cguPasswordCharacter = 0x2022;
-const uint32 cguInvalidGlyphCharacter = 0xfffd;
+const uint32 cguPasswordCharacter = 0x2a;
+const uint32 cguInvalidGlyphCharacter = 0x3f;
 const uint32 cNBSP = 0xa0;
 const uint32 cEllipsisChar = 0x2026;
 LabelTableEntry tLabelTable[17] = {

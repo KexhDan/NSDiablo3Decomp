@@ -52,8 +52,8 @@ struct WaveShaper {
         m_flSlope1 = m_flY / m_flX;
         m_flSlope2 = (flThreshold - m_flY) / (flThreshold - m_flX);
         m_flYIntersect2 = m_flY - m_flSlope2 * m_flX;
-        m_flAmount = flAmount;
         m_flThreshold = flThreshold;
+        m_flAmount = flAmount;
     }
     float m_flAmount, m_flThreshold, m_flX, m_flY, m_flSlope1, m_flSlope2, m_flYIntersect2;
     // DWARF: inline (no out-of-line copy in the original). Inference: `&&` split over 94/95 and early returns from rows 94:29, 95:13, 98:22, 100:35, 102:35.

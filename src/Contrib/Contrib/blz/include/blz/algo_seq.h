@@ -209,4 +209,20 @@ inline void random_shuffle(RAIter first, RAIter last) {
         swap(first[i], first[rand() % (i + 1)]);
 }
 
+// Line not recovered. One loop with two exits, seen inlined into DisplayRewardsForChapter (0x7100175440).
+template <typename FwdIter>
+inline void rotate(FwdIter first, FwdIter middle, FwdIter last) {
+    for (FwdIter i = middle;;) {
+        swap(*first, *i);
+        ++first;
+        ++i;
+        if (first == middle) {
+            if (i == last)
+                return;
+            middle = i;
+        } else if (i == last)
+            i = middle;
+    }
+}
+
 }  // namespace blz

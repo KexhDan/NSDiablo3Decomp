@@ -215,7 +215,7 @@ static const TypeDescriptorField JoinLANGameMessage_Fields[6] = {
     TypeDescriptorField("", DT_INT, offsetof(JoinLANGameMessage, idSGame), NULL, 1),
     CharArrayTypeDescriptorField("", offsetof(JoinLANGameMessage, szAccount), "", 1, 0x80, -1),
     CharArrayTypeDescriptorField("", offsetof(JoinLANGameMessage, szHero), "", 1, 0x31, -1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(JoinLANGameMessage, eXLocale), NULL, (const void *)0x2, (const void *)0x12),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(JoinLANGameMessage, eXLocale), NULL, (const void *)0x2, (const void *)0x13),
     TypeDescriptorField(NULL, DT_NULL, sizeof(JoinLANGameMessage), NULL, 0),
 };
 ComplexTypeDescriptor TypeDescriptor_JoinLANGameMessage("JoinLANGameMessage", 0, JoinLANGameMessage_Fields, 6, NULL, 0x80, NULL, NULL, NULL, NULL);
@@ -223,7 +223,7 @@ const XTypeDescriptor * DT_JOIN_LAN_GAME_MESSAGE = &TypeDescriptor_JoinLANGameMe
 
 static const TypeDescriptorField JoinConsoleGameMessage_Fields[5] = {
     TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(JoinConsoleGameMessage, tHeader), NULL, 1),
-    BoundedTypeDescriptorField("", DT_INT, offsetof(JoinConsoleGameMessage, eXLocale), NULL, (const void *)0x2, (const void *)0x12),
+    BoundedTypeDescriptorField("", DT_INT, offsetof(JoinConsoleGameMessage, eXLocale), NULL, (const void *)0x2, (const void *)0x13),
     TypeDescriptorField("", DT_BYTE, offsetof(JoinConsoleGameMessage, uControllerIndex), NULL, 1),
     TypeDescriptorField("", DT_INT, offsetof(JoinConsoleGameMessage, uLicenses), NULL, 1),
     TypeDescriptorField(NULL, DT_NULL, sizeof(JoinConsoleGameMessage), NULL, 0),
@@ -1650,34 +1650,7 @@ static const TypeDescriptorField PlayerGiftMessage_Fields[6] = {
 ComplexTypeDescriptor TypeDescriptor_PlayerGiftMessage("PlayerGiftMessage", 0, PlayerGiftMessage_Fields, 6, NULL, 0x80, NULL, NULL, NULL, NULL);
 const XTypeDescriptor * DT_PLAYER_GIFT_MESSAGE = &TypeDescriptor_PlayerGiftMessage;
 
-// 2.7.7 dark-alchemy message descriptors. In 2.7.7 they are built, in this order, by the static
-// init sub_71004b4c50 of a translation unit that is not in the source tree yet (0x4b2140..0x4b7340);
-// they live here until that file exists.
-static const TypeDescriptorField ActivateNodeMessage_Fields[4] = {
-    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(ActivateNodeMessage, tHeader), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(ActivateNodeMessage, unk_08), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(ActivateNodeMessage, unk_0c), NULL, 1),
-    TypeDescriptorField(NULL, DT_NULL, sizeof(ActivateNodeMessage), NULL, 0),
-};
-ComplexTypeDescriptor TypeDescriptor_ActivateNodeMessage("ActivateNodeMessage", 0, ActivateNodeMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
-const XTypeDescriptor * DT_ACTIVATE_NODE_MESSAGE = &TypeDescriptor_ActivateNodeMessage;
-
-static const TypeDescriptorField DectivateNodeMessage_Fields[3] = {
-    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(DectivateNodeMessage, tHeader), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(DectivateNodeMessage, unk_08), NULL, 1),
-    TypeDescriptorField(NULL, DT_NULL, sizeof(DectivateNodeMessage), NULL, 0),
-};
-ComplexTypeDescriptor TypeDescriptor_DectivateNodeMessage("DectivateNodeMessage", 0, DectivateNodeMessage_Fields, 3, NULL, 0x80, NULL, NULL, NULL, NULL);
-const XTypeDescriptor * DT_DECTIVATE_NODE_MESSAGE = &TypeDescriptor_DectivateNodeMessage;
-
-static const TypeDescriptorField GizmoInteractMessage_Fields[4] = {
-    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(GizmoInteractMessage, tHeader), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(GizmoInteractMessage, unk_08), NULL, 1),
-    TypeDescriptorField("", DT_INT, offsetof(GizmoInteractMessage, unk_0c), NULL, 1),
-    TypeDescriptorField(NULL, DT_NULL, sizeof(GizmoInteractMessage), NULL, 0),
-};
-ComplexTypeDescriptor TypeDescriptor_GizmoInteractMessage("GizmoInteractMessage", 0, GizmoInteractMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
-const XTypeDescriptor * DT_GIZMO_INTERACT_MESSAGE = &TypeDescriptor_GizmoInteractMessage;
+#line 1681
 
 
 #include "../Game.h"

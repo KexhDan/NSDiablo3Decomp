@@ -355,8 +355,15 @@ extern "C" void sub_7100775990(const D3::Leaderboard::PostScore & post, const Pl
     MessageSendToClient(listDestPlayers, SMSG_RIFT_POST_SCORE, tCompressed);
 }
 
-// NON_MATCHING: 2.7.7 logic (sub_7100775990 send, second post); the target keeps a 0x10-byte larger frame,
-// spills the whole hero flags word, stores the inverse of our class flag and merges the category tail.
+
+
+static void sPostScoreInCategory(const D3::Leaderboard::PostScore & post, uint32 uCategoryId, const Player & tPlayer)
+{
+    D3::Leaderboard::PostScore tPostCopy;
+    tPostCopy.CopyFrom(post);
+    tPostCopy.set_category_id(uCategoryId);
+    sub_7100775990(tPostCopy, tPlayer);
+}
 void SLeaderboard::PostRiftTime(
     int riftLevel,
     int millisecondsElapsed,
@@ -366,16 +373,9 @@ void SLeaderboard::PostRiftTime(
     bool cheated)
 {
 
-
-
-
     // Inference: reject nonpositive rift levels or team sizes before querying the level cap.
     if (riftLevel <= 0 || playerCount <= 0)
         return;
-
-
-
-
 
     // Inference: the cap comparison takes the common early exit.
     if (riftLevel > NephalemRift::GetMaxTieredRiftLevel())
@@ -406,8 +406,10 @@ void SLeaderboard::PostRiftTime(
 
 
     // Inference: these booleans use the original weekly-challenge result and seasonal/hardcore bits.
-    const bool seasonalGame = (SGameManager::GameGet().tStartParams.dwCreationFlags & (1u << GAMECREATEPARAM_SEASON)) != 0;
+    const uint32 dwCreationFlags = SGameManager::GameGet().tStartParams.dwCreationFlags;
+    const bool soloGame = (dwCreationFlags & (1u << 20)) != 0;
     const bool challengeGame = GameIsWeeklyChallenge();
+    const bool seasonalGame = (dwCreationFlags & (1u << GAMECREATEPARAM_SEASON)) != 0;
     const bool hardcoreHero = (firstPlayerInRift->tHeroStateData.uPlayerFlags & (1u << PLAYERFLAG_HARDCORE)) != 0;
 
     // Inference: normal runs require an active season; challenge runs bypass this rejection.
@@ -416,10 +418,8 @@ void SLeaderboard::PostRiftTime(
 
 
 
-
-
     // 2.7.7: only the solo class categories also post under the extra category (see the loop below).
-    bool bSoloClassCategory = false;
+    bool bTeamCategory = true;
 
     // Inference: the normal-run switch maps team size; solo maps the original seven class-table entries.
     if (!challengeGame)
@@ -432,31 +432,31 @@ void SLeaderboard::PostRiftTime(
             {
             case PLAYER_CLASS_BARBARIAN:
                 post.set_category_id(LB_RIFT_SOLO_BARBARIAN);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_CRUSADER:
                 post.set_category_id(LB_RIFT_SOLO_CRUSADER);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_DEMONHUNTER:
                 post.set_category_id(LB_RIFT_SOLO_DEMONHUNTER);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_MONK:
                 post.set_category_id(LB_RIFT_SOLO_MONK);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_WITCHDOCTOR:
                 post.set_category_id(LB_RIFT_SOLO_WITCHDOCTOR);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_WIZARD:
                 post.set_category_id(LB_RIFT_SOLO_WIZARD);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             case PLAYER_CLASS_NECROMANCER:
                 post.set_category_id(LB_RIFT_SOLO_NECROMANCER);
-                bSoloClassCategory = true;
+                bTeamCategory = false;
                 break;
             default:
                 return;
@@ -535,7 +535,7 @@ void SLeaderboard::PostRiftTime(
         // Inference: retain the four explicit seasonal/hardcore combinations and corresponding partitions.
         if (seasonalGame && hardcoreHero)
         {
-            post.set_scope_id(LP_SEASONAL_HARDCORE);
+            post.set_scope_id(soloGame ? LP_SOLO_SEASONAL_HARDCORE : LP_SEASONAL_HARDCORE);
             post.set_partition_id(OnlineService::GetSeasonNum());
         }
         else if (!seasonalGame && !hardcoreHero)
@@ -545,7 +545,7 @@ void SLeaderboard::PostRiftTime(
         }
         else if (seasonalGame && !hardcoreHero)
         {
-            post.set_scope_id(LP_SEASONAL_SOFTCORE);
+            post.set_scope_id(soloGame ? LP_SOLO_SEASONAL_SOFTCORE : LP_SEASONAL_SOFTCORE);
             post.set_partition_id(OnlineService::GetSeasonNum());
         }
         else if (!seasonalGame && hardcoreHero)
@@ -604,13 +604,9 @@ void SLeaderboard::PostRiftTime(
 
         // 2.7.7: a solo, non-challenge run with a nonzero extra category posts a second copy of the
         // score under that category (target 0x7757c4..0x7758d4).
-        if (bSoloClassCategory && unk_categoryId != 0)
+        if (unk_categoryId != 0 && !bTeamCategory)
         {
-            D3::Leaderboard::PostScore tPostCopy;
-            tPostCopy.CopyFrom(post);
-            tPostCopy.set_category_id(unk_categoryId);
-            sub_7100775990(tPostCopy, *tTeamMemberToPlayer[i]);
+            sPostScoreInCategory(post, unk_categoryId, *tTeamMemberToPlayer[i]);
         }
     }
 }
-

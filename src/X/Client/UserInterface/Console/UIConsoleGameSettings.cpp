@@ -841,7 +841,7 @@ void OnCancelResetWarning(const UIID & id, const int32 nControllerIndex)
     ::Console::Screens::CloseModalDialog(UIWND_CONSOLE_GAME_SETTINGS_RESET_WARNING);
 }
 
-// NON_MATCHING: 600/600 bytes, 77 instructions differ in loop branch layout and register allocation after the flag load.
+
 // Matchmaking and non-matchmaking paths reject a different list in adventure mode (original lines 1397 and 1401).
 #line 1373
 void OnRightShoulder(
@@ -861,24 +861,24 @@ void OnRightShoulder(
     }
 
     BOOL bMatchMakingMode = (sgtGameSettingsGlobals.dwFlags & (1 << MATCHMAKING_MODE)) != 0;
-    BOOL bValidMode = FALSE;
-    while (!bValidMode)
+    while (TRUE)
     {
         sgtGameSettingsGlobals.eCurrentMode = (GameSettingsMode)Math::PinWrap((int32)sgtGameSettingsGlobals.eCurrentMode + 1, 0, (int32)NUM_SELECT_MODES);
         BOOL bIsChallengeMode = sgtGameSettingsGlobals.eSelectedMode == CHALLENGE_MODE || sgtGameSettingsGlobals.eCurrentMode == SELECT_MODE_CHALLENGE;
         if (bMatchMakingMode)
         {
-            bValidMode = !bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_ACT);
+            if (!bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_ACT)) break;
         }
         else
         {
-            bValidMode = !bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_QUEST);
+            if (!bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_QUEST)) break;
         }
     }
     ChangeSelectionMode(sgtGameSettingsGlobals.eCurrentMode);
     SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_CONSOLE_GAMESETTINGS_SHOULDER), cgtPSODefaults);
 }
 #line 3592
+
 
 void OnLeftShoulder(const UIID & id, const int32 nControllerIndex)
 {
@@ -1504,7 +1504,7 @@ void OnBack(const UIID & id, const int32 nControllerIndex)
 }
 }
 namespace UIGameSettings { namespace Console { namespace {
-// NON_MATCHING: 548/552 bytes, 93 instructions differ in loop branch layout and register allocation.
+
 // The matchmaking and ordinary paths use the list and mode comparisons at original lines 3592 and 3596.
 #line 3576
 void OnLeftShoulder(
@@ -1516,18 +1516,17 @@ void OnLeftShoulder(
     }
 
     BOOL bMatchMakingMode = (sgtGameSettingsGlobals.dwFlags & (1 << MATCHMAKING_MODE)) != 0;
-    BOOL bValidMode = FALSE;
-    while (!bValidMode)
+    while (TRUE)
     {
         sgtGameSettingsGlobals.eCurrentMode = (GameSettingsMode)Math::PinWrap((int32)sgtGameSettingsGlobals.eCurrentMode - 1, 0, (int32)NUM_SELECT_MODES);
         BOOL bIsChallengeMode = sgtGameSettingsGlobals.eSelectedMode == CHALLENGE_MODE || sgtGameSettingsGlobals.eCurrentMode == SELECT_MODE_CHALLENGE;
         if (bMatchMakingMode)
         {
-            bValidMode = !bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_ACT);
+            if (!bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_ACT)) break;
         }
         else
         {
-            bValidMode = !bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_QUEST);
+            if (!bIsChallengeMode && (sgtGameSettingsGlobals.eSelectedMode != ADVENTURE_MODE || sgtGameSettingsGlobals.eCurrentMode != SELECT_MODE_QUEST)) break;
         }
     }
     ChangeSelectionMode(sgtGameSettingsGlobals.eCurrentMode);
@@ -1538,6 +1537,7 @@ void OnLeftShoulder(
 }
 #line 4223
 } } }
+
 
 extern UIID UITEXT_CONSOLE_GAME_SETTINGS_QUEST_SELECT_QUEST_NAME;
 extern UIID UIWND_CONSOLE_GAME_SETTINGS_QUEST_SELECT_ICON1;
@@ -2144,31 +2144,33 @@ void RefreshChallengeModeDisplay()
 void RefreshPlayModeDisplay()
 
 {
-    BOOL bFilterByQuestCompletion = sgtGameSettingsGlobals.dwFlags & (1 << FILTER_BY_QUEST_COMPLETION);
-    int32 nPrimaryController = UI_GetPrimaryUIController();
-    BOOL bAdventureLocked = nPrimaryController != -1 &&
-        ::Console::UIOnlineActions::IsAdventureModeLocked(
-            ::Console::GamerProfile::GetAccount(nPrimaryController).digest(),
-            sgtGameSettingsGlobals.tHeroDefinition.digest().player_flags() & (1 << PLAYERFLAG_HARDCORE),
-            ::Console::UIOnlineActions::IsActiveSeason(sgtGameSettingsGlobals.tHeroDefinition.digest().season_created(), sgtGameSettingsGlobals.tAccountDefinition.digest()));
-
+    UI_GetPrimaryUIController();
     UIRadioButtonGroup & tPlayModes = UI_GetRadioButtonGroupFromID(UIRADIOBUTTONGROUP_CONSOLE_GAME_SETTINGS_MODE_GROUP);
+    BOOL bEnabled = TRUE;
+    if (sgtGameSettingsGlobals.dwFlags & (1 << MATCHMAKING_MODE))
+    {
+        ::Console::Online::GameParams tParams;
+        ::Console::Online::PartyGetGameParams(tParams);
+        bEnabled = tParams.m_eGameType != GT_CHALLENGE_RIFTS;
+    }
     UIRadioButton * ptButton = tPlayModes.GetButtonByValue(ADVENTURE_MODE);
     if (ptButton)
     {
-        ptButton->SetEnabled(!bFilterByQuestCompletion || !bAdventureLocked);
+        ptButton->SetEnabled(bEnabled);
+    }
+    ptButton = tPlayModes.GetButtonByValue(CAMPAIGN_MODE);
+    if (ptButton)
+    {
+        ptButton->SetEnabled(bEnabled);
     }
     UIID idAdventureDescription = UIIDCreateFromParent(UIWND_CONSOLE_GAME_SETTINGS_MODE_SELECT_ADVENTURE, ".ModeDescription");
-    CRefString sAdventureDesc;
-    if (!bFilterByQuestCompletion || !bAdventureLocked)
-    {
-        sAdventureDesc = StringListFetch("ConsoleGameSettings:AdventureDescString");
-    }
-    else
-    {
-        sAdventureDesc = StringListFetch("ConsoleGameSettings:AdventureModeUnlock");
-    }
+    CRefString sAdventureDesc = StringListFetch("ConsoleGameSettings:AdventureDescString");
     UI_GetTextFromID(idAdventureDescription).SetText(sAdventureDesc, FALSE);
+
+
+
+
+
 
     UIID idCampaignCursor;
 #line 2458
@@ -2254,10 +2256,8 @@ void RefreshDifficultyDisplay()
 
     int32 nSelectedDifficulty = GetSelectedDifficulty();
 
-
     CRefString sLabel = DisplayFormattedHandicap(nSelectedDifficulty);
     UI_GetTextFromID(UITEXT_CONSOLE_GAME_SETTINGS_DIFFICULTY_SELECT_DETAILS_LABEL).SetText(sLabel.str(), FALSE);
-
 
     CRefString sIcon;
     sIcon.Format("UI:ConsoleDifficulty_Icon_%d_Selected", nSelectedDifficulty);
@@ -2445,13 +2445,13 @@ extern UIID UIWND_CONSOLE_GAME_SETTINGS_QUICK_MATCH_SELECTION_CURRENT_QUEST;
 extern UIID UIWND_CONSOLE_GAME_SETTINGS_QUICK_MATCH_TAGS;
 namespace UIGameSettings { namespace Console { namespace {
 #line 1815 "X/Client/UserInterface/Console/UIConsoleGameSettings.cpp"
-// NON_MATCHING: 2720/2800 bytes; merged SetActive/RefreshSelectionDisplay call sites, boolean scheduling and 0x240/0x250 frame; tried mode if-chain versus switch, list operand order and reset-guard order.
+
 void ChangeSelectionMode(
     GameSettingsMode eMode)
 {
     sgtGameSettingsGlobals.eCurrentMode = eMode;
-    BOOL bMatchmakingMode = (sgtGameSettingsGlobals.dwFlags & (1 << MATCHMAKING_MODE)) != 0;
-    BOOL bShowTags = (sgtGameSettingsGlobals.dwFlags & (1 << SHOW_TAGS)) != 0;
+    BOOL bMatchmakingMode = (sgtGameSettingsGlobals.dwFlags >> MATCHMAKING_MODE) & 1;
+    BOOL bShowTags = (sgtGameSettingsGlobals.dwFlags >> SHOW_TAGS) & 1;
 
     ::Console::ControllerActionManager & tActionManager = ::Console::Screens::GetActionManager();
     tActionManager.ClearAction(::Console::CONTROLLER_INPUT_LEFT_TRIGGER);
@@ -2563,7 +2563,7 @@ void ChangeSelectionMode(
     UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_MODE_SELECT).SetActive(eMode != SELECT_MODE_DIFFICULTY);
 #line 1918
 // Inference: reconstructed boolean spelling follows the original masks/comparisons; no new conditions.
-    UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_ACT_SELECT).SetActive((eMode != SELECT_MODE_CHALLENGE && eMode != SELECT_MODE_DIFFICULTY && (bMatchmakingMode || bShowTags)) || (eMode != SELECT_MODE_QUEST && eMode != SELECT_MODE_DIFFICULTY));
+    UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_ACT_SELECT).SetActive((eMode != SELECT_MODE_CHALLENGE && (bMatchmakingMode || bShowTags) && eMode != SELECT_MODE_DIFFICULTY) || (eMode != SELECT_MODE_QUEST && eMode != SELECT_MODE_DIFFICULTY));
     UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_QUEST_SELECT).SetActive(eMode == SELECT_MODE_QUEST && !bMatchmakingMode && !bShowTags);
     UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_DIFFICULTY_SELECT).SetActive(eMode == SELECT_MODE_DIFFICULTY);
     UI_GetControlFromID(UIWND_CONSOLE_GAME_SETTINGS_QUICK_MATCH).SetActive(eMode != SELECT_MODE_DIFFICULTY && eMode != SELECT_MODE_CHALLENGE && bMatchmakingMode);
@@ -2579,8 +2579,8 @@ void ChangeSelectionMode(
 
     D3::Hero::QuestHistoryList tQuestHistory;
     tQuestHistory.mutable_quest_history()->MergeFrom(sgtGameSettingsGlobals.tHeroDefinition.digest().quest_history());
-    if (eMode != SELECT_MODE_DIFFICULTY && !bMatchmakingMode && !bShowTags &&
-        !(sgtGameSettingsGlobals.dwFlags & (1 << DIFFICULTY_SELECT)) &&
+    if (eMode != SELECT_MODE_DIFFICULTY && !(sgtGameSettingsGlobals.dwFlags & (1 << DIFFICULTY_SELECT)) && !bMatchmakingMode && !bShowTags &&
+
         (!(sgtGameSettingsGlobals.dwFlags & (1 << FILTER_BY_QUEST_COMPLETION)) || HeroCompletedAllQuests(tQuestHistory, TRUE)))
     {
 #line 1938
@@ -2652,7 +2652,7 @@ void ChangeSelectionMode(
                 {
                     tActSelectionBorders.SetActive(sgtGameSettingsGlobals.eSelectedCampaignAct / 100, false);
                 }
-                else if (sgtGameSettingsGlobals.eSelectedMode == ADVENTURE_MODE)
+                else if (sgtGameSettingsGlobals.eSelectedMode != CHALLENGE_MODE)
                 {
 
 
@@ -2689,8 +2689,8 @@ void ChangeSelectionMode(
         }
         break;
     default:
-#line 2038
-// Inference: explicit fatal-error expansion follows original2039 calls/arguments; no macro name invented.
+#line 2054
+// Inference: explicit fatal-error expansion follows original2055 calls/arguments; no macro name invented.
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
     ::Console::Screens::UpdateButtonLegendText();

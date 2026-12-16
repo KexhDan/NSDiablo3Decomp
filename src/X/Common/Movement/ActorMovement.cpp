@@ -2861,9 +2861,11 @@ BOOL ActorMovement::FindDynPathInDirection(
             ptResult = &tResultNext;
         }
 
-        // inference: one Vector2D copy at 2879 from either source (pointer select in the original)
-        vCurrPos = bPathClear ? vNextPos : tResultNext.wpEnd.As2D();
-
+        // inference: one Vector2D copy at 2879 from either source
+        if (bPathClear)
+            vCurrPos = vNextPos;
+        else
+            vCurrPos = tResultNext.wpEnd.As2D();
 
         WorldCollResult tResultToStart;
         if (CheckDynPath(tWorldCollParams, placeOrig.wp.As2D(), vCurrPos, placeOrig.idSWorld, flRadius, ACDID_INVALID, tResultToStart))
@@ -2899,8 +2901,6 @@ BOOL ActorMovement::FindDynPathInDirection(
 
     return bPathFound;
 }
-
-
 
 static void sGetBoxCornerPos(
     int32 nCorner,

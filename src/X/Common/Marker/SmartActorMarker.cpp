@@ -28,7 +28,7 @@
 #include "X/Sigma/TypeDescriptor/SymbolicValue.h"
 
 // X/Common/SNO/SymbolicValue.cpp:173 and :5221.
-extern const SymbolicEntry gActorGizmoNames[47];
+extern const SymbolicEntry gActorGizmoNames[48];
 extern const SymbolicEntry gActorTypes[13];
 
 BOOL ACDGroupExists(uint32 uGroupHash);  // X/Common/ActorCommonData.cpp:7998
