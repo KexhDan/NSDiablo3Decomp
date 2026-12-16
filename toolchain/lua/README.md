@@ -68,6 +68,12 @@ switches, off by default and unused by Lua, reproduce what differs: callee saves
 and locals get separate stack adjustments, wide constants are built from the
 highest 16-bit part down, and the link register is never allocated.
 
+Two more switches undo instruction choices that are newer than that LLVM. LLVM 5.0.1
+does not fold a 32-bit value's zero extension into an add when the extension is free
+(`-aarch64-experiment-fold-free-zext` folds it again), and it turns a 32-bit shift
+followed by a sign extension into one bitfield extract
+(`-aarch64-experiment-no-sext-shift-extract` keeps both).
+
 The remaining `libtom_flags` switch off optimizations newer than LLVM 3.8. LibTom
 also needs the older clang front end, which evaluates an array index before its
 base. `libtom_frontend` in `config.json` pins the official clang 3.8.1 release for
