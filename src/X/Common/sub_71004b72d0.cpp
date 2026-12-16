@@ -19,6 +19,12 @@
 
 struct Unk4b1d80
 {
+    // 4b2278 and 4b229c copy the name vector twice, first into the
+    // argument and then into this entry. 4b7340 consumes the four fields.
+    // Inference: the third argument selects the item filter.
+    Unk4b1d80(blz::vector<blz::string> names, int32 count, int32 filter, blz::string label)
+        : unk_00(names), unk_18(count), unk_1c(filter), unk_20(label) {}
+
     blz::vector<blz::string> unk_00;
     int32 unk_18;
     int32 unk_1c;
@@ -27,7 +33,15 @@ struct Unk4b1d80
 
 struct Unk4b1f10
 {
-    blz::vector<blz::pair<CurrencyType, int32>> unk_00;
+    // 4b2530 stores two 8-byte entries. 4b7340 passes the low word
+    // to GetCurrencyAmount and takes the required count from the high word.
+    // Inference: an aggregate currency cost, with no pair constructor.
+    struct CurrencyCost
+    {
+        CurrencyType type;
+        int32 count;
+    };
+    blz::vector<CurrencyCost> unk_00;
     blz::vector<Unk4b1d80> unk_18;
 };
 
@@ -79,6 +93,7 @@ ComplexTypeDescriptor TypeDescriptor_GizmoInteractMessage("GizmoInteractMessage"
 const XTypeDescriptor * DT_GIZMO_INTERACT_MESSAGE = &TypeDescriptor_GizmoInteractMessage;
 
 // Recipe data from the global initializers at 0x71004b4c50 and 0x71004b21c0.
+static const char *unk_71010abad8[4] = {"class_clues1", "class_clues2", "class_clues3", "class_clues4"};
 static blz::vector<blz::string> unk_71019010f0 = {
     "Unique_Helm_009_x1", "P69_Unique_Helm_Set_06", "Unique_Helm_Set_14_x1",
     "Unique_Helm_Set_07_x1", "Unique_Helm_Set_03_p2", "Unique_Helm_Set_08_x1",
@@ -108,6 +123,8 @@ static blz::vector<Unk4b1f10> unk_7101901180 = {
     {{{21, 165}}, {}},
     {{}, {{{}, 0, 0, "P75_DarkAlchemyMajorNodeDisplay_004"}}}
 };
+// 4b5bc8 calls the separate dynamic initializer at 4b21c0 for these
+// 26 minor nodes. 4b3128 and the next three entries read the clue table.
 static blz::vector<Unk4b1f10> unk_7101901198 = {
     {{{CURRENCY_REUSABLE_PARTS, 10}}, {}},
     {{{CURRENCY_ARCANE_DUST, 15}, {CURRENCY_REUSABLE_PARTS, 20}}, {{unk_7101901108, 1, 0, "P75_DarkAlchemyMinorNodeDisplay_002"}}},
@@ -127,7 +144,7 @@ static blz::vector<Unk4b1f10> unk_7101901198 = {
     {{{CURRENCY_FORGOTTEN_SOUL, 250}}, {}},
     {{{CURRENCY_BLOODSHARDS, 1400}}, {}},
     {{}, {{{"x1_Amulet_norm_unique_25"}, 1, 2, "P75_DarkAlchemyMinorNodeDisplay_018"}}},
-    {{}, {{{"class_clues1"}, 1, 0, ""}, {{"class_clues2"}, 1, 0, ""}, {{"class_clues3"}, 1, 0, ""}, {{"class_clues4"}, 1, 0, ""}}},
+    {{}, {{{unk_71010abad8[0]}, 1, 0, ""}, {{unk_71010abad8[1]}, 1, 0, ""}, {{unk_71010abad8[2]}, 1, 0, ""}, {{unk_71010abad8[3]}, 1, 0, ""}}},
     {{{CURRENCY_KHANDURAN_RUNE, 50}, {CURRENCY_CALDEUM_NIGHTSHADE, 50}, {CURRENCY_ARREAT_WAR_TAPESTRY, 50}, {CURRENCY_CORRUPTED_ANGEL_FLESH, 50}, {CURRENCY_WESTMARCH_HOLY_WATER, 50}}, {{{"Unique_Ring_004_x1"}, 1, 2, "P75_DarkAlchemyMinorNodeDisplay_020"}}},
     {{{CURRENCY_FORGOTTEN_SOUL, 300}, {CURRENCY_DEATHS_BREATH, 500}}, {}},
     {{{CURRENCY_BLOODSHARDS, 1500}}, {}},
@@ -136,12 +153,11 @@ static blz::vector<Unk4b1f10> unk_7101901198 = {
     {{}, {{{"StaffOfCow"}, 1, 0, ""}}},
     {{{CURRENCY_BLOODSHARDS, 1600}}, {}}
 };
-static blz::vector<blz::string> unk_71019011b0 = {"swarm_rift_gem_125plus", "augmented_item", "class_clues1", "class_clues2", "class_clues3", "class_clues4"};
+static blz::vector<blz::string> unk_71019011b0 = {"swarm_rift_gem_125plus", "augmented_item", unk_71010abad8[0], unk_71010abad8[1], unk_71010abad8[2], unk_71010abad8[3]};
 static blz::vector<blz::string> unk_71019011c8 = {"Unique_Bracer_103_x1", "unique_ring_107_x1", "augmented_item", "Unique_Ring_004_x1", "x1_Amulet_norm_unique_25"};
 static blz::unordered_map<const char *, GBID> unk_71019011f8;
 static SNO unk_7101901218[30];
 static SNO unk_71010abbd8 = INVALID_SNO;
-static const char *unk_71010abad8[4] = {"class_clues1", "class_clues2", "class_clues3", "class_clues4"};
 static const char * const unk_71010abaf8[7][4] = {
     {"p4_SetDung_Clue_Barb_Kings", "p4_SetDung_Clue_Barb_Might", "p4_SetDung_Clue_Barb_Raekor", "p4_SetDung_Clue_Barb_Wastes"},
     {"p4_SetDung_Clue_Cru_Akkhan", "p4_SetDung_Clue_Cru_Roland", "p4_SetDung_Clue_Cru_Seeker", "p4_SetDung_Clue_Cru_Thorns"},
@@ -287,9 +303,9 @@ extern "C" BOOL sub_71004b7340(const ActorCommonData & actor, int32 category, Un
         auto & requirement = costs.unk_00.push_back();
         auto & entry = requirement.unk_00.push_back();
         entry.unk_00 = 0;
-        entry.unk_04 = currency.first;
-        entry.unk_38 = actor.GetCurrencyAmount(currency.first);
-        requirement.unk_18 = currency.second;
+        entry.unk_04 = currency.type;
+        entry.unk_38 = actor.GetCurrencyAmount(currency.type);
+        requirement.unk_18 = currency.count;
         requirement.unk_20 += entry.unk_38;
     }
 
