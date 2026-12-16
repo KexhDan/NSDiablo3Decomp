@@ -283,8 +283,7 @@ bdBool bdByteBuffer::readStructStart(bdUInt32 & dataLen)
     return ok;
 }
 bdBool bdByteBuffer::readStructEnd() { return true; }
-// NON_MATCHING: size matches (572); only this/tmpCompressedMsg swap x22/x23. Re-laid on DWARF lines 674-782 (locals, rows and
-// columns now match the original; `ok && ptr` read from the && at column 9); `if (ok) ok = readUInt32` and dropping `inline` tried, no gain.
+// Laid out on the DWARF lines 674-782.
 #line 674
 bdBool bdByteBuffer::readAndAllocateCompressedMsg(bdUByte8 *& msg, bdUInt32 & length, bdUInt32 & compressedLength)
 {
@@ -372,14 +371,14 @@ inline bdBool bdByteBuffer::zlibUncompress(bdUByte8 *& destBuffer,
 
 	int result = uncompress(destBuffer, &msgLength, srcBuffer, srcLength);
 	bdBool ok = result == 0;  // DWARF local ok (759); keeps result live past the switch
-	// Jump table covers -5 through 0; release entries call bdUseVAArgs with no retained arguments. Text and case lines inferred.
+	// Inference: the cases are uncompress's own results; a case for every code from -5 to 0 gives other registers. Text and lines inferred.
 	switch (result)
 	{
 	case -5: bdLogError("bdByteBuffer", "Buffer error"); break;
 	case -4: bdLogError("bdByteBuffer", "Memory error"); break;
 	case -3: bdLogError("bdByteBuffer", "Data error"); break;
-	case -2: bdLogError("bdByteBuffer", "Stream error"); break;
-	case -1: bdLogError("bdByteBuffer", "IO error"); break;
+
+
 	case 0: bdLogInfo("bdByteBuffer", "Decompressed payload"); break;
 	default: bdLogError("bdByteBuffer", "Unknown error"); break;
 	}

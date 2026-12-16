@@ -1467,8 +1467,8 @@ static void sFreeInventorySlot(InventorySlot *& ptInventorySlot)
 
 BOOL ACDInventoryInitialize(ActorCommonData & tACD, BOOL fForceInventoryCreate)
 {
-
-
+    // Inference: tSizeSlot is declared here, not in the loop; the width is merged before the height.
+    IVector2D tSizeSlot;
 
     InventoryType eInventoryType = sGetInitialInventoryType(tACD);
     if (eInventoryType == INVENTORY_NONE)
@@ -1510,12 +1510,12 @@ BOOL ACDInventoryInitialize(ActorCommonData & tACD, BOOL fForceInventoryCreate)
     }
 
 
-    int32 nStart, nEnd, nSlots;
+    int32 nEnd, nStart, nSlots;
     ACDInventoryGetSlotTypeInfo(eInventoryType, nStart, nEnd, nSlots);
     tInventory.mapInventorySlots.Initialize(sGetInventoryMapPool());
 
     for (int32 i = nStart; i < nEnd; i++)
-    {   IVector2D tSizeSlot;
+    {
         ACDInventorySlotGetSize(i, tSizeSlot);
         int32 nSquares = tSizeSlot.x * tSizeSlot.y;
 
