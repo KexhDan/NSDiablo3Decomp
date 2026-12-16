@@ -130,6 +130,10 @@ protected:
     T* m_pointer;
 };
 
+// Names the manager class for the constructor below that allocates one.
+template <typename Manager>
+struct _shared_ptr_managed_by {};
+
 // line 726
 template <typename T>
 class shared_ptr : public _shared_ptr_base<T, false> {
@@ -144,6 +148,13 @@ class shared_ptr : public _shared_ptr_base<T, false> {
 public:
     // line 736
     shared_ptr() : _shared_ptr_base<T, false>(), m_manager(nullptr) {}
+
+    // Takes over a pointer and allocates a Manager for it (the 2.7.7 targeted-use descriptors). The pointer is
+    // stored before the Manager is allocated.
+    template <typename Manager>
+    shared_ptr(T* pointer, _shared_ptr_managed_by<Manager>) : _shared_ptr_base<T, false>(pointer) {
+        m_manager = new Manager(pointer);
+    }
 
     // line 810
     shared_ptr(const shared_ptr& r) : _shared_ptr_base<T, false>(r.m_pointer), m_manager(r.m_manager) {

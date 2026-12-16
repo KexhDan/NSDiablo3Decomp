@@ -11,6 +11,7 @@
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
 #include "../../Console/ControllerUtils.h"
 #include "UIConsoleInventoryAddSocketsView.h"
+#include "UIConsoleInventoryTargetedUse.h"
 #include "UIConsoleInventoryCategorySummaryView.h"
 #include "UIConsoleInventoryCategoryView.h"
 #include "UIConsoleInventoryDetailsView.h"
@@ -240,25 +241,7 @@ public:
     UIInventory::Console::UIInventoryDetailsView tBagDetailsView;  // 0xf60
     UIInventory::Console::UIInventorySocketView tSocketView;  // 0xfd8
     UIInventory::Console::UIInventoryDyeView tDyeView;  // 0x1068
-    // 2.7.7: sub_71003739a0 populates a list of targeted-use views and
-    // uses the active view at +0x18. Only the existing add-sockets
-    // flow is implemented here; the other two variants remain unknown.
-    struct TargetedViews {
-        blz::vector<blz::shared_ptr<UIInventoryAddSocketsView> > views;
-        blz::shared_ptr<UIInventoryAddSocketsView> active;
-
-        // Keep the current single-view picker refreshing immediately on
-        // selection. The native views have a separate refresh slot.
-        struct SocketPickerView : UIInventoryAddSocketsView {
-            using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
-            void OnSelectedItemChanged() override { RefreshItemDetails(); }
-        };
-
-        explicit TargetedViews(const UIID & id) : active(blz::make_shared<SocketPickerView>(id))
-        {
-            views.push_back(active);
-        }
-    } tTargetedViews;  // 0x10d8
+    TargetedUseManager tTargetedUse;  // 0x10d8
     UIInventory::Console::UIInventoryCategoryView tCategoriesView;  // 0x1100
     UIInventory::Console::UIInventoryCategorySummaryView tCategorySummaryView;  // 0x1198
     UIInventory::Console::UIPortraitFrameSummaryView tPortraitFrameSummaryView;  // 0x1200
@@ -483,7 +466,7 @@ UIFilterType PlayerInventoryScreen::GetDefaultRingSelection() const
 
 void PlayerInventoryScreen::OnFilterTypeChanged(const UIFilterType eOldFilterType, const UIFilterType eNewFilterType)
 {
-    if (ShouldShowSocketingUI())
+    if (!unk_1390 && ShouldShowSocketingUI())
         CancelSocketing();
 
     if (ShouldShowDyeingUI())
@@ -648,17 +631,8 @@ void PlayerInventoryScreen::OnClose()
     ResetCurrencyAnimations(UIANIM_INVENTORY_CONSOLE_GOLD_SPENT, UIANIM_INVENTORY_CONSOLE_GOLD_RETURNED);
     sResetEquipAnimations();
     ::Console::UIRActorManager::SetActive(FALSE);
-    m_eInventoryState = BROWSE_CATEGORY_STATE;
     SetFilterType(FILTER_NONE);
-
-    if (ShouldShowSocketingUI())
-        CancelSocketing();
-
-    if (ShouldShowDyeingUI())
-        CancelDyeing();
-
-    if (ShouldShowAddSocketsUI())
-        CancelAddSockets();
+    m_eInventoryState = BROWSE_CATEGORY_STATE;
 
     SetPrimaryView(NULL);
     SetSecondaryView(NULL);
@@ -889,18 +863,16 @@ void PlayerInventoryScreen::UpdateDyeingActions(::Console::ControllerActionManag
 
 void PlayerInventoryScreen::UpdateAddSocketsActions(::Console::ControllerActionManager & tActionManager)
 {
-    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
-    (void)tAddSocketsView;  // Used by the targeted-use label in desktop builds.
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
         UpdateNormalItemActions(tActionManager);
-        tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_1, ACTION_BEGIN_ADDING_SOCKETS, StringListFetch("ConsoleInventory:AddSocketsButton").str());
+        tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_1, ACTION_BEGIN_ADDING_SOCKETS, StringListFetch(tTargetedUse.GetButtonText().c_str()).str());
         tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_2, ACTION_BACK, StringListFetch("ConsoleUI:Back").str());
         break;
     case BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE:
         if (tItemsProvider.GetItems().size() != 0)
-            tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_1, ACTION_END_ADDING_SOCKETS, StringListFetch("ConsoleInventory:AddSocketsButton").str());
+            tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_1, ACTION_END_ADDING_SOCKETS, StringListFetch(tTargetedUse.GetButtonText().c_str()).str());
         tActionManager.SetAction(::Console::CONTROLLER_INPUT_BUTTON_2, ACTION_BACK, StringListFetch("ConsoleUI:Back").str());
         break;
     case FINISHED_ADDING_SOCKETS_STATE:
@@ -1154,15 +1126,11 @@ void PlayerInventoryScreen::SetGemToSocket(const ACDID idGem)
     m_eInventoryState = BROWSE_ITEMS_TO_SOCKET_STATE;
     tSocketView.SetJewel(idGem);
 
-    UIFilterType eFilter = FILTER_AVAILABLE_SOCKETS;
-    if (idGem != ACDID_INVALID)
-    {
-        ActorCommonData * ptACDGem = ACDTryToGet(idGem);
-        if (ptACDGem && ItemIsUpgradeableJewel(*ptACDGem))
-            eFilter = FILTER_CAN_SOCKET_UPGRADEABLE_JEWEL;
-    }
-
-    tItemsProvider.SetFilter(eFilter);
+    const ActorCommonData * ptACDGem = ACDTryToGet(idGem);
+    if (ptACDGem && ItemIsUpgradeableJewel(*ptACDGem))
+        tItemsProvider.SetFilter(FILTER_CAN_SOCKET_UPGRADEABLE_JEWEL);
+    else
+        tItemsProvider.SetFilter(FILTER_AVAILABLE_SOCKETS);
     tItemsProvider.SetItemOptions((1 << InventoryItems::INCLUDE_EQUIPPED_ITEMS) | (1 << InventoryItems::EXCLUDE_UNIDENTIFIED_ITEMS));
     tItemsProvider.Refresh();
     GetPrimaryView()->ForceUpdate(RESET_SELECTION);
@@ -1234,8 +1202,6 @@ void PlayerInventoryScreen::SocketItem()
 
 inline BOOL PlayerInventoryScreen::ShouldShowSocketingUI()
 {
-    if (unk_1390)
-        return FALSE;
     return m_eInventoryState == BROWSE_ITEMS_TO_SOCKET_STATE || m_eInventoryState == BUSY_SOCKETING_STATE ||
         m_eInventoryState == FINISHED_SOCKETING_STATE || m_eInventoryState == READY_TO_SOCKET_AGAIN_STATE ||
         m_eInventoryState == BROWSE_GEMS_STATE;
@@ -1517,23 +1483,24 @@ void PlayerInventoryScreen::DyeItem()
 
 BOOL PlayerInventoryScreen::ShouldShowAddSocketsUI()
 {
-    ACDID idSelectedItem = GetSelectedItem();
-    if (idSelectedItem != ACDID_INVALID)
-    {
-        ActorCommonData * ptACDItem = ACDTryToGet(idSelectedItem);
-        if (ptACDItem && !ItemIsJunk(*ptACDItem) && ItemIsAddSocketsItem(*ptACDItem) && !ItemIsUnidentified(*ptACDItem))
-            return TRUE;
-    }
+    if (m_eInventoryState == BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE || m_eInventoryState == BUSY_ADDING_SOCKETS_STATE || m_eInventoryState == FINISHED_ADDING_SOCKETS_STATE)
+        return TRUE;
 
-    return m_eInventoryState == BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE || m_eInventoryState == BUSY_ADDING_SOCKETS_STATE || m_eInventoryState == FINISHED_ADDING_SOCKETS_STATE;
+    ACDID idSelectedItem = GetSelectedItem();
+    if (idSelectedItem == ACDID_INVALID)
+        return FALSE;
+    ActorCommonData * ptACDItem = ACDTryToGet(idSelectedItem);
+    if (!ptACDItem || ItemIsJunk(*ptACDItem) || ItemIsUnidentified(*ptACDItem))
+        return FALSE;
+    return tTargetedUse.HasSource(*ptACDItem);
 }
 
 void PlayerInventoryScreen::SetAddSocketsItemToUse(const ACDID idAddSocketsItem)
 {
     m_eInventoryState = BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE;
-    tTargetedViews.active->SetAddSocketsItem(idAddSocketsItem);
-    tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
-    tItemsProvider.SetFilter(FILTER_CAN_ADD_SOCKETS_WEAPONS);
+    tTargetedUse.SetSource(idAddSocketsItem);
+    tTargetedUse.SetRecipient(ACDID_INVALID);
+    tItemsProvider.SetFilter(tTargetedUse.GetFilter());
     tItemsProvider.SetItemOptions((1 << InventoryItems::INCLUDE_EQUIPPED_ITEMS) | (1 << InventoryItems::EXCLUDE_UNIDENTIFIED_ITEMS));
     tItemsProvider.Refresh();
     GetPrimaryView()->ForceUpdate(RESET_SELECTION);
@@ -1553,20 +1520,18 @@ void PlayerInventoryScreen::BackUpAddSocketsFlow()
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
-        tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
-        tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
+        tTargetedUse.ClearTargeting();
         CloseCategory();
         break;
     case BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE:
     case FINISHED_ADDING_SOCKETS_STATE:
         SetBrowsingMode(BROWSE_LIST);
         m_eInventoryState = BROWSE_ITEMS_STATE;
-        tTargetedViews.active->Reset();
-        tTargetedViews.active->SelectItem(ACDID_INVALID);
+        tTargetedUse.Reset();
+        tTargetedUse.ClearSelection();
         if (m_eInventoryState == FINISHED_ADDING_SOCKETS_STATE)
         {
-            tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
-            tTargetedViews.active->SetAddSocketsRecipient(ACDID_INVALID);
+            tTargetedUse.ClearTargeting();
         }
         tItemsProvider.SetFilter(FILTER_MISCELLANEOUS_ITEMS);
         tItemsProvider.SetItemOptions(0);
@@ -1586,8 +1551,8 @@ void PlayerInventoryScreen::BackUpAddSocketsFlow()
 void PlayerInventoryScreen::CancelAddSockets()
 {
     m_eInventoryState = BROWSE_ITEMS_STATE;
-    tTargetedViews.active->SetAddSocketsItem(ACDID_INVALID);
-    tTargetedViews.active->SelectItem(ACDID_INVALID);
+    tTargetedUse.ClearTargeting();
+    tTargetedUse.ClearSelection();
     tItemsProvider.SetItemOptions(0);
     tItemsProvider.Refresh();
     SetFocusedView(GetPrimaryView());
@@ -1597,21 +1562,20 @@ void PlayerInventoryScreen::CancelAddSockets()
 
 void PlayerInventoryScreen::AddSocketsToItem()
 {
-    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
     Player * ptPlayer = GetPlayer();
     if (ptPlayer == NULL)
         return;
 
-    ACDID idItemToUse = tAddSocketsView.GetAddSocketsItem();
-    ACDID idItem = tAddSocketsView.GetSelectedItem();
+    ACDID idItemToUse = tTargetedUse.GetSource();
+    ACDID idItem = tTargetedUse.GetSelection();
     ActorCommonData * ptACDItemToUse = ACDTryToGet(idItemToUse);
     ActorCommonData * ptACDItem = ACDTryToGet(idItem);
     if (ptACDItemToUse == NULL || ptACDItem == NULL)
         return;
 
-    if (ItemHasSockets(*ptACDItem))
+    if (!tTargetedUse.AcceptsTarget(*ptACDItem))
     {
-        UIGame::DisplayErrorString(StringListFetch("Errors:CannotSocket"));
+        UIGame::DisplayErrorString(StringListFetch(tTargetedUse.GetErrorText().c_str()));
     }
     else if (ACDIsPlayer(ptPlayer->idPlayerACD))
     {
@@ -1625,7 +1589,7 @@ void PlayerInventoryScreen::AddSocketsToItem()
         case GAMEERROR_ITEMUSE_UNKNOWN:
             break;
         case GAMEERROR_NONE:
-            tAddSocketsView.StartAddingSockets();
+            tTargetedUse.Start();
             SetFocusedView(GetSecondaryView());
             CACDInventoryRequestUse(*ptACDItemToUse, ptACDItem->id, TRUE, ptPlayer);
             m_eInventoryState = BUSY_ADDING_SOCKETS_STATE;
@@ -2212,8 +2176,8 @@ extern const UIID UITXT_CONSOLE_BUTTON_LEGEND_TEXT, UITXT_INVENTORY_CONSOLE_GOLD
 namespace UIInventory { namespace Console {
 // DWARF: UIConsoleInventoryViewUtilities.cpp:1949.
 void SwitchToInfoPanel(const InfoPanelType eInfoPanel);
-extern "C" BOOL sub_710016aa70();
-extern "C" BOOL sub_710016aa90(int32 n);
+extern "C" bool sub_710016aa70();
+extern "C" bool sub_710016aa90(int32 n);
 #line 2852 "X/Client/UserInterface/Console/UIInventoryConsole.cpp"
 // Original standalone body was linker-removed (DWARF low_pc 0); not independently checkable. Needed by OnOpen.
 BOOL PlayerInventoryScreen::RestoreCachedRingSelection()
@@ -2267,15 +2231,15 @@ void PlayerInventoryScreen::OnOpen()
             if (nFilter <= FILTER_PLAYER_END)
             {
                 SetFilterType(static_cast<UIFilterType>(nFilter));
-                m_deferredSelection = blz::function<void()>([this] { OnButton1(0); });
+                m_deferredSelection = [this] { OnButton1(0); };
             }
             else if (sub_710016aa90(FILTER_UPGRADEABLE_JEWEL))
             {
                 SetFilterType(FILTER_BAG);
-                m_deferredSelection = blz::function<void()>([this] {
+                m_deferredSelection = [this] {
                     OnButton1(0);
                     OpenCategory(CATEGORY_UPGRADEABLE_JEWEL);
-                });
+                };
             }
         }
     }
@@ -2349,7 +2313,6 @@ extern "C" void sub_710036e080()
 void PlayerInventoryScreen::OnButton1(
     int32 nControllerIndex)
 {
-    UIInventoryAddSocketsView & tAddSocketsView = *tTargetedViews.active.get();
 
 
 
@@ -2436,11 +2399,11 @@ void PlayerInventoryScreen::OnButton1(
 
     case ACTION_END_ADDING_SOCKETS:
 
-        if (tAddSocketsView.GetAddSocketsRecipient() != ACDID_INVALID)
+        if (tTargetedUse.GetRecipient() != ACDID_INVALID)
         {
             NotificationCreationParams tParams;
             tParams.uszTitle = StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_GENERAL), "WarningTitle");
-            tParams.uszMessage = StringListFetch("Inventory:AddSocketsConfirmation");
+            tParams.uszMessage = StringListFetch(tTargetedUse.GetConfirmationText().c_str());
             tParams.tCallbacks.pfnOnClickOkButton = OnlineService::internal::function_bind_0_1<void, const UIID &, &sConfirmAddingSockets>();
             tParams.nControllerIndex = GetPlayer()->nControllerIndex;
             ::Console::Screens::GetModalNotificationManager().SetOkCancelNotification(tParams);
@@ -2746,7 +2709,6 @@ PlayerInventoryScreen::PlayerInventoryScreen()
     , tBagDetailsView(tSyncedDetailsProvider, UIDLG_INVENTORY_CONSOLE_EQUIPPED, 0)
     , tSocketView(UIDLG_INVENTORY_CONSOLE_SOCKETING)
     , tDyeView(UIDLG_INVENTORY_CONSOLE_DYEING)
-    , tTargetedViews(UIDLG_INVENTORY_CONSOLE_ADD_SOCKETS)
     , tCategoriesView(UIDLG_INVENTORY_CONSOLE_LIST, OnUpdateCategoryUI)
     , tCategorySummaryView(UIDLG_INVENTORY_CONSOLE_EQUIPPED)
     , tPortraitFrameSummaryView(UIDLG_INVENTORY_CONSOLE_EQUIPPED)
@@ -2858,7 +2820,7 @@ void PlayerInventoryScreen::OnUpdate()
     {
 
 
-        if (ShouldShowSocketingUI())
+        if (!unk_1390 && ShouldShowSocketingUI())
         {
             UpdateSocketingState();
             UpdateSocketingUI();
@@ -2928,7 +2890,8 @@ void PlayerInventoryScreen::OnUpdate()
     }
     if (m_deferredSelection && !::Console::Screens::GetActionManager().AreActionsDirty())
     {
-        blz::function<void()> tSelect(blz::move(m_deferredSelection));
+        blz::function<void()> tSelect;
+        tSelect = blz::move(m_deferredSelection);
         tSelect();
     }
 }
@@ -2994,7 +2957,7 @@ void PlayerInventoryScreen::UpdateDyeingUI()
 void PlayerInventoryScreen::UpdateAddSocketsState()
 {
 
-    if (m_eInventoryState == BUSY_ADDING_SOCKETS_STATE && tTargetedViews.active->IsFinishedAddingSockets())
+    if (m_eInventoryState == BUSY_ADDING_SOCKETS_STATE && tTargetedUse.IsFinished())
     {
         tItemsProvider.Refresh();
         GetPrimaryView()->RequestUpdate(RESET_SELECTION);
@@ -3018,12 +2981,13 @@ void PlayerInventoryScreen::UpdateAddSocketsUI()
     switch (m_eInventoryState)
     {
     case BROWSE_ITEMS_STATE:
-        tTargetedViews.active->SetAddSocketsItem(idSelectedItem);
+        tTargetedUse.SelectForSource(idSelectedItem);
+        tTargetedUse.SetSource(idSelectedItem);
         break;
 
     case BROWSE_ITEMS_TO_ADD_SOCKETS_TO_STATE:
-        tTargetedViews.active->SelectItem(idSelectedItem);
-        tTargetedViews.active->SetAddSocketsRecipient(idSelectedItem);
+        tTargetedUse.SelectItem(idSelectedItem);
+        tTargetedUse.SetRecipient(idSelectedItem);
         break;
     }
 }
@@ -3153,6 +3117,11 @@ void PlayerInventoryScreen::OpenCategory(
 UIInventoryView * PlayerInventoryScreen::GetSecondaryViewForMode(
     const BrowsingMode)
 {
+    if (unk_1390)
+    {
+        return &tBagDetailsView;
+    }
+
     if (m_fInTradeSelectMode || m_fInMailSelectMode)
     {
         if (GetFilter() == FILTER_BAG &&
@@ -3177,7 +3146,7 @@ UIInventoryView * PlayerInventoryScreen::GetSecondaryViewForMode(
     }
     else if (ShouldShowAddSocketsUI())
     {
-        return tTargetedViews.active.get();
+        return tTargetedUse.GetActiveView();
     }
     else if (GetFilter() == FILTER_BAG)
     {
@@ -3301,7 +3270,7 @@ void PlayerInventoryScreen::UpdateControllerActions(
         return;
     }
 
-    if (ShouldShowSocketingUI())
+    if (!unk_1390 && ShouldShowSocketingUI())
     {
         UpdateSocketingActions(tActionManager);
     }
@@ -3391,7 +3360,7 @@ void PlayerInventoryScreen::OnButton2(
     case ACTION_BACK:
         SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_FOCUS_BACK), cgtPSODefaults);
 
-        if (ShouldShowSocketingUI())
+        if (!unk_1390 && ShouldShowSocketingUI())
         {
             if (m_eInventoryState == FINISHED_SOCKETING_STATE)
             {
@@ -3403,7 +3372,8 @@ void PlayerInventoryScreen::OnButton2(
         {
             BackUpDyeingFlow();
         }
-        else if (ShouldShowAddSocketsUI())
+
+        if (ShouldShowAddSocketsUI())
         {
             BackUpAddSocketsFlow();
         }
@@ -3411,7 +3381,7 @@ void PlayerInventoryScreen::OnButton2(
         {
             BackUpCosmeticsFlow();
         }
-        else if (m_eInventoryState == BROWSE_SUBCATEGORY_STATE || m_eInventoryState == BROWSE_ITEMS_STATE || m_eInventoryState == BROWSE_CRAFTING_MATS_STATE)
+        else if (m_eInventoryState == BROWSE_SUBCATEGORY_STATE || m_eInventoryState == BROWSE_ITEMS_STATE || m_eInventoryState == BROWSE_COSMETICS_STATE || m_eInventoryState == BROWSE_CRAFTING_MATS_STATE)
         {
             CloseCategory();
         }
@@ -3424,185 +3394,6 @@ BOOL PlayerInventoryScreen::ShouldShowCosmeticUI()
 
     return (m_eInventoryState == BROWSE_COSMETICS_STATE || m_eInventoryState == BROWSE_PORTRAIT_FRAMES_STATE);
 }
-
-// Reconstructed 2.7.7 targeted-use manager. The screen still uses its
-// socket-only adapter until all three descriptors can be constructed.
-struct TargetedUseDescriptor {
-    typedef BOOL (*Predicate)(const ActorCommonData &);
-    UIInventoryAddSocketsView * view;
-    Predicate acceptsSource;
-    Predicate acceptsTarget;
-    blz::string button;
-    blz::string confirmation;
-    blz::string error;
-    UIFilterType filter;
-
-    ~TargetedUseDescriptor() { delete view; }
-};
-static_assert(sizeof(TargetedUseDescriptor) == 0x98, "TargetedUseDescriptor");
-
-// The native descriptors and their reference-count blocks are separate allocations.
-class TargetedUseDescriptorOwner : public blz::_shared_ptr_manager {
-    TargetedUseDescriptor * descriptor;
-
-public:
-    explicit TargetedUseDescriptorOwner(TargetedUseDescriptor * value) : descriptor(value) {}
-
-    ~TargetedUseDescriptorOwner() override;
-    void * get_deleter() override;
-    void destroy_managed() override;
-    void destroy_this() override;
-};
-static_assert(sizeof(TargetedUseDescriptorOwner) == 0x18, "TargetedUseDescriptorOwner");
-
-TargetedUseDescriptorOwner::~TargetedUseDescriptorOwner() = default;
-
-void * TargetedUseDescriptorOwner::get_deleter()
-{
-    return nullptr;
-}
-
-void TargetedUseDescriptorOwner::destroy_managed()
-{
-    delete descriptor;
-}
-
-void TargetedUseDescriptorOwner::destroy_this()
-{
-    delete this;
-}
-
-class TargetedUseManager {
-    blz::vector<blz::shared_ptr<TargetedUseDescriptor> > views;
-    blz::shared_ptr<TargetedUseDescriptor> active;
-
-public:
-    UIInventoryAddSocketsView * GetActiveView() const;
-    const blz::string & GetButtonText() const;
-    const blz::string & GetConfirmationText() const;
-    const blz::string & GetErrorText() const;
-    ACDID GetSource() const;
-    ACDID GetSelection() const;
-    ACDID GetRecipient() const;
-    UIFilterType GetFilter() const;
-    BOOL AcceptsTarget(const ActorCommonData & item) const;
-    void Reset();
-    void ClearSelection();
-    void ClearTargeting();
-    BOOL HasSource(const ActorCommonData & item) const;
-    // Caller must validate the source with HasSource before selecting it.
-    void SelectForSource(ACDID id);
-    void SelectItem(ACDID id);
-    void SetSource(ACDID id);
-    void SetRecipient(ACDID id);
-    BOOL IsFinished() const;
-    void Start();
-};
-static_assert(sizeof(TargetedUseManager) == 0x28, "TargetedUseManager");
-
-UIInventoryAddSocketsView * TargetedUseManager::GetActiveView() const
-{
-    return active ? active->view : nullptr;
-}
-
-const blz::string & TargetedUseManager::GetButtonText() const
-{
-    return active->button;
-}
-
-const blz::string & TargetedUseManager::GetConfirmationText() const
-{
-    return active->confirmation;
-}
-
-const blz::string & TargetedUseManager::GetErrorText() const
-{
-    return active->error;
-}
-
-ACDID TargetedUseManager::GetSource() const
-{
-    return active->view->GetAddSocketsItem();
-}
-
-ACDID TargetedUseManager::GetSelection() const
-{
-    return active->view->GetSelectedItem();
-}
-
-ACDID TargetedUseManager::GetRecipient() const
-{
-    return active->view->GetAddSocketsRecipient();
-}
-
-UIFilterType TargetedUseManager::GetFilter() const
-{
-    return active->filter;
-}
-
-BOOL TargetedUseManager::AcceptsTarget(const ActorCommonData & item) const
-{
-    return active->acceptsTarget(item);
-}
-
-void TargetedUseManager::Reset()
-{
-    active->view->Reset();
-}
-
-void TargetedUseManager::ClearTargeting()
-{
-    active->view->ClearTargeting();
-}
-
-BOOL TargetedUseManager::HasSource(const ActorCommonData & item) const
-{
-    return blz::find_if(views.begin(), views.end(),
-        [&item](blz::shared_ptr<TargetedUseDescriptor> descriptor) {
-            return descriptor->acceptsSource(item);
-        }) != views.end();
-}
-
-void TargetedUseManager::SelectForSource(ACDID id)
-{
-    const ActorCommonData & item = ACDGet(id);
-    auto found = blz::find_if(views.begin(), views.end(),
-        [&item](blz::shared_ptr<TargetedUseDescriptor> descriptor) {
-            return descriptor->acceptsSource(item);
-        });
-    if (active.get() != found->get())
-        active = *found;
-}
-
-void TargetedUseManager::ClearSelection()
-{
-    active->view->SelectItem(ACDID_INVALID);
-}
-
-void TargetedUseManager::SelectItem(ACDID id)
-{
-    active->view->SelectItem(id);
-}
-
-void TargetedUseManager::SetSource(ACDID id)
-{
-    active->view->SetAddSocketsItem(id);
-}
-
-void TargetedUseManager::SetRecipient(ACDID id)
-{
-    active->view->SetAddSocketsRecipient(id);
-}
-
-BOOL TargetedUseManager::IsFinished() const
-{
-    return active->view->IsFinishedAddingSockets();
-}
-
-void TargetedUseManager::Start()
-{
-    active->view->StartAddingSockets();
-}
 } // namespace Console
 } // namespace UIInventory
 
@@ -3613,7 +3404,3 @@ void TargetedUseManager::Start()
 #include "../../Gfx/GfxVB.h"
 #include "../../../../NintendoSDK/Include/nn/ldn/ldn_Ipv4Address.h"
 #include "../../../../NintendoSDK/Include/nn/ldn/ldn_MacAddress.h"
-
-// Explicit emission of the targeted-use descriptor vector specialization.
-template void blz::vector<blz::shared_ptr<UIInventory::Console::TargetedUseDescriptor> >::push_back(
-    blz::shared_ptr<UIInventory::Console::TargetedUseDescriptor> &&);

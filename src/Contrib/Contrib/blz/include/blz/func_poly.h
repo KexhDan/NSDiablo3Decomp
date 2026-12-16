@@ -75,6 +75,29 @@ public:
         return *this;
     }
 
+    function& operator=(function&& f) {
+        if (this != &f) {
+            clear();
+            if (f.m_impl != reinterpret_cast<impl_base*>(f.m_storage)) {
+                impl_base* impl = f.m_impl;
+                f.m_impl = nullptr;
+                m_impl = impl;
+            } else {
+                m_impl = reinterpret_cast<impl_base*>(m_storage);
+                f.m_impl->move_to(m_impl);
+                f.m_impl = nullptr;
+            }
+        }
+        return *this;
+    }
+
+    template <typename F, typename = typename enable_if<!is_same<typename decay<F>::type, function>::value>::type>
+    function& operator=(F f) {
+        clear();
+        _set(blz::move(f));
+        return *this;
+    }
+
     // line 155
     function& operator=(decltype(nullptr)) {
         clear();

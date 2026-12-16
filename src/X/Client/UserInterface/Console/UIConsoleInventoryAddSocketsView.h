@@ -8,13 +8,9 @@
 
 struct UIID;
 
-namespace UIInventory { namespace Console { class UIInventoryAddSocketsView; } }
-// 2.7.7 out-of-line state setters (UIConsoleInventoryAddSocketsView.cpp), called by Reset and StartAddingSockets.
-extern "C" void sub_7100374540(UIInventory::Console::UIInventoryAddSocketsView *);
-extern "C" void sub_7100374590(UIInventory::Console::UIInventoryAddSocketsView *);
-
 namespace UIInventory {
 namespace Console {
+// 2.7.7: the abstract base of the three targeted-use views below.
 class UIInventoryAddSocketsView : public UIInventory::Console::UIInventoryView {  // size 0x70
 public:
     UIInventoryAddSocketsView(const UIID &);
@@ -29,7 +25,7 @@ public:
     virtual void StartAddingSockets();  // vtable slot 15
     BOOL IsFinishedAddingSockets() const;
 protected:
-    virtual BOOL IsAddingSocketsComplete();  // vtable slot 16
+    virtual BOOL IsAddingSocketsComplete() = 0;  // vtable slot 16
     virtual void OnShow(const BOOL bShow);  // vtable slot 6
     virtual void OnUpdate();  // vtable slot 12
     // Reconstructed name. All targeted views inherit the slot 10 selection hook.
@@ -44,25 +40,24 @@ private:
     ACDID m_idAddSocketsRecipient;  // 0x64
     UIInventory::Console::UIInventoryAddSocketsView::State m_eState;  // 0x68
     void UpdateUI();
-    friend void ::sub_7100374540(UIInventoryAddSocketsView *);
-    friend void ::sub_7100374590(UIInventoryAddSocketsView *);
 };
 static_assert(sizeof(UIInventoryAddSocketsView) == 0x70, "UIInventoryAddSocketsView");
 
 // Reconstructed name for the native view that plays the socket storyboard.
-// The current screen continues to use its existing picker.
 class UISocketAddingView : public UIInventoryAddSocketsView {
 public:
-    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
-    ~UISocketAddingView() override;
+    UISocketAddingView(const UIID &);
+    void Reset() override;
+    void StartAddingSockets() override;
+protected:
+    BOOL IsAddingSocketsComplete() override;
 };
 
 // Reconstructed 2.7.7 view names. Neither seasonal operation plays the
 // socket storyboard. The screen chooses the view before setting a recipient.
 class UISoulShardRankView : public UIInventoryAddSocketsView {
 public:
-    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
-    void Reset() override { sub_7100374540(this); }
+    UISoulShardRankView(const UIID &);
     void StartAddingSockets() override;
 protected:
     BOOL IsAddingSocketsComplete() override;
@@ -73,9 +68,7 @@ static_assert(sizeof(UISoulShardRankView) == 0x70, "UISoulShardRankView");
 
 class UISanctificationView : public UIInventoryAddSocketsView {
 public:
-    using UIInventoryAddSocketsView::UIInventoryAddSocketsView;
-    void Reset() override { sub_7100374540(this); }
-    void StartAddingSockets() override { sub_7100374590(this); }
+    UISanctificationView(const UIID &);
 protected:
     BOOL IsAddingSocketsComplete() override;
 };
