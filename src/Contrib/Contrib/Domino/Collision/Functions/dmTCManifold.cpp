@@ -1,7 +1,7 @@
 // Original file: Contrib/Contrib/Domino/Collision/Functions/dmTCManifold.cpp
 #include "dmManifold.h"
 #include "dmDistance.h"
-
+#line 5 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Functions/dmTCManifold.cpp"
 
 
 
@@ -138,14 +138,14 @@ dm_vec4 dmTCCollider::SeparationEE(dm_int32 edgeA)
 }
 
 
-// NON_MATCHING: 2500 vs 2504 bytes; the original reloads segment[0].v from the stack inside the first inlined ClipSegment, ours keeps it in a register; rest is register naming.
+// Inference: both contact keys are cleared before the triangle index stores at 453d88 and 453d94.
 bool dmTCCollider::ComputeFV(dmManifold * pManifold)
 {
 
 	dmTCVertex segment[2];
 
 	segment[0].v = m_capsuleB.m_p1;
-
+	segment[0].id.key = 0;
 	segment[0].id.fp.featureA = 0;
 	segment[0].id.fp.featureB = 0;
 	segment[0].id.fp.typeA = dmFeature::e_face;
@@ -153,7 +153,7 @@ bool dmTCCollider::ComputeFV(dmManifold * pManifold)
 	segment[0].id.fp.triangleIndex = m_triangleA.m_triangleIndex;
 
 	segment[1].v = m_capsuleB.m_p2;
-
+	segment[1].id.key = 0;
 	segment[1].id.fp.featureA = 0;
 	segment[1].id.fp.featureB = 1;
 	segment[1].id.fp.typeA = dmFeature::e_face;

@@ -2,6 +2,7 @@
 #include "../Client/Gfx/GfxVB.h"  // Per-unit vertex normals initialized by the original startup routine.
 #include "Attributes/FastAttribConstants.h"
 #include "Attributes/FastAttribute.h"
+#include "GameSwig.h"
 #include "GlobalSNO.h"
 #include "Networking/GameMessage.h"
 #include "D3TypeDescriptor/D3TypeDescriptor.h"
@@ -12,6 +13,7 @@
 #include "Items.h"
 #include "Definitions/GameBalanceDefinition.h"
 #include "../../Contrib/Contrib/blz/include/blz/algo_seq_const.h"
+#include "../../Contrib/Contrib/blz/include/blz/array.h"
 #include "../../Contrib/Contrib/blz/include/blz/unordered_map.h"
 #include "../../Contrib/Contrib/blz/include/blz/vector.h"
 #include "../Server/PlayerList.h"
@@ -155,10 +157,27 @@ static blz::vector<Unk4b1f10> unk_7101901198 = {
 };
 static blz::vector<blz::string> unk_71019011b0 = {"swarm_rift_gem_125plus", "augmented_item", unk_71010abad8[0], unk_71010abad8[1], unk_71010abad8[2], unk_71010abad8[3]};
 static blz::vector<blz::string> unk_71019011c8 = {"Unique_Bracer_103_x1", "unique_ring_107_x1", "augmented_item", "Unique_Ring_004_x1", "x1_Amulet_norm_unique_25"};
-static blz::unordered_map<const char *, GBID> unk_71019011f8;
+
+// 4b7590 caches the bucket mask and bucket table for the name scan.
+// 4b7794 selects a chain using the pointer hash, then 4b77a8 compares
+// the key by address. Inference: a read-only membership lookup.
+struct AltarItems : blz::unordered_map<const char *, GBID>
+{
+    // The caller snapshots bucket_count() for one read-only pass over the names.
+    bool contains(const blz::string & name, size_t bucketCount) const
+    {
+        if (!m_buckets)
+            return false;
+        const auto key = name.c_str();
+        const size_t index = _hash()(key) & (bucketCount - 1);
+        return *_find_node_link(m_buckets + index, key) != NULL;
+    }
+};
+
+static AltarItems unk_71019011f8;
 static SNO unk_7101901218[30];
 static SNO unk_71010abbd8 = INVALID_SNO;
-static const char * const unk_71010abaf8[7][4] = {
+static const blz::array<const char *, 4> unk_71010abaf8[7] = {
     {"p4_SetDung_Clue_Barb_Kings", "p4_SetDung_Clue_Barb_Might", "p4_SetDung_Clue_Barb_Raekor", "p4_SetDung_Clue_Barb_Wastes"},
     {"p4_SetDung_Clue_Cru_Akkhan", "p4_SetDung_Clue_Cru_Roland", "p4_SetDung_Clue_Cru_Seeker", "p4_SetDung_Clue_Cru_Thorns"},
     {"p4_SetDung_Clue_DH_Ess", "p4_SetDung_Clue_DH_Mar", "p4_SetDung_Clue_DH_Nat", "p4_SetDung_Clue_DH_Shadows"},
@@ -223,17 +242,31 @@ extern "C" void sub_71004b71a0()
 {
 }
 
-// Probably: dark alchemy "get unlocked node powers": appends the power SNO of every unlocked node (bits 0..29 of
-// ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES) to arPowers. Caller: ActorCommonData.cpp.
-// NON_MATCHING: The unlock mask stays in a register across vector growth. The target spills and reloads it.
+// 4b71b0 reads ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES, saves the word at sp+8
+// and advances the bit index with the power pointer through index 29.
+// Inference: indexing a node mask returns a bit reference.
 extern "C" void sub_71004b71b0(const ActorCommonData & tACD, blz::vector<SNO> & arPowers)
 {
     uint32 uNodes = tACD.AttributesGetInt(ATTRIBUTE_DARK_ALCHEMY_UNLOCKED_NODES);
     if (uNodes == 0)
         return;
-    for (int32 i = 0; i < 30; i++)
+
+    struct NodeBits
     {
-        if (uNodes & (1u << i))
+        struct Reference
+        {
+            const uint32 & word;
+            uint32 bit;
+            operator bool() const { return (word & bit) != 0; }
+        };
+        uint32 word;
+        Reference operator[](size_t i) const { return {word, 1u << i}; }
+    };
+
+    NodeBits nodes = {uNodes};
+    for (uint32 i = 0; i < 30; ++i)
+    {
+        if (nodes[i])
             arPowers.push_back(unk_7101901218[i]);
     }
 }
@@ -261,32 +294,36 @@ extern "C" BOOL sub_71004b7300(const ActorCommonData & tACD)
     return static_cast<uint32>(count) == 30;
 }
 
+// 4b7e44 stores the GBID and the requirement's +0x2c field together.
+// Inference: the latter is the item filter tested by 4b92f0.
 struct Unk4b92f0
 {
+    Unk4b92f0(GBID id, int32 filter = 0) : unk_00(0), unk_08(id), unk_0c(filter) {}
     uint64 unk_00;
     GBID unk_08;
     int32 unk_0c;
 };
 
-extern "C" void sub_71004b92f0(ACDID, InventorySlotType, void *);
-extern "C" void sub_71004b93e0(ACDID, InventorySlotType, void *);
-extern "C" void sub_71004b94c0(ACDID, InventorySlotType, void *);
+// 4b7e38, 4b7ed8 and 4b7f64 form these local callback addresses directly.
+extern "C" __attribute__((visibility("hidden"))) void sub_71004b92f0(ACDID, InventorySlotType, void *);
+extern "C" __attribute__((visibility("hidden"))) void sub_71004b93e0(ACDID, InventorySlotType, void *);
+extern "C" __attribute__((visibility("hidden"))) void sub_71004b94c0(ACDID, InventorySlotType, void *);
 extern "C" BOOL sub_71004b81e0(const ActorCommonData &, uint32);
-extern "C" int32 sub_71004b8330(const ActorCommonData &);
+static inline int32 sDarkAlchemySealCount(const ActorCommonData & tACD);
 
-// Probably: calculate the currency and item costs for the next unlock in a category.
-// NON_MATCHING: The inventory loops, class-clue lookups and vector growth use a different register and branch layout.
+// 4b7340 counts the unlocked seals inline, then tests category 2 separately.
+// Inference: each category indexes the recipe for its next unlock.
 extern "C" BOOL sub_71004b7340(const ActorCommonData & actor, int32 category, Unk1784d0 & costs)
 {
     const Unk4b1f10 * recipe = NULL;
     if (category == 1)
     {
-        uint32 rank = sub_71004b8330(actor);
+        uint32 rank = sDarkAlchemySealCount(actor);
         if (rank == 26)
             return FALSE;
         recipe = &unk_7101901198[rank];
     }
-    else if (category == 2)
+    if (category == 2)
     {
         uint32 rank = sub_71004b81e0(actor, 26) + sub_71004b81e0(actor, 27) + sub_71004b81e0(actor, 28);
         if (rank == 3)
@@ -311,19 +348,25 @@ extern "C" BOOL sub_71004b7340(const ActorCommonData & actor, int32 category, Un
 
     for (const auto & item : recipe->unk_18)
     {
-        bool selectItem = false;
+        const size_t bucketCount = unk_71019011f8.bucket_count();
+        BOOL selectItem = FALSE;
         for (const auto & name : item.unk_00)
         {
-            if (blz::find(unk_71019011c8.begin(), unk_71019011c8.end(), name) != unk_71019011c8.end() ||
-                (blz::find(unk_71010abad8, unk_71010abad8 + 4, name) == unk_71010abad8 + 4 &&
-                 unk_71019011f8.find(name.c_str()) == unk_71019011f8.end()))
+            if (blz::find(unk_71019011c8.begin(), unk_71019011c8.end(), name) != unk_71019011c8.end())
             {
-                selectItem = true;
+                selectItem = TRUE;
+                break;
+            }
+            if (blz::find_if(unk_71010abad8, unk_71010abad8 + 4,
+                             [&](const char * key) { return name == key; }) == unk_71010abad8 + 4 &&
+                !unk_71019011f8.contains(name, bucketCount))
+            {
+                selectItem = TRUE;
                 break;
             }
         }
 
-        auto & requirement = (selectItem ? costs.unk_18 : costs.unk_00).push_back();
+        auto & requirement = selectItem ? costs.unk_18.push_back() : costs.unk_00.push_back();
         requirement.unk_18 = item.unk_18;
         requirement.unk_2c = item.unk_1c;
         if (!item.unk_20.empty())
@@ -335,36 +378,55 @@ extern "C" BOOL sub_71004b7340(const ActorCommonData & actor, int32 category, Un
             auto it = unk_71019011f8.find(name.c_str());
             if (it == unk_71019011f8.end())
             {
-                auto clue = blz::find(unk_71010abad8, unk_71010abad8 + 4, name);
+                auto clue = blz::find_if(unk_71010abad8, unk_71010abad8 + 4,
+                                         [&](const char * key) { return name == key; });
                 if (clue != unk_71010abad8 + 4)
                 {
-                    // The class jump table at 0x7100ebda9c selects these four-name rows.
-                    const uint32 rows[] = {2, 0, 5, 4, 3, 1, 6};
-                    uint32 playerClass = PlayerGetPlayerClass(&actor);
-                    const char * key = playerClass < 7 ? unk_71010abaf8[rows[playerClass]][clue - unk_71010abad8] : NULL;
-                    it = unk_71019011f8.find(key);
+                    // The jump table at 0xebda9c selects a 32-byte row, copied at
+                    // 4b7c7c before looking up the matching class_clues slot.
+                    // Inference: a fixed array of clue names for this class.
+                    const size_t index = clue - unk_71010abad8;
+                    blz::array<const char *, 4> clues;
+                    switch (PlayerGetPlayerClass(&actor))
+                    {
+                    case PLAYER_CLASS_DEMONHUNTER: clues = unk_71010abaf8[2]; break;
+                    case PLAYER_CLASS_BARBARIAN: clues = unk_71010abaf8[0]; break;
+                    case PLAYER_CLASS_WIZARD: clues = unk_71010abaf8[5]; break;
+                    case PLAYER_CLASS_WITCHDOCTOR: clues = unk_71010abaf8[4]; break;
+                    case PLAYER_CLASS_MONK: clues = unk_71010abaf8[3]; break;
+                    case PLAYER_CLASS_CRUSADER: clues = unk_71010abaf8[1]; break;
+                    case PLAYER_CLASS_NECROMANCER: clues = unk_71010abaf8[6]; break;
+                    default: clues = {}; break;
+                    }
+                    it = unk_71019011f8.find(clues[index]);
                 }
             }
             entry.unk_08 = it == unk_71019011f8.end() ? INVALID_GBID : it->second;
             entry.unk_00 = entry.unk_08 == INVALID_GBID ? 2 : 1;
             entry.unk_10 = name;
             entry.unk_38 = 0;
-            Unk4b92f0 data = {0, entry.unk_08, 0};
-            InventorySearchCallback callback = NULL;
             if (entry.unk_08 != INVALID_GBID)
             {
-                data.unk_0c = requirement.unk_2c;
-                callback = sub_71004b92f0;
+                Unk4b92f0 data(entry.unk_08, requirement.unk_2c);
+                ACDInventoryIterateItems(actor, SLOT_PLAYER_BACKPACK, 0, sub_71004b92f0, &data);
+                if (selectItem != TRUE)
+                    ACDInventoryIterateItems(actor, SLOT_PLAYER_SHARED_STASH, 0, sub_71004b92f0, &data);
+                entry.unk_38 = data.unk_00;
             }
             else if (name == "augmented_item")
-                callback = sub_71004b93e0;
-            else if (name == "swarm_rift_gem_125plus")
-                callback = sub_71004b94c0;
-            if (callback)
             {
-                ACDInventoryIterateItems(actor, SLOT_PLAYER_BACKPACK, 0, callback, &data);
-                if (!selectItem)
-                    ACDInventoryIterateItems(actor, SLOT_PLAYER_SHARED_STASH, 0, callback, &data);
+                Unk4b92f0 data(entry.unk_08);
+                ACDInventoryIterateItems(actor, SLOT_PLAYER_BACKPACK, 0, sub_71004b93e0, &data);
+                if (selectItem != TRUE)
+                    ACDInventoryIterateItems(actor, SLOT_PLAYER_SHARED_STASH, 0, sub_71004b93e0, &data);
+                entry.unk_38 = data.unk_00;
+            }
+            else if (name == "swarm_rift_gem_125plus")
+            {
+                Unk4b92f0 data(entry.unk_08);
+                ACDInventoryIterateItems(actor, SLOT_PLAYER_BACKPACK, 0, sub_71004b94c0, &data);
+                if (selectItem != TRUE)
+                    ACDInventoryIterateItems(actor, SLOT_PLAYER_SHARED_STASH, 0, sub_71004b94c0, &data);
                 entry.unk_38 = data.unk_00;
             }
             requirement.unk_20 += entry.unk_38;
