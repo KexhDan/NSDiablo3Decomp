@@ -334,8 +334,8 @@ size_t Copy(char * dest, const char * source, size_t length)
         return 0;
     }
     char * d = dest;
-    char * enddest = dest + length - 1;
     const char * s = source;
+    char * enddest = dest + length - 1;
     while (d < enddest)
     {
         char in = *s;
@@ -786,10 +786,8 @@ char * Translate(const char * source, char * dest, uint32 destSize, const char *
     return TranslateEx(source, dest, destSize, from, to, 1, 0);
 }
 
-// NON_MATCHING: 864 bytes against 848. Written from the DWARF locals and their locations
-// (pos = find result, source/dest = cursors, out = return value). Calls, control flow and branch
-// order agree; source and out swap registers (x19/x21), and the inlined Copy of "to" (line 843)
-// sets d after the length test instead of before it.
+// Written from the DWARF locals and their locations (pos = find result, source/dest = cursors,
+// out = return value).
 // line 776
 char * TranslateEx(const char * source, char * dest, uint32 destSize, const char * from, const char * to,
                    int bMatchCase, int bMatchWholeWord)
@@ -807,11 +805,11 @@ char * TranslateEx(const char * source, char * dest, uint32 destSize, const char
     {
         to = "";
     }
-    uint32 toLen = static_cast<uint32>(Length(to));
     // DWARF locations: out (char *, line 795) is the returned value, starting as source; source
     // itself is the read cursor, dest the write cursor, and pos (810) the find result. The
     // const_cast is required by out's DWARF type.
     char * out = const_cast<char *>(source);
+    uint32 toLen = static_cast<uint32>(Length(to));
     // DWARF: FindFunction is a typedef local to TranslateEx (String.cpp:798).
     typedef const char * (*FindFunction)(const char *, const char *, size_t);
     FindFunction pfnFindInString;
@@ -825,35 +823,39 @@ char * TranslateEx(const char * source, char * dest, uint32 destSize, const char
     }
     const char * pos;
     // 811 col 16: the call inside the assignment; 813 col 7: out; 816 col 28: the subtraction.
-    while ((pos = pfnFindInString(source, from, 0x7FFFFFFF)) != NULL)
+    // Inference: one test before the loop and one after it.
+    if ((pos = pfnFindInString(source, from, 0x7FFFFFFF)) != NULL)
     {
-        if (out == source)
+        do
         {
-            out = dest;
-        }
-        uint32 skip = uint32(pos - source);
-        // Branch order from the line table: the overflow case (818-832) precedes the normal
-        // copy (838-845).
-        if (skip + toLen >= destSize)
-        {
-            if (skip > destSize)
+            if (out == source)
             {
-                Copy(dest, source, destSize);
+                out = dest;
             }
-            else
+            uint32 skip = uint32(pos - source);
+            // Branch order from the line table: the overflow case (818-832) precedes the normal
+            // copy (838-845).
+            if (skip + toLen >= destSize)
             {
-                Copy(dest, source, skip + 1);
-                dest += skip;
-                Copy(dest, to, destSize - skip);
+                if (skip > destSize)
+                {
+                    Copy(dest, source, destSize);
+                }
+                else
+                {
+                    Copy(dest, source, skip + 1);
+                    dest += skip;
+                    Copy(dest, to, destSize - skip);
+                }
+                return out;
             }
-            return out;
-        }
-        Copy(dest, source, skip + 1);
-        dest += skip;
-        source = pos + fromLen;
-        Copy(dest, to, toLen + 1);
-        dest += toLen;
-        destSize -= skip + toLen;
+            Copy(dest, source, skip + 1);
+            dest += skip;
+            source = pos + fromLen;
+            Copy(dest, to, toLen + 1);
+            dest += toLen;
+            destSize -= skip + toLen;
+        } while ((pos = pfnFindInString(source, from, 0x7FFFFFFF)) != NULL);
     }
     Copy(dest, source, destSize);
     return out;
