@@ -158,7 +158,7 @@ void dmTimeOfImpact(dmTOIOutput * pOutput, const dmTOIInput * pInput)
             pOutput->eta = t1;
             break;
         }
-        useFastEdges = true;
+
     }
     dm_toiIterMax = dmMax(dm_toiIterMax, distanceIter);
 }
