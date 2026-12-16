@@ -47,8 +47,8 @@ enum {
     FILTER_AMETHYST = 24,
     FILTER_DIAMOND = 25,
     FILTER_UPGRADEABLE_JEWEL = 26,
-    FILTER_UNK_27 = 27,  // 2.7.7: icon "LegendaryGems" (table 0x710109efc0)
-    FILTER_UNK_28 = 28,  // 2.7.7: icon "Bag"
+    FILTER_CAN_ADD_SOUL_SHARD_RANKS = 27,  // 2.7.7: icon "LegendaryGems" (table 0x710109efc0)
+    FILTER_CAN_SANCTIFY = 28,  // 2.7.7: icon "Bag"
     FILTER_SHARD = 29,
     FILTER_JUNK = 30,
     FILTER_SALVAGEABLE = 31,
@@ -186,6 +186,8 @@ private:
     static UIInventory::Console::ItemFilterPredicate m_fnTreasureFilter;
     static UIInventory::Console::ItemFilterPredicate m_fnRiftKeysFilter;
     static UIInventory::Console::ItemFilterPredicate m_fnUpgradeableJewelFilter;
+    static UIInventory::Console::ItemFilterPredicate m_fnCanAddSoulShardRanksFilter;  // 2.7.7 (name invented)
+    static UIInventory::Console::ItemFilterPredicate m_fnCanSanctifyFilter;  // 2.7.7 (name invented)
     static UIInventory::Console::ItemFilterPredicate m_fnCosmeticsFilter;
     static UIInventory::Console::ItemPartitioner m_fnItemPartitioner;
     static UIInventory::Console::ItemPartitioner m_fnBagPartitioner;

@@ -26,8 +26,6 @@ namespace UIInventory {
 namespace Console {
 
 
-
-
 UIInventoryAddSocketsView::UIInventoryAddSocketsView(const UIID & idRoot)
     : UIInventoryView(idRoot)
     , m_idAddSocketsItem(ACDID_INVALID)
@@ -36,8 +34,18 @@ UIInventoryAddSocketsView::UIInventoryAddSocketsView(const UIID & idRoot)
 {
 }
 
+UIInventoryAddSocketsView::~UIInventoryAddSocketsView() = default;
 
+// 2.7.7: the base view only tracks the state; UISocketAddingView adds the storyboard work.
+void UIInventoryAddSocketsView::Reset()
+{
+    m_eState = DEFAULT_STATE;
+}
 
+void UIInventoryAddSocketsView::StartAddingSockets()
+{
+    m_eState = ADDING_SOCKETS_STATE;
+}
 
 
 void UIInventoryAddSocketsView::SetAddSocketsItem(const ACDID idAddSocketsItem)
@@ -50,9 +58,6 @@ void UIInventoryAddSocketsView::SetAddSocketsItem(const ACDID idAddSocketsItem)
 }
 
 
-
-
-
 void UIInventoryAddSocketsView::SetAddSocketsRecipient(const ACDID idAddSocketsRecipient)
 {
     if (m_idAddSocketsRecipient != idAddSocketsRecipient)
@@ -63,9 +68,6 @@ void UIInventoryAddSocketsView::SetAddSocketsRecipient(const ACDID idAddSocketsR
 }
 
 
-
-
-
 // Reconstructed from the 2.7.7 targeted-use cancellation path.
 void UIInventoryAddSocketsView::ClearTargeting()
 {
@@ -73,45 +75,12 @@ void UIInventoryAddSocketsView::ClearTargeting()
     SetAddSocketsRecipient(ACDID_INVALID);
 }
 
-// 2.7.7 calls separate state setters before the storyboard operations: sub_7100374540 / sub_7100374590
-// (declared in the header; defined in sub_7100374540.cpp because this file's Reset/StartAddingSockets must not inline them).
-void UIInventoryAddSocketsView::Reset()
-{
-    sub_7100374540(this);
-
-    const UIID idStoryboard = UIIDCreateFromParent(GetRootUIID(), ".AddSocket1");
-    UIStoryboard & tStoryboard = UI_GetStoryboardFromID(idStoryboard);
-    tStoryboard.Stop();
-    tStoryboard.Reset();
-}
-
-
-
-
-
-
-void UIInventoryAddSocketsView::StartAddingSockets()
-{
-    sub_7100374590(this);
-
-    const UIID idStoryboard = UIIDCreateFromParent(GetRootUIID(), ".AddSocket1");
-    UIStoryboard & tStoryboard = UI_GetStoryboardFromID(idStoryboard);
-    tStoryboard.Stop();
-    tStoryboard.Play(FALSE, 0.0f);
-}
-
-
-
-
-
 
 BOOL UIInventoryAddSocketsView::IsFinishedAddingSockets() const
 {
 
     return m_eState == FINISHED_STATE;
 }
-
-
 
 
 void UIInventoryAddSocketsView::OnShow(const BOOL bShow)
@@ -122,23 +91,6 @@ void UIInventoryAddSocketsView::OnShow(const BOOL bShow)
     UI_GetWindowFromID(idItemSocket).SetActive(bShow);
 }
 
-
-
-
-
-
-
-
-// The current concrete view still uses the storyboard and recipient check.
-// 2.7.7 dispatches this decision through slot 16 for each type of view.
-BOOL UIInventoryAddSocketsView::IsAddingSocketsComplete()
-{
-    const UIID idStoryboard = UIIDCreateFromParent(GetRootUIID(), ".AddSocket1");
-    UIStoryboard & tStoryboard = UI_GetStoryboardFromID(idStoryboard);
-    const BOOL bAnimIsFinished = tStoryboard.IsPlaying();
-    ActorCommonData * ptACDRecipient = ACDTryToGet(GetAddSocketsRecipient());
-    return bAnimIsFinished && ptACDRecipient == NULL;
-}
 
 void UIInventoryAddSocketsView::OnUpdate()
 {
@@ -159,18 +111,11 @@ void UIInventoryAddSocketsView::RefreshItemDetails()
 }
 
 
-
-
-
 void UIInventoryAddSocketsView::UpdateUI()
 {
     UIInventoryScreen * ptParentScreen = GetParentScreen(); if (ptParentScreen == NULL)
         return;
     const UIID & idRoot = GetRootUIID();
-
-
-
-
 
 
     ShowDetailsMode(idRoot, SOCKETING_VIEW);
@@ -180,8 +125,6 @@ void UIInventoryAddSocketsView::UpdateUI()
     ActorCommonData * ptACDItem = ACDTryToGet(GetAddSocketsItem());
     if (ptACDItem == NULL)
         return;
-
-
 
 
     const UIID idJewelInfo = UIIDCreateFromParent(idDetails, ".JewelInfo");
@@ -229,27 +172,6 @@ void UIInventoryAddSocketsView::UpdateUI()
 
     const UIID idArrowGlow = UIIDCreateFromParent(idFrameBottom, ".ArrowGlow");
     UI_GetWindowFromID(idArrowGlow).SetActive(idSelectedItem != ACDID_INVALID && IsFinishedAddingSockets());
-}
-
-UISocketAddingView::~UISocketAddingView() = default;
-
-void UISoulShardRankView::StartAddingSockets()
-{
-    const ActorCommonData & tItem = ACDGet(GetSelectedItem());
-    m_nExpectedRank = tItem.AttributesGetInt(FastAttribKey(ATTRIBUTE_JEWEL_RANK)) + 1;
-    sub_7100374590(this);
-}
-
-BOOL UISoulShardRankView::IsAddingSocketsComplete()
-{
-    const ActorCommonData * ptRecipient = ACDTryToGet(GetAddSocketsRecipient());
-    return ptRecipient == NULL ||
-           ptRecipient->AttributesGetInt(FastAttribKey(ATTRIBUTE_JEWEL_RANK)) == m_nExpectedRank;
-}
-
-BOOL UISanctificationView::IsAddingSocketsComplete()
-{
-    return ACDTryToGet(GetAddSocketsRecipient()) == NULL;
 }
 
 }  // namespace Console

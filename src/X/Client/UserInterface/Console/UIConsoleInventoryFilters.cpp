@@ -1209,7 +1209,6 @@ BOOL ShouldIncludeFollowerSlotBasedItem(const ActorCommonData &, ACDID, UIFilter
 
 ItemFilterPredicate FilteredInventoryView::m_fnSlotFilter = ShouldIncludeSlotBasedItem;
 ItemFilterPredicate FilteredInventoryView::m_fnFollowerSlotFilter = ShouldIncludeFollowerSlotBasedItem;
-ItemFilterPredicate FilteredInventoryView::m_fnLabelFilter = ShouldIncludeLabelBasedItem;
 ItemFilterPredicate FilteredInventoryView::m_fnBagFilter = ShouldIncludeBagItem;
 ItemFilterPredicate FilteredInventoryView::m_fnDamagedFilter = ShouldIncludeDamagedItem;
 ItemFilterPredicate FilteredInventoryView::m_fnAvailableSocketsFilter = ShouldIncludeAvailableSocketItem;
@@ -1227,7 +1226,10 @@ ItemFilterPredicate FilteredInventoryView::m_fnMiscellaneousItemsFilter = Should
 ItemFilterPredicate FilteredInventoryView::m_fnTreasureFilter = ShouldIncludeTreasureItem;
 ItemFilterPredicate FilteredInventoryView::m_fnRiftKeysFilter = ShouldIncludeRiftKeyItem;
 ItemFilterPredicate FilteredInventoryView::m_fnUpgradeableJewelFilter = ShouldIncludeUpgradeableJewelItem;
+ItemFilterPredicate FilteredInventoryView::m_fnCanAddSoulShardRanksFilter = sub_71001f1600;
+ItemFilterPredicate FilteredInventoryView::m_fnCanSanctifyFilter = sub_71001f1720;
 ItemFilterPredicate FilteredInventoryView::m_fnCosmeticsFilter = ShouldIncludeCosmeticsItem;
+ItemFilterPredicate FilteredInventoryView::m_fnLabelFilter = ShouldIncludeLabelBasedItem;
 
 
 
@@ -1255,6 +1257,8 @@ ItemFilterPredicate FilteredInventoryView::GetPredicateForType(
     case FILTER_AMETHYST: return m_fnGemsFilter;
     case FILTER_DIAMOND: return m_fnGemsFilter;
     case FILTER_UPGRADEABLE_JEWEL: return m_fnUpgradeableJewelFilter;
+    case FILTER_CAN_ADD_SOUL_SHARD_RANKS: return m_fnCanAddSoulShardRanksFilter;
+    case FILTER_CAN_SANCTIFY: return m_fnCanSanctifyFilter;
     case FILTER_SHARD: return m_fnShardFilter;
     case FILTER_JUNK: return m_fnJunkItemFilter;
     case FILTER_SALVAGEABLE: return m_fnSalvageableFilter;

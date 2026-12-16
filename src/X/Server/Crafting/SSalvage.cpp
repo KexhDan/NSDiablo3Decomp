@@ -22,6 +22,9 @@
 #include "../../Common/WorldPlace.h"
 #include "../../Sigma/Math/MathGeneral.h"
 #include "../../Sigma/MemoryPools.h"
+#include "../../Common/GlobalSNO.h"
+
+extern "C" BOOL sub_7100505c90(const ActorCommonData & tACDItem);  // X/Common/Items.cpp (item was sanctified)
 
 
 // Declared here until their headers carry them.
@@ -131,6 +134,14 @@ static void sSalvageItemInternal(ActorCommonData & tACDItem, ActorCommonData & t
 {
 
     SNO snoTreasureClass = SalvageCommon::GetTreasureClass(tACDItem);
+    if (ItemGetAncientRank(tACDItem) == 2)
+    {
+        snoTreasureClass = GlobalSNOGet(2015);
+    }
+    if (sub_7100505c90(tACDItem))
+    {
+        snoTreasureClass = GlobalSNOGet(2014);
+    }
     ScopedTreasureClassDefinitionLockR pdefTreasureClass(snoTreasureClass);
     if (pdefTreasureClass == NULL)
     {
@@ -180,8 +191,13 @@ static void sSalvageItemInternal(ActorCommonData & tACDItem, ActorCommonData & t
         nNumRolls *= pdefGlobal->ptServerData->nAncientSalvageMultiplier;
         break;
     case 2:
-        nNumRolls *= pdefGlobal->ptServerData->nPrimalAncientSalvageMultiplier;
+        nNumRolls = 1;
         break;
+    }
+
+    if (sub_7100505c90(tACDItem))
+    {
+        nNumRolls = 1;
     }
 
 

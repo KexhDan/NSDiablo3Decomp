@@ -4,6 +4,7 @@
 #pragma once
 
 #include "../../../BlizzardCore/Include/Blizzard/Types.h"
+#include "../../Common/ActorCommonData.h"
 #include "../../Common/CommonTypes.h"
 #include "../../Common/Definitions/GameBalanceDefinition.h"
 #include "../../Common/GameBalance.h"
@@ -103,7 +104,7 @@ struct LootSpecifier {  // size 0xf0
     BOOL fAutoIdentify;  // 0x7c
     GBID arAffixGBIDs[6];  // 0x80
     int32 nNumAffixes;  // 0x98
-    blz::unordered_map<int, int> unk_a0;  // 0xa0 (2.7.7: default-constructed with 8 buckets, freed when an XArray entry is removed; node key/value are 32-bit)
+    blz::unordered_map<int32, ActorCommonData::Unk2c0Value> unk_a0;  // 0xa0 (2.7.7: affix -> unlock rank, as ActorCommonData::unk_2c0; default-constructed with 8 buckets, freed when an XArray entry is removed)
     uint64 uDesiredStackCount;  // 0xc0
     int32 nMinLegendaryAffixes;  // 0xc8
     BOOL fAccountBound;  // 0xcc

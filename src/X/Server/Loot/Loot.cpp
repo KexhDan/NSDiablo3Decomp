@@ -2256,7 +2256,8 @@ static BOOL sGetSpecifiersFromModifier(const LooteeInfo & tLootee,
 
 
 
-        if (Console::Online::GetGBIDBlacklistData(tModifier.tSpecificItem.gbidItem, NULL))
+        if ((pdefItem && !sub_7100897970(tModifier.tSpecificItem.gbidItem, ACDTryToGet(idACDLooter)))
+            || Console::Online::GetGBIDBlacklistData(tModifier.tSpecificItem.gbidItem, NULL))
         {
             return FALSE;
         }
@@ -2638,6 +2639,112 @@ static void sConsumeUnluckyBonusPoolAmount(ActorCommonData & tACDLooter)
 
 #include "../SGameStats.h"
 #include "../../Sigma/Stopwatch.h"
+#include "../../../Contrib/Contrib/blz/include/blz/algo_sort.h"
+#include "../../../Contrib/Contrib/blz/include/blz/vector.h"
+
+extern "C" BOOL sub_71004b8a70(const ActorCommonData * ptACD);  // X/Common/sub_71004b72d0.cpp
+
+// 2.7.7: one legendary modifier of a treasure class and its weight (names invented). File-private: the sort
+// folds its heap fallback in, which clang only does when nothing else can call it.
+namespace {
+
+struct WeightedLootModifier
+{
+    WeightedLootModifier(int32 nIndexIn, float flWeightIn) : nIndex(nIndexIn), flWeight(flWeightIn) {}
+    int32 nIndex;
+    float flWeight;
+};
+
+struct WeightedLootModifierLess
+{
+    bool operator()(const WeightedLootModifier & a, const WeightedLootModifier & b) const
+    {
+        return a.flWeight < b.flWeight;
+    }
+};
+
+}  // namespace
+
+// Picks one of the treasure class's legendary modifiers by weight, or NULL when it has none.
+static const LootDropModifier * sPickLegendaryModifier(const TreasureClassDefinition & defTreasureClass,
+                                                       const ActorCommonData & tACDLooter,
+                                                       const Player * ptPlayer,
+                                                       const LooteeInfo & tLootee,
+                                                       const LootSpecifierArray & arSpecifiers)
+{
+    blz::vector<WeightedLootModifier> tWeights;
+    tWeights.reserve(defTreasureClass.nModifierCount);
+    float flTotalWeight = 0.0f;
+    for (int32 i = 0; i < defTreasureClass.nModifierCount; i++)
+    {
+        const LootDropModifier & tLootDropModifier = defTreasureClass.ptModifierList[i];
+        if (tLootDropModifier.eDropType == LDT_LEGENDARY || tLootDropModifier.eDropType == LDT_CLASS_TARGETED_LEGENDARY)
+        {
+            float flWeight = sGetOneOfModifierWeightForSinglePlayer(tLootDropModifier, ptPlayer, &tACDLooter, tLootee, arSpecifiers);
+            tWeights.push_back(WeightedLootModifier(i, flWeight));
+            flTotalWeight += flWeight;
+        }
+    }
+
+    if (tWeights.empty())
+    {
+        return NULL;
+    }
+
+    blz::sort(tWeights.begin(), tWeights.end(), WeightedLootModifierLess());
+
+    float flRoll = flTotalWeight * RandFloat_Internal(SGameGlobalsGet().rng);
+    for (size_t i = 0; i < tWeights.size(); i++)
+    {
+        if (tWeights[i].flWeight >= flRoll)
+        {
+            return &defTreasureClass.ptModifierList[tWeights[i].nIndex];
+        }
+        flRoll -= tWeights[i].flWeight;
+    }
+    int32 nRandom = Rand_Internal(SGameGlobalsGet().rng, (uint32)tWeights.size() - 1);
+    return &defTreasureClass.ptModifierList[nRandom];
+}
+
+// 2.7.7: with the altar's final bonus, a primal drop brings a second random primal. The entry added here is marked so it
+// does not bring another one.
+extern "C" void sub_71008964c0(const TreasureClassDefinition & defTreasureClass,
+                               ActorCommonData & tACDLooter,
+                               const Player * ptPlayer,
+                               const LooteeInfo & tLootee,
+                               const ACDID idACDLooter,
+                               LootSpecifierArray & arSpecifiers,
+                               const GBID gbidInheritedQualityClass,
+                               XStringArray & tTCStack,
+                               int32 nLocalEligiblePlayers,
+                               SharedLootManager * ptSharedLoot)
+{
+    if (!sub_71004b8a70(&tACDLooter))
+    {
+        return;
+    }
+    if (arSpecifiers.GetArraySize() >= 128)
+    {
+        return;
+    }
+    if (arSpecifiers[arSpecifiers.GetArraySize() - 1].unk_ec || arSpecifiers[arSpecifiers.GetArraySize() - 1].eAncientRank != 2)
+    {
+        return;
+    }
+
+    const LootDropModifier * ptModifier = sPickLegendaryModifier(defTreasureClass, tACDLooter, ptPlayer, tLootee, arSpecifiers);
+    if (ptModifier)
+    {
+        LooteeInfo tBonusLootee = tLootee;
+        tBonusLootee.tLooteeParams.unk_50 = TRUE;
+        const int32 nOldSpecifiersCount = arSpecifiers.GetArraySize();
+        sGetSpecifiersFromModifier(tBonusLootee, idACDLooter, *ptModifier, gbidInheritedQualityClass, defTreasureClass.tHeader.snoHandle, arSpecifiers, tTCStack, nLocalEligiblePlayers, ptSharedLoot);
+        LootSpecifier & tBonusSpecifier = arSpecifiers[arSpecifiers.GetArraySize() - 1];
+        tBonusSpecifier.eAncientRank = (AncientRank)2;
+        tBonusSpecifier.unk_ec = TRUE;
+        sTryStackNewEntry(arSpecifiers, nOldSpecifiersCount, *ptModifier, tACDLooter);
+    }
+}
 
 
 
@@ -2704,6 +2811,7 @@ static void sEvaluateAndGetSpecifiersFromModifier(const LooteeInfo & tLootee,
     if (flChance > 0.000001f
         && RandFloat_Internal(SGameGlobalsGet().rng) < flChance)
     {
+        const int32 nOldSpecifiersCount = arSpecifiers.GetArraySize();
         sGetSpecifiersFromModifier(tLootee, idACDLooter, tLootDropModifier, gbidInheritedQualityClass, defTreasureClass.tHeader.snoHandle, arSpecifiers, tTCStack, nLocalEligiblePlayers, ptSharedLoot);
 
         if (!tLootee.tLooteeParams.bSuppressUnluckyBonus && bIsLegendary)
@@ -2714,6 +2822,11 @@ static void sEvaluateAndGetSpecifiersFromModifier(const LooteeInfo & tLootee,
                 SGameStatsPlayerCounterIncrement(ptPlayer, STAT_COUNTER_PLAYER_RECEIVED_PITY_LEGENDARY, 0, 0, 1.0f);
                 sConsumeUnluckyBonusPoolAmount(*ptACDLooter);
             }
+        }
+
+        if (nOldSpecifiersCount < arSpecifiers.GetArraySize())
+        {
+            sub_71008964c0(defTreasureClass, *ptACDLooter, ptPlayer, tLootee, idACDLooter, arSpecifiers, gbidInheritedQualityClass, tTCStack, nLocalEligiblePlayers, ptSharedLoot);
         }
     }
 }
@@ -3445,14 +3558,14 @@ static BOOL sGetLootSpecifiers(
 
 
 
-                    if (!ptLootDropModifierSelected)
+                }
+                if (!ptLootDropModifierSelected)
+                {
+                    int32 iModifier = sChooseFromWeightArray(pflWeight, defTreasureClass.nModifierCount);
+                    if (iModifier >= 0)
                     {
-                        int32 iModifier = sChooseFromWeightArray(pflWeight, defTreasureClass.nModifierCount);
-                        if (iModifier >= 0)
-                        {
 
-                            ptLootDropModifierSelected = &defTreasureClass.ptModifierList[iModifier];
-                        }
+                        ptLootDropModifierSelected = &defTreasureClass.ptModifierList[iModifier];
                     }
                 }
                 if (!ptLootDropModifierSelected)
@@ -3490,6 +3603,10 @@ static BOOL sGetLootSpecifiers(
                         int32 nOldSpecifiersCount = arSpecifiers.GetArraySize();
                         sGetSpecifiersFromModifier(tLootee, idACDLooter, *ptLootDropModifierSelected, gbidInheritedQualityClass, defTreasureClass.tHeader.snoHandle, arSpecifiers, tTCStack, nLocalEligiblePlayers, ptSharedLoot);
                         sTryStackNewEntry(arSpecifiers, nOldSpecifiersCount, *ptLootDropModifierSelected, *ptACDLooter);
+                        if (nOldSpecifiersCount < arSpecifiers.GetArraySize())
+                        {
+                            sub_71008964c0(defTreasureClass, *ptACDLooter, ptPlayer, tLootee, idACDLooter, arSpecifiers, gbidInheritedQualityClass, tTCStack, nLocalEligiblePlayers, ptSharedLoot);
+                        }
                     }
                 }
                 break;
@@ -3981,7 +4098,7 @@ static const ItemLevelModifier * sGetItemLevelModifiers(const int32 nLooteeLevel
     pGBDef = NULL;
     if (!ptItemAppGlobals->mapItems.Lookup(gbidItem, ptItem))
     {
-        DisplayInternalError(NULL, "", 3965, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 4171, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
 
@@ -3995,7 +4112,7 @@ static const ItemLevelModifier * sGetItemLevelModifiers(const int32 nLooteeLevel
     if (!pGBDef->tItemLevelModTable.ptItemLevelModifiers
         || pGBDef->tItemLevelModTable.serItemLevelModifiers.dwSize == 0)
     {
-        DisplayInternalError(NULL, "", 3978, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 4184, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
 
@@ -4587,9 +4704,9 @@ ACDID LootCreateItem(
         GBHandle hGBAffix(GB_AFFIXES, tSpecifier.arAffixGBIDs[i]);
         fIdentified = fIdentified && sAffixIsAlreadyIdentified(hGBAffix);
     }
-    for (blz::unordered_map<int, int>::iterator it = tSpecifier.unk_a0.begin(); it != tSpecifier.unk_a0.end(); ++it)
+    for (blz::unordered_map<int32, ActorCommonData::Unk2c0Value>::iterator it = tSpecifier.unk_a0.begin(); it != tSpecifier.unk_a0.end(); ++it)
     {
-        int32 nAffix = it->first; int32 nUnlockRank = it->second;
+        int32 nAffix = it->first; int32 nUnlockRank = it->second.unk_0;
         D3::Items::UnlockableRandomAffixProperties * ptProperties = tGenerator.add_unlockable_random_affix_properties();
         ptProperties->set_affix(nAffix);
         ptProperties->set_unlock_rank(nUnlockRank);
@@ -5211,7 +5328,10 @@ static void sChooseLegendaryAffixFromFamily(LootSpecifier & tSpecifier,
 
     if (nUnlockRank != 0)
     {
-        tSpecifier.unk_a0[gbidAffix] = nUnlockRank;
+        const int32 nAffix = gbidAffix;
+        ActorCommonData::Unk2c0Value & tValue = tSpecifier.unk_a0[nAffix];
+        tValue.unk_0 = nUnlockRank;
+        tValue.unk_4 = FALSE;
         return;
     }
     tSpecifier.AddAffix(gbidAffix);
