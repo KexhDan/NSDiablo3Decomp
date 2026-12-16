@@ -156,20 +156,42 @@ extern "C" BOOL sub_71001918d0(LeaderboardKeyAndPartition &key, int32 index, BOO
     return sub_7100191c80(key, index, filter, hardcore, solo, previous);
 }
 
-// NON_MATCHING: The category range test and stack slots differ in the filter label update.
-extern "C" void sub_7100191f20(int32 category)
+// Inference: the stack order shows that the title is built in an inlined helper; its name is ours.
+static blz::string sGetLeaderboardTitle(int32 category)
 {
     blz::string title;
-    if (category >= 3 && category <= 9)
+    switch (category)
+    {
+    case 0:
+    case 1:
+    case 2:
+    {
+        CRefString key = FormatRefString("ConsoleLeaderboards:GreaterRiftsLeaderboard%d", category + 2);
+        title = StringListFetch(key).str();
+    }
+        break;
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
     {
         if (unk_17e5bf0.empty())
             sub_7100192390();
         uint32 filter = unk_17e5bf0[category].unk_15c;
         blz::string name = unk_17e5bf0[category].unk_28[filter];
         title.format("%s", name.c_str());
+        break;
     }
-    else if ((uint32)category <= 2)
-        title = StringListFetch(FormatRefString("ConsoleLeaderboards:GreaterRiftsLeaderboard%d", category + 2)).str();
+    }
+    return title;
+}
+
+extern "C" void sub_7100191f20(int32 category)
+{
+    blz::string title = sGetLeaderboardTitle(category);
     UI_GetTextFromID(UITEXT_CONSOLE_LEADERBOARDS_TITLE).SetText(title.c_str(), FALSE);
 }
 
