@@ -226,7 +226,7 @@ int32 UIHotbarButton::GetDurationRemaining() const
 
     return -1;
 }
-// NON_MATCHING: same size; this and ptTimer swap x19/x20, and the charges test at line 318 becomes a ccmp chain where the original keeps three branches.
+
 
 
 
@@ -315,7 +315,7 @@ void UIHotbarButton::UpdateTimer(
 
         const int32 nMaxCharges = PowerActorGetMaxCharges(*ptACDPlayer, m_tData.m_snoPower);
 
-        if (bDisplayCharges && !bShowCooldown && nMaxCharges > 0)
+        if (bDisplayCharges && bShowCooldown == FALSE && nMaxCharges > 0)
         {
 
 
@@ -332,7 +332,7 @@ void UIHotbarButton::UpdateTimer(
         }
 
 
-        if (!bDisplayCharges || nMaxCharges <= 0)
+        if (!bDisplayCharges || nMaxCharges == 0)
         {
             if (UI_TestID(m_idRechargeTimer))
             {
@@ -363,7 +363,7 @@ void UIHotbarButton::UpdateTimer(
             ptText->SetText(CRefString().Format("%d", nCount), FALSE);
             if (nCount == 0)
             {
-                ptText->SetTextColor(RGBAColor(0x88, 0x88, 0x88));
+                ptText->SetTextColor(crgbaGray);
             }
             else
             {

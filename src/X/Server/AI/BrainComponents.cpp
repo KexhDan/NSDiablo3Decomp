@@ -5246,7 +5246,7 @@ void sAttemptToCreateAvenger(
 
 
 
-    if (ptACDKiller->ptAvengerData->eAvengerSource == AVENGER_SOURCE_SOLO && !bRetire) {
+    if (!bRetire && ptACDKiller->ptAvengerData->eAvengerSource == AVENGER_SOURCE_SOLO) {
 
         ptPlayerAvengerData->bHasAvenger = TRUE;
         ptPlayerAvengerData->bHasSpawned = FALSE;
