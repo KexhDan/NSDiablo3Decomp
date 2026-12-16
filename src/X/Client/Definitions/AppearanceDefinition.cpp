@@ -1658,7 +1658,7 @@ BOOL SubObjectAppearanceDoesMasterMaterialOverrideShaderTex(
 {
     // Inference: one line (1661, every instruction at column 43); the five enumerators come from the
     // bit mask 0x04800000000c0004 (2, 18, 19, 55, 58); their order is not recoverable.
-	return ( eShaderTex == SHADERTEX_ALPHA ) || ( eShaderTex == SHADERTEX_LIGHTMAP ) || ( eShaderTex == SHADERTEX_CLUTTER_MASK ) || ( eShaderTex == SHADERTEX_RIVER_MASK ) || ( eShaderTex == SHADERTEX_PMA_MASK );
+	return ( eShaderTex != SHADERTEX_ALPHA ) && ( eShaderTex != SHADERTEX_LIGHTMAP ) && ( eShaderTex != SHADERTEX_CLUTTER_MASK ) && ( eShaderTex != SHADERTEX_RIVER_MASK ) && ( eShaderTex != SHADERTEX_PMA_MASK );
 }
 
 
@@ -2238,7 +2238,7 @@ static void sPostProcessForRaycast(
                     int32 nMatTexCount = pdefMasterMaterial->tUberMaterial.serMatTexList.dwSize / sizeof(MaterialTextureEntry);
                     BOOL afMaterialTexToSkip[256];
 
-                    for (int32 i = 0; i != nMatTexCount; ++i)
+                    for (int32 i = 0; i < nMatTexCount; ++i)
                     {
                         nTexAnimCompTotalParamSize += pdefMasterMaterial->tUberMaterial.ptMatTexList[i].tMatTex.serTexAnimCompParams.dwSize;
                         afMaterialTexToSkip[i] = FALSE;
@@ -2251,7 +2251,7 @@ static void sPostProcessForRaycast(
                     for (int32 i = 0; i != nOverrideTextures; ++i)
                     {
                         ShaderTex eShaderTex = tAppearance.tBaseUberMaterial.ptMatTexList[i].eShaderTex;
-                        if (SubObjectAppearanceDoesMasterMaterialOverrideShaderTex(eShaderTex))
+                        if (!SubObjectAppearanceDoesMasterMaterialOverrideShaderTex(eShaderTex))
                         {
 
                             BOOL bNeedAppend = TRUE;
@@ -2284,7 +2284,7 @@ static void sPostProcessForRaycast(
 
 
                     char *ptCurrentBuf = (char*)pCurrentBuf + nCompositeMaterialSize + nAppendCount * sizeof(MaterialTextureEntry);
-                    for (int32 i = 0; i != nMatTexCount; ++i)
+                    for (int32 i = 0; i < nMatTexCount; ++i)
                     {
                         if (!afMaterialTexToSkip[i])
                         {
@@ -2305,7 +2305,7 @@ static void sPostProcessForRaycast(
                     for (int32 i = 0; i != nOverrideTextures; ++i)
                     {
                         ShaderTex eShaderTex = tAppearance.tBaseUberMaterial.ptMatTexList[i].eShaderTex;
-                        if (SubObjectAppearanceDoesMasterMaterialOverrideShaderTex(eShaderTex))
+                        if (!SubObjectAppearanceDoesMasterMaterialOverrideShaderTex(eShaderTex))
                         {
 
                             BOOL bNeedAppend = TRUE;
@@ -2377,7 +2377,7 @@ static void sPostProcessForRaycast(
 
 
 
-// NON_MATCHING: 5036 vs 5048 bytes; only the inlined sPostProcessForRaycast differs, in register allocation: the original keeps 0xf8 in x20 across the master-material LockR call and rematerialises the ShaderTex mask 0x04800000000c0004 in x16/x17 after each call, ours keeps the mask in x22 (3 instructions fewer). Tried: != loops with prefix ++ (fixed the loop guards), the compare order in SubObjectAppearanceDoesMasterMaterialOverrideShaderTex (columns only).
+
 void AppearanceGroupDef::Postprocess(
 	void * lpDefinition)
 {
