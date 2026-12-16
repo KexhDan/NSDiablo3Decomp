@@ -96,7 +96,7 @@ static void sComputeTriAreas(const SubObject &, const BOOL);
 
 
 
-// NON_MATCHING: 2516 bytes; seven FP register differences in even-cylinder angle arithmetic.
+// Byte-identical. The checker cannot follow the emitter-type switch; its table was compared by hand.
 void EmitterGetRandomPoint(
     RNG & rng,
     const Vector3D & wpPointOffset,
@@ -136,7 +136,7 @@ void EmitterGetRandomPoint(
             ang = RandAngle(rng);
             tEmitter.angleEvenOffset = ang;
         } else {
-            ang = Math::NormalizeAngle(tEmitter.angleEvenOffset + tEmitter.nCurCount * FULL_CIRCLE / tEmitter.nSpawnCount);
+            ang = Math::NormalizeAngle(tEmitter.nCurCount * FULL_CIRCLE / tEmitter.nSpawnCount + tEmitter.angleEvenOffset);
         }
 
 

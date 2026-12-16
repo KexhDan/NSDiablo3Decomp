@@ -425,32 +425,32 @@ void QueueInviteStateUpdate()
 
 
 
-inline void CancelStart()
-{
-
-    NephalemRiftState * pState = GetGameState();
-
-    SendRiftInviteStateMessage(NULL);
-
-    {
-        PlayerList listPlayers(PlayerListGetElementPool());
-        PlayerListGetAllInGame(listPlayers, -1, FALSE, -1);
-        SimpleMessage tMessage;
-        MessageSendToClient(listPlayers, SMSG_RIFT_CANCELED, &tMessage, sizeof(tMessage));
-    }
-
-
-
-
-    pState->ResetState();
-}
-
-
-
-// 2.7.7 calls CancelStart out of line here (0x710077a3d0: SendRiftInviteStateMessage(NULL),
-// SMSG_RIFT_CANCELED, ResetState). Ours still inlines CancelStart, so the call goes through the
-// unnamed address, defined after PlayerDeclineInvite as a wrapper around CancelStart.
+// NephalemRiftManager::CancelStart, defined after PlayerDeclineInvite (0x710077a3d0); 2.7.7 calls it out of line.
 extern "C" void sub_710077a3d0();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void OnVoteTimeOut(TimerID, DataID, void *)
 {
@@ -898,7 +898,7 @@ void StartRift(
     ActorCommonData * ptACDObelisk = ACDTryToGet(pState->idObeliskGizmo);
     if (ptACDObelisk == NULL)
     {
-        CancelStart();
+        sub_710077a3d0();
         return;
     }
 
@@ -950,7 +950,7 @@ void StartRift(
 
     if (!bHasInstigator || bAbort || ptACDOperator == NULL)
     {
-        CancelStart();
+        sub_710077a3d0();
         return;
     }
 
@@ -1120,7 +1120,7 @@ void TryStartRift(
 
     if (pState->nDeclinedInvites == PlayerGetNumPlayers())
     {
-        CancelStart();
+        sub_710077a3d0();
         return;
     }
 
@@ -1298,10 +1298,6 @@ BOOL EnterRift(ACDID idPortalGizmo, Player * ptPlayer)
 
 
 
-    if (IsTieredRiftActive() && GameGetActiveGameCommonData().tGameSyncedData.bLootRunBossDead)
-    {
-        return TRUE;
-    }
 
 
 
@@ -2018,7 +2014,7 @@ void PlayerDeclineInvite(
         if (bInstigatorCancelled)
         {
             SendRiftInviteStateMessage(NULL);
-            CancelStart();
+            sub_710077a3d0();
         }
     }
 
@@ -2031,11 +2027,25 @@ void PlayerDeclineInvite(
 }
 
 
-// Probably: NephalemRiftManager::(anonymous)::CancelStart(), out of line in 2.7.7 (every CancelStart caller in the
-// target branches to 0x710077a3d0). Our CancelStart is still inline, so the out-of-line copy is this wrapper.
+// Probably: NephalemRiftManager::CancelStart(); every caller in the target branches to 0x710077a3d0.
 extern "C" void sub_710077a3d0()
 {
-    CancelStart();
+
+    NephalemRiftState * pState = GetGameState();
+
+    SendRiftInviteStateMessage(NULL);
+
+    {
+        PlayerList listPlayers(PlayerListGetElementPool());
+        PlayerListGetAllInGame(listPlayers, -1, FALSE, -1);
+        SimpleMessage tMessage;
+        MessageSendToClient(listPlayers, SMSG_RIFT_CANCELED, &tMessage, sizeof(tMessage));
+    }
+
+
+
+
+    pState->ResetState();
 }
 
 
@@ -2145,8 +2155,11 @@ void PlayerRemoved(
 
         ptPlayer->dwNephalemRiftFlags = (1 << ESF_PENDING_ACCEPT);
 
-        BOOL bContinue = (pState->dwFlags >> FLAG_PROMPT_CONTINUE_WITHOUT) & 1;
-        ptPlayer->dwNephalemRiftFlags |= (bContinue << ESF_CONTINUE_WITHOUT);
+        BOOL bContinue = (pState->dwFlags & (1 << FLAG_PROMPT_CONTINUE_WITHOUT)) != 0;
+        if (bContinue)
+        {
+            ptPlayer->dwNephalemRiftFlags |= (1 << ESF_CONTINUE_WITHOUT);
+        }
         if (bContinue)
         {
             PlayerVoteCancel(ptPlayer);
@@ -2180,7 +2193,7 @@ void PlayerRemoved(
         if (ptPlayer->dwNephalemRiftFlags & (1 << ESF_INSTIGATOR))
         {
             SendRiftInviteStateMessage(NULL);
-            CancelStart();
+            sub_710077a3d0();
         }
         else
         {
