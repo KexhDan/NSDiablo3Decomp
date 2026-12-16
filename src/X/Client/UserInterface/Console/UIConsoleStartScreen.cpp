@@ -471,16 +471,16 @@ void OnGameInviteAccepted(int32 nUserIdx)
 void OnUpdate(
     const UIID &)
 {
-    BOOL bCutsceneTimerElapsed;  // DWARF decl 473; its value is computed on 476
+    BOOL bCutsceneTimerElapsed = Blizzard::Time::GetTimeElapsed(s_nCutsceneTimerStart, Blizzard::Time::Milliseconds()) > CUTSCENE_INTERVAL;
 
 
-    bCutsceneTimerElapsed = Blizzard::Time::GetTimeElapsed(s_nCutsceneTimerStart, Blizzard::Time::Milliseconds()) > CUTSCENE_INTERVAL;
 
+    if (UIFirstTimeFlow::Console::IsActive() || UIWhatsNew::Console::IsVisible())
+        return;
 
-    if (!UIFirstTimeFlow::Console::IsActive()
-        && !UIWhatsNew::Console::IsVisible()
-        && ((bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) & (!UIEULA::Console::IsVisible() & !s_bCutscenePlaying) & !s_bSigningIn))
-
+    // Inference: the name is ours.
+    const BOOL bEULAIsVisible = UIEULA::Console::IsVisible();
+    if ((bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) & (!bEULAIsVisible & !s_bCutscenePlaying) & !s_bSigningIn)
     {
 
 

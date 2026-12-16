@@ -133,8 +133,30 @@ int32 Achievements::GetSeasonDataPartition(uint32 seasonNum) const {
     if (!seasonNum) return 0;
     return (seasonNum - 1) % seasonCycleLength + 1;
 }
-// NON_MATCHING: 2.7.7 tests the AdvancedGuardian name prefix with only the xpos 0 compare of the inlined find (ours keeps the full find loop); also the cycle-length/partition codegen
-void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, uint32 nSeasonId, bool bAdvancedGuardianOnly) const
+// Inference: both helpers and their names are ours.
+static inline bool sStartsWith(const blz::string & str, const blz::string & strPrefix)
+{
+    size_t nLength = strPrefix.length();
+    if (!nLength)
+        return true;
+    if (str.length() < nLength)
+        return false;
+    const char * sz = str.data();
+    const char * szPrefix = strPrefix.data();
+    for (size_t i = 0; i < nLength; ++i)
+    {
+        if (sz[i] != szPrefix[i])
+            return false;
+    }
+    return true;
+}
+static inline BOOL sIsAdvancedGuardianAchievement(const AchievementDefinition * ptAchievementDef)
+{
+    blz::string strPrefix("Achievements:SeasonJourneyAdvancedGuardian");
+    blz::string strName(ptAchievementDef->m_pszNameKey);
+    return sStartsWith(strName, strPrefix);
+}
+void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, uint32 nSeasonId, BOOL bAdvancedGuardianOnly) const
 {
     AchievementsEngine::AchievementsStaticData * ptStaticData = GetStaticDataFile();
     for (AchievementsEngine::RewardMap::const_iterator it = ptStaticData->GetRewardMap().begin(); it != ptStaticData->GetRewardMap().end(); it++)
@@ -145,13 +167,14 @@ void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, u
         for (uint32 i = 0; i < ptReward->m_parentAchievements.size(); ++i)
         {
             const AchievementDefinition * ptAchievementDef = ptReward->m_parentAchievements[i];
-            if ((nSeasonId != 0) != (ptAchievementDef->m_seasonMask != 0))
+            if ((nSeasonId == 0) != (ptAchievementDef->m_seasonMask == 0))
                 continue;
             if (!IsAchievementValidForSeason(ptAchievementDef, nSeasonId))
                 continue;
             if (nSeasonId <= 3 && IsSeasonJourneyAchievement(ptAchievementDef->m_id))
                 continue;
-            if (bAdvancedGuardianOnly) { blz::string strPrefix("Achievements:SeasonJourneyAdvancedGuardian"); blz::string strName(ptAchievementDef->m_pszNameKey); if (strName.find(strPrefix) != 0) continue; }
+            if (bAdvancedGuardianOnly && !sIsAdvancedGuardianAchievement(ptAchievementDef))
+                continue;
             idList.push_back(it->first);
             break;
         }
