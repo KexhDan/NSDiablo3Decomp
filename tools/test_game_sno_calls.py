@@ -46,5 +46,32 @@ class SnoCallsTests(unittest.TestCase):
             gsc.sno_calls(old, [line('GLOBALSNO_GLOBALS', 'a'), 'x', ], new, NAMES, GROUPS)
 
 
+class FreshTests(unittest.TestCase):
+    SOURCE = ('extern const char * const ACTOR_DEFAULT_EFFECT_A, * const ACTOR_DEFAULT_EFFECT_B;\n'
+              'static const char * const OTHER = "x";\n')
+
+    def calls(self, *extras):
+        return gsc.extras_normalized([call(0, 'a'), call(5, 'folded'), *extras])
+
+    def test_first_extras_calls_use_the_effect_variables(self):
+        effects = gsc.effect_variables(self.SOURCE)
+        self.assertEqual(effects, ['ACTOR_DEFAULT_EFFECT_A', 'ACTOR_DEFAULT_EFFECT_B'])
+        new = self.calls(dict(call(None, None), variable=64), call(None, 'last'))
+        lines = gsc.sno_calls_fresh(new, NAMES, GROUPS, {64: 'ACTOR_DEFAULT_EFFECT_B'}, effects).split('\n')
+        self.assertIn('EFFECTGROUP_SNO, "a", 0)', lines[0])
+        self.assertEqual(lines[1], gsc.DECL)
+        self.assertIn('EFFECTGROUP_SNO, ACTOR_DEFAULT_EFFECT_A, 0)', lines[2])
+        self.assertIn('EFFECTGROUP_SNO, ACTOR_DEFAULT_EFFECT_B, 0)', lines[3])
+        self.assertIn('EFFECTGROUP_SNO, "last", 0)', lines[4])
+
+    def test_misplaced_or_left_over_variables_are_refused(self):
+        effects = gsc.effect_variables(self.SOURCE)
+        with self.assertRaises(ValueError):
+            gsc.sno_calls_fresh(self.calls(dict(call(None, None), variable=64)), NAMES, GROUPS,
+                                {64: 'ACTOR_DEFAULT_EFFECT_A'}, effects)
+        with self.assertRaises(ValueError):
+            gsc.sno_calls_fresh(self.calls(call(None, 'b')), NAMES, GROUPS, {}, [*effects, 'C'])
+
+
 if __name__ == '__main__':
     unittest.main()

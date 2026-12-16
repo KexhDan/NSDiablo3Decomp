@@ -114,17 +114,37 @@ def sno_calls(old_calls: list, old_lines: list[str], new_calls: list, sno_names:
     return '\n'.join(out) + '\n', reused, added
 
 
+def effect_variables(source: str) -> list[str]:
+    """The ACTOR_DEFAULT_EFFECT_* path variables GlobalSNO.cpp declares, in declaration order.
+
+    The extras block starts with one call per variable, in the same order. Each path is read
+    through its variable, so writing the decoded string instead changes the compiled code."""
+    return [name for line in source.split('\n') if line.startswith('extern const char * const ACTOR_DEFAULT_EFFECT_')
+            for name in re.findall(r'\* const (\w+)', line)]
+
+
 def sno_calls_fresh(new_calls: list, sno_names: dict[int, str], groups: dict[int, str],
-                    variables: dict[int, str]) -> str:
+                    variables: dict[int, str], effects: list[str] | tuple = ()) -> str:
     """Include text written only from the version's own calls (no 2.6.2 template): every
     line is rendered from its decoded fields; a path read from a pointer variable is named
-    by that variable (variables: {address: C name}). Calls are already extras_normalized."""
-    out = []
+    by that variable (variables: {address: C name}). The first extras calls take their paths
+    from effects (effect_variables). Calls are already extras_normalized."""
+    out, pending = [], deque(effects)
     for call in new_calls:
         if call['index'] is None and DECL not in out:
             out.append(DECL)
         name = 'nExtrasIndex' if call['index'] is None else sno_names[call['index']]
-        out.append(render_call(call, name, groups, variables))
+        if call['index'] is None and pending:
+            effect = pending.popleft()
+            known = (variables or {}).get(call.get('variable'))
+            if known not in (None, effect):
+                raise ValueError(f'extras call reads {known}, expected {effect}')
+            call, variables_here = dict(call, path=None, variable=0), {0: effect}
+        else:
+            variables_here = variables
+        out.append(render_call(call, name, groups, variables_here))
+    if pending:
+        raise ValueError(f'{len(pending)} effect variables have no extras call')
     return '\n'.join(out) + '\n'
 
 
