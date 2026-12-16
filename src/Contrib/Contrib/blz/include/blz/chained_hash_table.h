@@ -422,6 +422,24 @@ public:
     void insert(std::initializer_list<value_type> il) {
         insert(il.begin(), il.end());
     }
+    // 2.7.7 only (0x710023e590, 0x710023e6c0): builds the node first, then links it or frees it.
+    template <typename... Args>
+    pair<iterator, bool> emplace(Args&&... args) {
+        hasher hash = this->_hash();
+        node_allocator_type alloc_node(this->_alloc());
+
+        node_type* new_node = alloc_node.allocate(1);
+        ::new (static_cast<void*>(new_node)) node_type(blz::forward<Args>(args)...);
+        pair<iterator, bool> r = _insert_raw(Traits::get_key(new_node->val), new_node);
+        if (r.second) {
+            if (_checksize())
+                r.first._update(_get_bucket(hash(Traits::get_key(new_node->val))), m_buckets + m_bucket_count);
+        } else {
+            new_node->~node_type();
+            alloc_node.deallocate(new_node);
+        }
+        return r;
+    }
 
     // line 718
     iterator erase(const_iterator position) {
