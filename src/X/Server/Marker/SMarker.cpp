@@ -1305,7 +1305,7 @@ int32 MarkerGetACDsLinkedByActor(
         }
     }
 
-    return listACDs.Count();
+    return tMarker.nLinkCount;
 }
 
 

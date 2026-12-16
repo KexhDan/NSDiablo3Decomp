@@ -108,9 +108,9 @@ XPooledMap_Sub<Key, ARG_KEY, VALUE, ARG_VALUE, ASSOC_ALLOCATOR, HASH_SIZE>::~XPo
 
 template <typename Key, typename ARG_KEY, typename VALUE, typename ARG_VALUE, typename ASSOC_ALLOCATOR, int HASH_SIZE>
 void XPooledMap_Sub<Key, ARG_KEY, VALUE, ARG_VALUE, ASSOC_ALLOCATOR, HASH_SIZE>::Initialize(ASSOC_ALLOCATOR* pPool) {
-    this->m_arHashTable.Initialize();
-
     this->m_arAssoc = pPool;
+
+    this->m_arHashTable.Initialize();
 
 
 
