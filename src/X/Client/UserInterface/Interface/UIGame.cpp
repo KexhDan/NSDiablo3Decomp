@@ -594,6 +594,7 @@ EffectGroupID EffectGroupCreateTracked(const SNO snoEffectGroup, const RActorID 
 BOOL WorldPointToScreenPointUIC(const Vector3D & wp, Vector2D & wpScreenUIC, int32 nViewIndex);
 #include "../../../Common/Definitions/SkillKitDefinition.h"
 #include "../../../Common/Powers/PowersCommon.h"
+namespace NephalemRift { BOOL IsTieredRiftActive(); }
 extern const int32 cgnActiveSkillSlotLevelReq[6];  // X/Common/Player.cpp:345
 extern const int32 cgnTraitSlotLevelReq[4];  // X/Common/Player.cpp:346
 namespace UIFastEquip { namespace Console { void ReportNewSkill(const Player *, SNO); void ReportNewRune(const Player *, SNO, RuneType); } }  // UIConsoleFastEquip.cpp:272,291
@@ -5774,6 +5775,11 @@ static BOOL sIsInChallengeRift()
 
 
 
+static BOOL sIsInTown()
+{
+    ActorCommonData * ptACDPlayer = ACDTryToGet(LocalPlayerACDGet());
+    return ptACDPlayer && ACDIsInTown(*ptACDPlayer);
+}
 static BOOL sIsInRift()
 {
 
@@ -5864,7 +5870,11 @@ static void sUpdateDungeonFinder()
     {
         sUpdateTrialRiftUI();
     }
-    else if (sIsInTieredRift() || sIsInChallengeRift())
+    else if (NephalemRift::IsTieredRiftActive() && (sIsInTieredRift() || sIsInTown()))
+    {
+        sUpdateTieredRiftUI();
+    }
+    else if (sIsInChallengeRift())
     {
         sUpdateTieredRiftUI();
     }
@@ -5993,14 +6003,18 @@ void sCheckForEquippedPotion()
         }
     }
 }
+static UIGameGlobals * sUIGameGlobalsGet()
+{
+    return sgptUIGameGlobals;
+}
 
-// NON_MATCHING: 14820 bytes. Inlined UI helpers use different stack slots for their temporaries.
+
 void UIGame::Update(
     const float flDeltaTime)
 {
 
 
-    if (!sgptUIGameGlobals)
+    if (!sUIGameGlobalsGet())
     {
         return;
     }
