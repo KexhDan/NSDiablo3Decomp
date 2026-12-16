@@ -31,8 +31,8 @@ inline BOOL AABB2DAndAABB2D(const Vector2D & wpMinA, const Vector2D & wpMaxA, co
 // lines, rows at the `&&` and member columns of
 // "\treturn (wpMinA.x >= wpMinB.x && wpMaxA.x <= wpMaxB.x &&" and its aligned continuation.
 inline BOOL AABB2DInsideAABB2D(const Vector2D & wpMinA, const Vector2D & wpMaxA, const Vector2D & wpMinB, const Vector2D & wpMaxB) {  // line 145
-    return (wpMinA.x >= wpMinB.x && wpMaxA.x <= wpMaxB.x &&
-            wpMinA.y >= wpMinB.y && wpMaxA.y <= wpMaxB.y);
+    if (wpMinA.x >= wpMinB.x && wpMaxA.x <= wpMaxB.x &&
+            wpMinA.y >= wpMinB.y && wpMaxA.y <= wpMaxB.y) { return TRUE; } return FALSE;
 }
 
 // Body from the line table with columns (DWARF lines 179-180): one return expression over two

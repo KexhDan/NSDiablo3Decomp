@@ -17,7 +17,7 @@ AABBCollideFeature CircleAndAABB2D(const Circle & wc, const Vector2D & wpMin, co
 AABBCollideFeature Ray2DAndAABB2D(const Vector2D wpStart, const Vector2D wvDir, const Vector2D wpAABBMin, const Vector2D wpAABBMax, float & flT, Vector2D & wpIsect);  // X/Common/Nav/NavZoneIntersectPrim.cpp:115
 AABBCollideFeature SweptPointAndAABB2D(const Vector2D & wpStart, const Vector2D & wvDir, const Vector2D & wpMin, const Vector2D & wpMax, float & flT, Vector2D & wpCollision);  // X/Common/Nav/NavZoneIntersectPrim.cpp:399
 AABBCollideFeature SweptPointAndRoundedAABB2D(const Vector2D & wpStart, const Vector2D & wvDir, const Vector2D & wpMin, const Vector2D & wpMax, uint16 uFlags, float & flT, Vector2D & wpCollision);  // X/Common/Nav/NavZoneIntersectPrim.cpp:408
-inline void AABBFromSweptCircle(const Circle & wc, const Vector2D & wpDest, Vector2D & tMin, Vector2D & tMax) { float flMinX, flMaxX, flMinY, flMaxY; if (wc.wpCenter.x < wpDest.x) { flMinX = wc.wpCenter.x; flMaxX = wpDest.x; } else { flMinX = wpDest.x; flMaxX = wc.wpCenter.x; } if (wc.wpCenter.y < wpDest.y) { flMinY = wc.wpCenter.y; flMaxY = wpDest.y; } else { flMinY = wpDest.y; flMaxY = wc.wpCenter.y; } tMin.x = flMinX - wc.wdRadius; tMin.y = flMinY - wc.wdRadius; tMax.x = flMaxX + wc.wdRadius; tMax.y = flMaxY + wc.wdRadius; }  // body written here: DWARF puts it at NavZoneIntersectPrim.h:222 (not in src header); the compares are at 228 and 239, the four stores at 250, 251, 253, 254
+inline void AABBFromSweptCircle(const Circle & wc, const Vector2D & wpDest, Vector2D & tMin, Vector2D & tMax) { if (wc.wpCenter.x < wpDest.x) { tMin.x = wc.wpCenter.x; tMax.x = wpDest.x; } else { tMin.x = wpDest.x; tMax.x = wc.wpCenter.x; } if (wc.wpCenter.y < wpDest.y) { tMin.y = wc.wpCenter.y; tMax.y = wpDest.y; } else { tMin.y = wpDest.y; tMax.y = wc.wpCenter.y; } tMin.x -= wc.wdRadius; tMin.y -= wc.wdRadius; tMax.x += wc.wdRadius; tMax.y += wc.wdRadius; }  // body written here: DWARF puts it at NavZoneIntersectPrim.h:222 (not in src header); the compares are at 228 and 239, the four stores at 250, 251, 253, 254
 NavMeshStitchAABBLookup * NavMeshStitchScenesInAABB(SWorldID idSWorld, Vector2D wpAABBMin, Vector2D wpAABBMax);  // X/Common/Nav/NavMeshStitch.cpp:899
 
 int32 NavMeshStitchScenesInLineSegment(SWorldID idSWorld, Vector2D wpStart, Vector2D wpEnd, SSceneID * arSceneIDs, int32 nMaxSceneIDCount);  // X/Common/Nav/NavMeshStitch.cpp:1065
@@ -917,7 +917,7 @@ AABBCollideFeature NavZoneCollideSweptPointOverGrids(
 
 
 
-// NON_MATCHING: 2164 vs 2172 bytes; the call list, constants and control flow are the original's; the blocked-start finalize block (977-987) is placed right after the zone-bounds compares where the original has it after the scene loops, the 4th AABB2DInsideAABB2D compare (1032) is out of line with a copy of eCollFeature (as in NavZoneCollideCircle), registers differ (wc in x25 vs x26, spill slots). The original's hNavCellEnd store is row 993:33 with no row at 990-992 (ours 992); tried wc.wdRadius + flMaxX in AABBFromSweptCircle (no change).
+
 BOOL NavZoneCollideSweptCircle(
     const NavCellHandle & hNavCellStart,
     const Circle & wc,
@@ -1222,7 +1222,6 @@ BOOL NavZoneCollideSweptCircle(
 
 }
 
-// NON_MATCHING: 1300 vs 1288 bytes; statement layout from the line table columns (params on 1228-1233 and { at 1234 per DWARF, else if at 1337 from column 19, 2390 starts with hNavCellCollision from column 40); left: sInitializeResult store merging (ours merges flT with wvNormal.x), the 4th AABB2DInsideAABB2D compare (1324) placed out of line with a copy of eCollFeature (same as NavZoneCollideSweptCircle), the scene-loop latch not tail-duplicated after the lock scope, spill slots; tried if (!bAlreadyTested) { ... } instead of continue (no change)
 BOOL NavZoneCollideCircle(
     const NavCellHandle & hNavCellStart,
     const Circle & wc,
@@ -1231,6 +1230,7 @@ BOOL NavZoneCollideCircle(
     uint32 uCollFlags,
     NavCellCollideResult & tResult)
 {
+
 
 
     Vector2D tWorldTestAABBMin, tWorldTestAABBMax;
@@ -1337,10 +1337,10 @@ BOOL NavZoneCollideCircle(
         {
 
 
+            ptZoneInstanceClosest = ptZoneInstance;
             hNavCellCollClosest = hNavCellColl;
             flSqrDistanceClosest = flSqrDistance;
             wpCollClosest = wpColl;
-            ptZoneInstanceClosest = ptZoneInstance;
             eCollFeatureClosest = eCollFeature;
         }
     }
@@ -1391,10 +1391,10 @@ BOOL NavZoneCollideCircle(
 
             if (eCollFeature != AABB_COLLIDE_NONE && flSqrDistance < flSqrDistanceClosest)
             {
-                flSqrDistanceClosest = flSqrDistance;
                 ptZoneInstanceClosest = ptZoneInstance;
                 hNavCellCollClosest.idSScene = SSCENEID_INVALID;
                 hNavCellCollClosest.uCellIndex = (uint32)-1;
+                flSqrDistanceClosest = flSqrDistance;
                 wpCollClosest = wpColl;
                 eCollFeatureClosest = eCollFeature;
             }
@@ -2388,8 +2388,8 @@ static void sInitializeResult(NavCellCollideResult & tResult, const Vector2D & w
 
     tResult.hNavCellCollision.idSScene = SSCENEID_INVALID; tResult.hNavCellCollision.uCellIndex = (uint32)-1; tResult.wvNormal.x = 0.0f; tResult.wvNormal.y = 0.0f;
 
-    tResult.flT = 1.0f;
     tResult.wpCollision.Set(0.0f, 0.0f);
+    tResult.flT = 1.0f;
 
 
 }
