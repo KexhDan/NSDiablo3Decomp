@@ -8,7 +8,7 @@ extern const SymbolicEntry gActs[9];
 extern const SymbolicEntry gDamageTypes[9];
 extern const SymbolicEntry gResourceTypes[10];
 extern const SymbolicEntry gMonsterTypes[15];
-extern const SymbolicEntry gInventorySlots[24];
+extern const SymbolicEntry gInventorySlots[32];
 extern const SymbolicEntry gAttributeSources[5];
 extern const SymbolicEntry gAttributeValues[5];
 extern const SymbolicEntry gGameBalanceTypes[35];  // SymbolicValue.cpp:1664

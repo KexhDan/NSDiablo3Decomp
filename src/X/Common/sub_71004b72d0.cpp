@@ -3,6 +3,10 @@
 #include "Attributes/FastAttribConstants.h"
 #include "Attributes/FastAttribute.h"
 #include "GlobalSNO.h"
+#include "Networking/GameMessage.h"
+#include "D3TypeDescriptor/D3TypeDescriptor.h"
+#include "../Sigma/TypeDescriptor/TypeDescriptor.h"
+#include "../Sigma/TypeDescriptor/TypeDescriptorField.h"
 #include "Player.h"
 #include "ActorInventory.h"
 #include "Items.h"
@@ -46,6 +50,33 @@ blz::vector<Unk4b1f10>::vector(std::initializer_list<Unk4b1f10> recipes,
         ::new (blz::placement_t(), dest) Unk4b1f10{first->unk_00, first->unk_18};
     m_size = count;
 }
+
+// Dark-alchemy message descriptors, the first thing the global initializer at 0x71004b4c50 builds.
+static const TypeDescriptorField ActivateNodeMessage_Fields[4] = {
+    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(ActivateNodeMessage, tHeader), NULL, 1),
+    TypeDescriptorField("", DT_INT, offsetof(ActivateNodeMessage, unk_08), NULL, 1),
+    TypeDescriptorField("", DT_INT, offsetof(ActivateNodeMessage, unk_0c), NULL, 1),
+    TypeDescriptorField(NULL, DT_NULL, sizeof(ActivateNodeMessage), NULL, 0),
+};
+ComplexTypeDescriptor TypeDescriptor_ActivateNodeMessage("ActivateNodeMessage", 0, ActivateNodeMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
+const XTypeDescriptor * DT_ACTIVATE_NODE_MESSAGE = &TypeDescriptor_ActivateNodeMessage;
+
+static const TypeDescriptorField DectivateNodeMessage_Fields[3] = {
+    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(DectivateNodeMessage, tHeader), NULL, 1),
+    TypeDescriptorField("", DT_INT, offsetof(DectivateNodeMessage, unk_08), NULL, 1),
+    TypeDescriptorField(NULL, DT_NULL, sizeof(DectivateNodeMessage), NULL, 0),
+};
+ComplexTypeDescriptor TypeDescriptor_DectivateNodeMessage("DectivateNodeMessage", 0, DectivateNodeMessage_Fields, 3, NULL, 0x80, NULL, NULL, NULL, NULL);
+const XTypeDescriptor * DT_DECTIVATE_NODE_MESSAGE = &TypeDescriptor_DectivateNodeMessage;
+
+static const TypeDescriptorField GizmoInteractMessage_Fields[4] = {
+    TypeDescriptorField("", DT_REQUIRED_MESSAGE_HEADER, offsetof(GizmoInteractMessage, tHeader), NULL, 1),
+    TypeDescriptorField("", DT_INT, offsetof(GizmoInteractMessage, unk_08), NULL, 1),
+    TypeDescriptorField("", DT_INT, offsetof(GizmoInteractMessage, unk_0c), NULL, 1),
+    TypeDescriptorField(NULL, DT_NULL, sizeof(GizmoInteractMessage), NULL, 0),
+};
+ComplexTypeDescriptor TypeDescriptor_GizmoInteractMessage("GizmoInteractMessage", 0, GizmoInteractMessage_Fields, 4, NULL, 0x80, NULL, NULL, NULL, NULL);
+const XTypeDescriptor * DT_GIZMO_INTERACT_MESSAGE = &TypeDescriptor_GizmoInteractMessage;
 
 // Recipe data from the global initializers at 0x71004b4c50 and 0x71004b21c0.
 static blz::vector<blz::string> unk_71019010f0 = {

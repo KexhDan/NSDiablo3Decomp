@@ -244,8 +244,8 @@ const SymbolicEntry gActorBrainNames[25] = {
 };
 
 // line 173
-extern const SymbolicEntry gActorGizmoNames[47];
-const SymbolicEntry gActorGizmoNames[47] = {
+extern const SymbolicEntry gActorGizmoNames[48];
+const SymbolicEntry gActorGizmoNames[48] = {
     { ACTORGIZMO_UNDEFINED, "" },
     { ACTORGIZMO_DOOR, "Door" },
     { ACTORGIZMO_BREAKABLEDOOR, "Breakable Door" },
@@ -292,6 +292,7 @@ const SymbolicEntry gActorGizmoNames[47] = {
     { ACTORGIZMO_NECRO_CORPSE, "Necromancer Monster Corpse" },
     { ACTORGIZMO_WEEKLYCHALLENGE_INSPECT_ARMORRACK, "Challenge Rift Inspect ArmorRack" },
     { ACTORGIZMO_WEEKLYCHALLENGE_REWARD, "Challenge Rift Reward" },
+    { ACTORGIZMO_DARKALCHEMY_ALTER, "Dark Alchemy Alter" },
     { 0, NULL },
 };
 
@@ -1472,8 +1473,8 @@ const SymbolicEntry gAIStateConditionTypes[81] = {
 };
 
 // line 3731
-extern const SymbolicEntry gAIStateTargetTypes[48];
-const SymbolicEntry gAIStateTargetTypes[48] = {
+extern const SymbolicEntry gAIStateTargetTypes[51];
+const SymbolicEntry gAIStateTargetTypes[51] = {
     { AISTATE_TARGET_NONE, "None" },
     { AISTATE_TARGET_PRIMARY_ENEMY, "PrimaryEnemy" },
     { AISTATE_TARGET_PRIMARY_ACTIVE_ENEMY, "PrimaryActiveEnemy" },
@@ -1521,6 +1522,9 @@ const SymbolicEntry gAIStateTargetTypes[48] = {
     { AISTATE_TARGET_FRONT_OF_CUSTOM_POWER_TARGET, "FrontOfCustomPowerTarget" },
     { AISTATE_TARGET_CLOSEST_PET, "ClosestPet" },
     { AISTATE_TARGET_FARTHEST_PLAYER, "FarthestPlayer" },
+    { AISTATE_TARGET_CLOSEST_MAGIC_ITEM, "ClosestMagicItem" },
+    { AISTATE_TARGET_CLOSEST_RARE_ITEM, "ClosestRareItem" },
+    { AISTATE_TARGET_CLOSEST_DEATHS_BREATH, "ClosestDeathsBreathItem" },
     { 0, NULL },
 };
 
@@ -2115,8 +2119,8 @@ const SymbolicEntry gConvTypes[15] = {
 };
 
 // line 4901
-extern const SymbolicEntry gInventorySlots[24];
-const SymbolicEntry gInventorySlots[24] = {
+extern const SymbolicEntry gInventorySlots[32];
+const SymbolicEntry gInventorySlots[32] = {
     { SLOT_PLAYER_BACKPACK, "Backpack Items" },
     { SLOT_PLAYER_HEAD, "Head" },
     { SLOT_PLAYER_TORSO, "Torso" },
@@ -2140,6 +2144,14 @@ const SymbolicEntry gInventorySlots[24] = {
     { SLOT_HIRELING_LEFT_FINGER, "Hireling Left Finger" },
     { SLOT_HIRELING_RIGHT_FINGER, "Hireling Right Finger" },
     { SLOT_HIRELING_NECK, "Hireling Neck" },
+    { SLOT_HIRELING_HEAD, "Hireling Head" },
+    { SLOT_HIRELING_TORSO, "Hireling Torso" },
+    { SLOT_HIRELING_HANDS, "Hireling Hands" },
+    { SLOT_HIRELING_WAIST, "Hireling Waist" },
+    { SLOT_HIRELING_FEET, "Hireling Feet" },
+    { SLOT_HIRELING_SHOULDERS, "Hireling Shoulders" },
+    { SLOT_HIRELING_LEGS, "Hireling Legs" },
+    { SLOT_HIRELING_BRACERS, "Hireling Bracers" },
     { 0, NULL },
 };
 

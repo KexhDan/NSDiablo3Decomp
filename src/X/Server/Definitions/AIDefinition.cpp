@@ -14,7 +14,7 @@
 
 // Defined in X/Common/D3TypeDescriptor/D3DescribedType.cpp and X/Common/SNO/SymbolicValue.cpp; no adopted header declares them yet.
 extern const XTypeDescriptor * DT_SNO; extern const XTypeDescriptor * DT_TIME_SHORT;
-extern const SymbolicEntry gAIStateConditionTypes[81]; extern const SymbolicEntry gAIStateTargetTypes[48]; extern const SymbolicEntry gAIStateTypes[10]; extern const SymbolicEntry gAIStateCooldowns[10];
+extern const SymbolicEntry gAIStateConditionTypes[81]; extern const SymbolicEntry gAIStateTargetTypes[51]; extern const SymbolicEntry gAIStateTypes[10]; extern const SymbolicEntry gAIStateCooldowns[10];
 
 enum {
     AISTATE_XML_VERSION = 5,

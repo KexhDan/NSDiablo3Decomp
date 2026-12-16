@@ -20,7 +20,7 @@ static const int32 ATTRIB_PARAM_LIMIT_INVALID = -1;  // Original line 69.
 static const AttribParamLimitDefinition cgarAttribParamLimits[22] = {  // Original line 70.
     { 0, 7 }, { -1, -1 }, { 0, 7 }, { -1, -1 }, { -1, -1 }, { 0, 13 }, { 1, 71 }, { -1, -1 },
     { -1, -1 }, { 0, 78 }, { 0, 9 }, { -1, -1 }, { 0, 4 }, { 0, 5 }, { -1, -1 }, { -1, -1 },
-    { -1, -1 }, { -1, -1 }, { 0, 13 }, { -1, 26 }, { -1, -1 }, { 0, 5 },
+    { -1, -1 }, { -1, -1 }, { 0, 13 }, { -1, 35 }, { -1, -1 }, { 0, 5 },
 };
 #include "FastAttributeDefs.inc"
 #include "../SNO/SNOFiles.h"
