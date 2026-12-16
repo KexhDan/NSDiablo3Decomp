@@ -530,6 +530,7 @@ bool Achievements::CreateItemRewardCurrency(AchievementsEngine::AchievementsStat
     tReward.m_currency = eCurrencyType;
     tReward.m_type = REWARD_TYPE_ITEM_CURRENCY;
     tReward.m_flags = uRewardFlags;
+    tReward.m_hIcon = 0;
     tReward.m_quantity = nQuantity;
     switch (tReward.m_currency)  // on the member, not the parameter: out-of-line size 0xbc as in the DWARF (0xc8 on eCurrencyType)
     {
