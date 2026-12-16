@@ -16,7 +16,9 @@
 #   https://github.com/llvm/llvm-project/releases/download/llvmorg-7.1.0/clang%2Bllvm-7.1.0-aarch64-linux-gnu.tar.xz
 #   274,473,812 bytes. The SHA-256 below is the observed hash of that download,
 #   not a vendor-published checksum.
-FROM --platform=linux/arm64 ubuntu:20.04
+ARG D3_DOCKER_PLATFORM=linux/arm64
+FROM --platform=${D3_DOCKER_PLATFORM} ubuntu:20.04
+ARG D3_DOCKER_PLATFORM=linux/arm64
 
 ARG CLANG_ARCHIVE=clang+llvm-7.1.0-aarch64-linux-gnu.tar.xz
 ARG CLANG_SHA256=b7369d91279cfc470f82528c23318b902adea8e345b7d64a59332c7f6900acfe
@@ -26,6 +28,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3 xz-utils ca-certificates libtinfo5 libc6-dev \
         cmake ninja-build lld \
     && rm -rf /var/lib/apt/lists/*
+
+# Same as toolchain/Dockerfile: any other host architecture needs the arm64 glibc headers.
+RUN set -e; case "${D3_DOCKER_PLATFORM}" in linux/arm64*) exit 0 ;; esac; \
+    dpkg --add-architecture arm64 \
+    && sed -i 's/^deb /deb [arch=amd64] /' /etc/apt/sources.list \
+    && . /etc/os-release \
+    && for s in "$VERSION_CODENAME" "$VERSION_CODENAME-updates" "$VERSION_CODENAME-security"; do \
+           echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports $s main universe"; \
+       done > /etc/apt/sources.list.d/arm64-ports.list \
+    && apt-get update && apt-get install -y --no-install-recommends libc6-dev:arm64 \
+    && rm -rf /var/lib/apt/lists/* \
+    && test -f /usr/include/aarch64-linux-gnu/sys/cdefs.h
 
 COPY ${CLANG_ARCHIVE} /tmp/llvm.tar.xz
 RUN set -eu; \

@@ -100,8 +100,9 @@ Not verified:
 - The Lua interpreter and LibTomCrypt/LibTomMath are not compiled with the plugin. They are
   built `-O0`, where the step does not run at all (it is part of the `-O2`/`-O3` module
   pipeline; the first measurement found the 168 LibTom objects byte-identical with it).
-- The plugin binary is pinned for `linux/arm64` only. An `amd64` gate box needs its own pin,
-  checked by building the tree once with it and comparing every object.
+- The plugin binary is pinned for `linux/arm64` and `linux/amd64`. The `amd64` pin was checked by a
+  full 2.7.7 build and `tools/check`: every `O` row still matched. The objects were not compared
+  one by one with an `arm64` build.
 
 ## The plugin
 
