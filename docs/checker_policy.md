@@ -393,6 +393,25 @@ there. All SIMD instructions now count as writing only vector registers, except 
 up to 128 instructions may stand in between. Each must still leave the target, entry and base registers
 alone, and the guard and table checks are the same.
 
+### Patch 0031: tables behind other tables, and loads that move their base
+
+A jump table counts only when every jump in the function is understood. Four things kept the checker from
+understanding some of them:
+
+- **Order.** Code behind one table may hold the next one. The second table's address is only known there
+  once the first table's targets are, so the tables are now tried again for as long as that proves another.
+  As before, every table must then pass a second time with all targets in place.
+- **Distance.** The guard may be more than 128 instructions before the jump and branch to it. The branches
+  that lead to the dispatch are now tried as well.
+- **Reused registers.** Once `ADD` has made the target, the code may reuse the registers it came from. Only
+  the target must stay until the jump.
+- **Stores.** Up to sixteen instructions instead of eight may stand between the compare and its branch.
+
+It also **closes a gap**. The disassembler doesn't list the loaded register for loads like
+`LDR Wt,[Xn,#imm]!`, so the checker thought the register still held its old value. A table index replaced
+that way after its range check was accepted. The patch reads these registers from the instruction itself.
+No function marked `O` depended on it.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the

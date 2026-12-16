@@ -1,0 +1,172 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index c642e95..4e2be11 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -340,6 +340,24 @@ struct FlowNode {
+     unknown_successors: bool,
+ }
+ 
++/// The general registers that a load with writeback fills, and whether it
++/// clears their upper halves.
++fn writeback_loads(word: u32) -> Vec<(u8, bool)> {
++    let (rt, rt2) = ((word & 31) as u8, ((word >> 10) & 31) as u8);
++    // Immediate post-index and pre-index, one general register.
++    if word & 0x3f20_0400 == 0x3800_0400 && (word >> 22) & 3 != 0 {
++        // Sign-extending loads to 64 bits are opc 2; a 64-bit load is size 3.
++        let wide = word >> 30 == 3 || (word >> 22) & 3 == 2;
++        return vec![(rt, !wide)];
++    }
++    // Post-index and pre-index, a pair of general registers.
++    if word & 0x3e40_0000 == 0x2840_0000 && (word >> 23) & 1 == 1 {
++        let wide = word >> 30 != 0;
++        return vec![(rt, !wide), (rt2, !wide)];
++    }
++    Vec::new()
++}
++
+ fn pair_flow(
+     cs: &cs::Capstone,
+     original: &elf::Function,
+@@ -380,6 +398,15 @@ fn pair_flow(
+                 }
+             }
+         }
++        // Capstone leaves the loaded registers out for loads with writeback.
++        for word in [word, ours] {
++            for (number, narrow) in writeback_loads(word).into_iter().filter(|&(n, _)| n < 31) {
++                node.killed.insert(number);
++                if narrow {
++                    node.zeroed.insert(number);
++                }
++            }
++        }
+         // An indirect jump might enter any local block. A call into the middle
+         // of this function has unresolved return edges. Exact-entry recursion
+         // instead follows the same ABI as other calls: entry already has no
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 87a3758..3282a4a 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -407,14 +407,9 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+     {
+         return None;
+     }
+-    // Between the load and the BR the base and index sources must stay intact
+-    // too, otherwise ADD would combine a different base.
+-    if (load_at + 1..branch)
+-        .filter(|&i| i != add_at)
+-        .any(|i| !neutral(code[i], &[target, entry, base]))
+-    {
+-        return None;
+-    }
++    // Between the load and the ADD the entry and the base stay intact, as
++    // checked above. After the ADD only its result is used, so the code may
++    // already reuse their registers.
+     Some((loaded, base, ((load >> 16) & 31) as usize, load_at))
+ }
+ 
+@@ -801,7 +796,7 @@ fn prove(
+         return None;
+     }
+     // Search CMP/B.HI or CMP/B.LS, where CMP may also be a SUBS that keeps its
+-    // result. Up to eight scheduled instructions that keep the flags may
++    // result. Up to sixteen scheduled instructions that keep the flags may
+     // stand in between; the values they overwrite are tracked below.
+     let guarded = |guard: usize| -> Option<(usize, usize, u64)> {
+         if guard == 0 {
+@@ -815,7 +810,7 @@ fn prove(
+         };
+         let mut between = vec![cmp_at];
+         let mut blocked = false;
+-        for _ in 0..8 {
++        for _ in 0..16 {
+             let passes = passes_flags(code[cmp_at]);
+             if !passes && !keeps_flags(code[cmp_at]) {
+                 break;
+@@ -958,7 +953,16 @@ fn prove(
+         };
+         Some((start, count, table))
+     };
+-    for guard in (1..load).rev().take(128) {
++    // A guard may also branch here from far away. Follow the only way back to
++    // the first instruction with another entrance, and try those as well.
++    let mut near: Vec<usize> = (1..load).rev().take(128).collect();
++    let mut at = load;
++    while at > 0 && incoming[at] == [at - 1] {
++        at -= 1;
++    }
++    let far: Vec<usize> = incoming[at].iter().copied().filter(|other| !near.contains(other)).collect();
++    near.extend(far);
++    for guard in near {
+         let Some(proven) = guarded(guard) else {
+             continue;
+         };
+@@ -993,33 +997,45 @@ pub(super) fn resolve(
+ ) -> Option<(usize, &'static str)> {
+     let left = words(original);
+     let right = words(rebuilt);
+-    let incoming = predecessors(nodes);
+-    let mut candidates = Vec::new();
++    let mut candidates: Vec<(usize, Result<Proof, &'static str>)> = Vec::new();
+     for branch in 0..nodes.len() {
+-        if shape(&left, branch).is_none() && shape(&right, branch).is_none() {
+-            continue;
++        if shape(&left, branch).is_some() || shape(&right, branch).is_some() {
++            candidates.push((branch, Err("jump table not tried")));
+         }
+-        let result = (|| {
+-            let a = prove(original, &left, nodes, &incoming, branch, true).ok_or(
+-                "original jump table lacks a supported guard, base or readable target list",
+-            )?;
+-            let b = prove(rebuilt, &right, nodes, &incoming, branch, true).ok_or(
+-                "rebuilt jump table lacks a supported guard, base or readable target list",
+-            )?;
+-            if a.count != b.count || a.targets != b.targets {
+-                return Err("jump-table function-relative target lists differ");
+-            }
+-            if !map.map_or(false, |map| map.owns(rebuilt, b.table, b.count as u64 * 4)) {
+-                return Err("jump table lacks verified owner input-section provenance");
++    }
++    // Code behind one table may hold the next, whose base is only known once
++    // the first one's edges are in place. Repeat while that proves another.
++    loop {
++        let mut progress = false;
++        for (branch, slot) in candidates.iter_mut().filter(|(_, slot)| slot.is_err()) {
++            let branch = *branch;
++            let incoming = predecessors(nodes);
++            let result = (|| {
++                let a = prove(original, &left, nodes, &incoming, branch, true).ok_or(
++                    "original jump table lacks a supported guard, base or readable target list",
++                )?;
++                let b = prove(rebuilt, &right, nodes, &incoming, branch, true).ok_or(
++                    "rebuilt jump table lacks a supported guard, base or readable target list",
++                )?;
++                if a.count != b.count || a.targets != b.targets {
++                    return Err("jump-table function-relative target lists differ");
++                }
++                if !map.map_or(false, |map| map.owns(rebuilt, b.table, b.count as u64 * 4)) {
++                    return Err("jump table lacks verified owner input-section provenance");
++                }
++                tables.insert((a.table, b.table));
++                Ok(a)
++            })();
++            if let Ok(proof) = &result {
++                nodes[branch].successors = proof.targets.clone();
++                nodes[branch].unknown_successors = false;
++                progress = true;
+             }
+-            tables.insert((a.table, b.table));
+-            Ok(a)
+-        })();
+-        if let Ok(proof) = &result {
+-            nodes[branch].successors = proof.targets.clone();
+-            nodes[branch].unknown_successors = false;
++            *slot = result;
++        }
++        if !progress {
++            break;
+         }
+-        candidates.push((branch, result));
+     }
+     // New edges may bypass a guard or overwrite a base. No optimistic table
+     // proof survives without a second proof against the complete proposed CFG.
