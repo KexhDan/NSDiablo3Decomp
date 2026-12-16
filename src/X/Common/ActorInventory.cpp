@@ -6218,7 +6218,7 @@ static BOOL sIgnoreDeletedGBID(
 BOOL SACDInventoryRestoreItemToLocation(ActorCommonData & tACDRestoreTo, ActorCommonData & tACDItem, ActorLocation & tNewLocation); // ActorInventory.cpp:6672 (raw DWARF has no recovered header declaration).
 BOOL ActorInventorySocketItem(ActorCommonData & tACDItemToSocket, ActorCommonData & tACDItemSocketedInto, const IVector2D & tPoint, BOOL bMarkItemAsDirty); // ActorInventory.cpp:7825 (raw DWARF has no recovered header declaration).
 
-// NON_MATCHING: 2736 vs 2628 bytes; the gem-restore loop inlines an ACD lookup (ACDTryGet hash walk) that the target calls out of line, plus register allocation differences.
+extern "C" BOOL sub_710050e800(GBID gbidItem); extern "C" BOOL sub_7100505c90(const ActorCommonData & tACDItem);  // Items.cpp: season only, Sanctified
 static ACDID sRestoreItem(
     ActorCommonData & tACDRestoreTo,
     ACDID idACDPlayer,
@@ -6468,16 +6468,9 @@ static ACDID sRestoreItem(
             {
                 ACDID idOwner = (ACDID)tACDRestoreTo.idOwner;
 
-                while (idOwner != ACDID_INVALID && !ptPlayer)
+                if (idOwner != ACDID_INVALID && ACDIsPlayer(idOwner))
                 {
-                    if (ACDIsPlayer(idOwner))
-                    {
-                        ptPlayer = PlayerGetByACD(idOwner);
-                    }
-                    else
-                    {
-                        idOwner = (ACDID)ACDGetOwner(idOwner);
-                    }
+                    ptPlayer = PlayerGetByACD(idOwner);
                 }
             }
 
@@ -6545,6 +6538,13 @@ static ACDID sRestoreItem(
         tACDItem.ptFriendGiftData->idRecipient = tFriendGiftInfo.id_friend_recipient();
     }
 
+    // 2.7.7: outside seasons, season-only and Sanctified items are taken out again.
+    if (GameGetGameType() != GT_CHALLENGE_RIFTS && !GameIsSeasonal() &&
+        (sub_710050e800(tACDItem.hGB.gbid) || sub_7100505c90(tACDItem)))
+    {
+        sACDRemoveFromCurrentPosition(tACDItem);
+        return ACDID_INVALID;
+    }
 
     return idACDItem;
 }
@@ -10087,7 +10087,7 @@ static void sResetForNewSlot(
 
 
 
-// NON_MATCHING: 22/206 insns, register allocation only (x11/x12 swapped between the slot-size value and the map/jump-table temporaries); leaving ptSlot uninitialised fixes the registers but loses the `mov x23, xzr` on the first failed lookup
+
 BOOL ACDInventoryIterate(
     InventoryIterator & tIt)
 {
