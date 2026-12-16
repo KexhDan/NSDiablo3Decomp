@@ -5652,3 +5652,20 @@ extern "C" BOOL sub_710096be00(uint32 nNode, Player & tPlayer, int32 annItem)
     ptACDPlayer->ApplyAllPassives(FALSE);
     return TRUE;
 }
+
+extern "C" uint32 sub_71004b72f0(const ActorCommonData & tACD);
+
+// Send the player's current Altar of Rites unlock mask to that player.
+extern "C" void sub_710096c010(Player & tPlayer)
+{
+    const ActorCommonData * ptACDPlayer = ACDTryToGet(tPlayer.idPlayerACD);
+    if (ptACDPlayer == NULL)
+        return;
+
+    const uint32 dwUnlockedNodes = sub_71004b72f0(*ptACDPlayer);
+    DWordDataMessage tMessage;
+    PlayerList listDestPlayers(PlayerListGetElementPool());
+    listDestPlayers.AddTail_Tracked(&tPlayer);
+    tMessage.dwData = dwUnlockedNodes;
+    MessageSendToClient(listDestPlayers, SMSG_DARK_ALCHEMY_NODE_ACTIVATED, &tMessage, sizeof(tMessage));
+}
