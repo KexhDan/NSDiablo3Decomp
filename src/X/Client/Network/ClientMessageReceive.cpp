@@ -2131,11 +2131,11 @@ enum {
 
 
 
-
-
-
 static BattlenetMessageHandler s_pfnBattlenetMessageHandler;  // line 253
 static uint32 s_uServerProtocolHash;  // line 254
+// Inference: a file-local vector at 0x1841df8. Only its destructor (0x71002bbd10) and the start-up function name it.
+struct Unk1841df8;
+static blz::vector<Unk1841df8 *> unk_1841df8;
 
 // line 318. Removed by the linker (DW_AT_low_pc 0); it is the only writer of
 // s_pfnBattlenetMessageHandler, so it is written from its DWARF signature.

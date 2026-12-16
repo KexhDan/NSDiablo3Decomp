@@ -1,6 +1,7 @@
 // Original file: X/Client/UserInterface/Console/UIConsoleEULA.cpp
 #include "../../../Common/SNO/SNOName.h"
 #include "../../../Common/WorldPlace.h"
+#include "../../Gfx/GfxVB.h"
 #include "../../Console/Online.h"
 #include "ConsoleScreenManager.h"
 #include "ControllerActions.h"
@@ -11,7 +12,6 @@
 #include "../UIID.h"
 #include "../UIIDs.h"
 #include "../../Definitions/PreferencesDefinition.h"
-#include "../../Gfx/GfxVB.h"
 #include "../../Sound/Sound.h"
 #include "../../../Common/Definitions/StringListDefinition.h"
 #include "../../../Common/GlobalSNO.h"

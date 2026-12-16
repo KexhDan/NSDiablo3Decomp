@@ -4151,7 +4151,7 @@ void LeaderboardPostConquest(int32 nUserIndex, uint64 idConquest, LeaderboardPos
                 const google::protobuf::RepeatedField<uint64> & conquestsToHeal = tAccountDefinition.console_data().leaderboard_heal_conquests();
                 if (blz::find(conquestsToHeal.begin(), conquestsToHeal.end(), idConquest) != conquestsToHeal.end())
                 {
-                    for (int32 i = 0; i < conquestsToHeal.size(); ++i)
+                    for (int32 i = 0; i < tAccountDefinition.console_data().leaderboard_heal_conquests_size(); ++i)
                     {
                         if (tAccountDefinition.console_data().leaderboard_heal_conquests(i) == idConquest)
                         {
