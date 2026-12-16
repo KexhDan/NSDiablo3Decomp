@@ -599,7 +599,7 @@ static RActorID sFindFirstRActor(RActorIntersectArray & listRActorsHit, const RA
 }
 
 
-// NON_MATCHING: 1452 vs 1472 bytes, register allocation only: original keeps ptACD in x22 (copied to x26 around FindBestItemToUse) and tResolvedClick in x20, rematerialising the 1/0xffff ChainedDataArray constants after calls; ours spills ptACD and tResolvedClick. f19 fixed (from line-table columns) the operand order at 617 (col 29 is ptPlayer->idPlayerRActor, gives the original ccmp), store order 715-717 (col 29 rows: snoPower at 716, idRActor at 717), the flat !fIgnoreGizmos && conditions at 646/655 and the if (!sACDIsIgnored) block closing at 751.
+// Functions below keep the original line numbers.
 static void sGetTargetedActorFromList(
     const RActorIntersectArray & listRActorsHit,
     const Player * ptPlayer,
@@ -638,7 +638,7 @@ static void sGetTargetedActorFromList(
 
         if (ptACD->IsHelper())
         {
-            tResolvedClick.snoOriginalPower = tResolvedClick.snoPower = GlobalSNOGet(GLOBALSNO_POWERS_OPERATE_HELPER_ATTACH);
+            tResolvedClick.snoPower = tResolvedClick.snoOriginalPower = GlobalSNOGet(GLOBALSNO_POWERS_OPERATE_HELPER_ATTACH);
             tResolvedClick.idRActor = idRActor;
             return;
         }
@@ -647,7 +647,7 @@ static void sGetTargetedActorFromList(
             ptACD->IsNPC() &&
             (ptACD->IsOperatableNPC(ptPlayer, TRUE) || (UIConversation::ACDIsInConversation(ptACD->id, TRUE, FALSE) && !RActorIsHidden(ptRActor))))
         {
-            tResolvedClick.snoOriginalPower = tResolvedClick.snoPower = GlobalSNOGet(GLOBALSNO_POWERS_OPERATE_NPC);
+            tResolvedClick.snoPower = tResolvedClick.snoOriginalPower = GlobalSNOGet(GLOBALSNO_POWERS_OPERATE_NPC);
             tResolvedClick.idRActor = idRActor;
             return;
         }
@@ -717,12 +717,12 @@ static void sGetTargetedActorFromList(
                 tResolvedClick.idRActor = idRActor;
 
 
-                if (nGizmoType != ACTORGIZMO_PORTAL && nGizmoType != ACTORGIZMO_PAGE_OF_FATE_PORTAL && nGizmoType != ACTORGIZMO_BOSS_PORTAL && nGizmoType != ACTORGIZMO_DUNGEON_PORTAL && nGizmoType != ACTORGIZMO_RETURN_PORTAL)
-                    return;
+                if (nGizmoType == ACTORGIZMO_PORTAL || nGizmoType == ACTORGIZMO_PAGE_OF_FATE_PORTAL || nGizmoType == ACTORGIZMO_BOSS_PORTAL || nGizmoType == ACTORGIZMO_DUNGEON_PORTAL || nGizmoType == ACTORGIZMO_RETURN_PORTAL)
+                    continue;
+
+                return;
             }
         }
-
-
 
 
 
@@ -738,7 +738,7 @@ static void sGetTargetedActorFromList(
             if (ptACD->IsWreckableObject() &&
                 !PowerIsOffensive(AutoPowerDefinitionR(snoPowerOnButton)))
             {
-                tResolvedClick.snoOriginalPower = tResolvedClick.snoPower = tACDPlayer.AttributeGetBasicAttack();
+                tResolvedClick.snoPower = tResolvedClick.snoOriginalPower = tACDPlayer.AttributeGetBasicAttack();
                 tResolvedClick.idRActor = idRActor;
                 return;
             }

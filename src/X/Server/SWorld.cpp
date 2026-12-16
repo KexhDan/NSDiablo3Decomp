@@ -3802,10 +3802,10 @@ int32 SWorldGetMonsterCount(SWorldID idSWorld)
                 }
             }
         }
-
-        return nCount;
     }
-    return 0;
+
+
+    return nCount;
 }
 
 

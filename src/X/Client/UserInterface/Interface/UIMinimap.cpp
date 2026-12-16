@@ -1514,12 +1514,6 @@ static void sClearVisibilityLine(
 
 
 
-
-
-
-
-
-
 }
 static void sFreeMapSceneData(MapScene & tMapScene);  // defined below (DWARF line 4665)
 void * TextureDefinitionLockTexture(const SNO sno, uint32 & dwPitch, uint32 & dwHeight, const uint32 dwMipLevel, const uint32 dwFlags);  // X/Client/Definitions/TextureDefinition.cpp:1081
@@ -1545,6 +1539,12 @@ static Pixel8 * sLockTexture(
 
     return (Pixel8 *)TextureDefinitionLockTexture(snoTexture, dwPitch, dwHeight, 0, 0);
 }
+
+
+
+
+
+
 
 
 
@@ -2063,11 +2063,11 @@ static void sBlitPixel32(
             uint8 dwExploredByte = pSrc[dwByte];
             uint32 dwFlags = dwExploredByte >> dwFraction;
             if (dwFlags & (1 << EXPLORED_SEEN_BIT))
-                // Inference: the original pixel alpha is255 when seen,128 when ghosted, otherwise0.
-                *pDst = 0xff;
-            else // Inference: original ghost alpha is128, otherwise0.
-                *pDst = (dwFlags & (1 << EXPLORED_GHOST_BIT)) ? 0x80 : 0;
-            ++pDst;
+                *pDst++ = 0xff;
+            else if (dwFlags & (1 << EXPLORED_GHOST_BIT))
+                *pDst++ = 0x80;
+            else
+                *pDst++ = 0;
         }
 
 
