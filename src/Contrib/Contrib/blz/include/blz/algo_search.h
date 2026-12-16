@@ -20,9 +20,10 @@ inline ForwardIt lower_bound(ForwardIt first, ForwardIt last, const T& value, Co
     while (first != last) {
         ForwardIt mid = first;
         advance(mid, distance(first, last) / 2);
-        if (comp(*mid, value))
-            first = ++mid;
-        else
+        if (comp(*mid, value)) {
+            first = mid;
+            ++first;
+        } else
             last = mid;
     }
     return first;
