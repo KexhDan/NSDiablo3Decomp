@@ -45,7 +45,7 @@ static int32 sGetSortedIndexForDye(
 
 
     DyeType eDyeType = UIDyeItem::GetDyeTypeForItemGBID(gbidDye);
-    if ((eDyeType < DYE_TYPE_FIRST_COLOR || eDyeType >= MAX_DYE_VALUE) && eDyeType != DYE_TYPE_VANISHING)
+    if (!((eDyeType >= DYE_TYPE_FIRST_COLOR && eDyeType < MAX_DYE_VALUE) || eDyeType == DYE_TYPE_VANISHING))
     {
         return -1;
     }
@@ -55,7 +55,7 @@ static int32 sGetSortedIndexForDye(
 namespace UIDyeItem {
 
 
-// NON_MATCHING: 1088 vs 1080; the line-48 test (no NONE clause: columns 42/84 fit `(<FIRST || >=MAX) && != VANISHING`, original 43/84) now flattens to cset/cset/cbz/and as in the original, with the `and` operands swapped; the arTemp push_back growth picks csinc vs csel (+8 bytes).
+
 void GetAllDyes(
     GBIDArray & arDyes)
 {

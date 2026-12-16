@@ -3042,7 +3042,7 @@ BOOL LuaScriptHasHighScriptInstanceCount()
 
 
 
-// NON_MATCHING: 828 versus 852 bytes; only the inlined blz::vector push_back growth/aliasing sequence at the end differs (shared header code).
+// Conductors register for range events even when their scripts have no range messages.
 ScriptID LuaScriptCreateState(
     SNO snoScript,
     uint16 nAdventureParentIndex,
@@ -3133,17 +3133,17 @@ ScriptID LuaScriptCreateState(
             tStopwatch.Reset();
         }
 
-        BOOL bHasRangeMessages = sScriptSNOHasRangeMessages(snoScript);
-
-        if (ptConductor != NULL)
-        {
+        const BOOL bHasRangeMessages = sScriptSNOHasRangeMessages(snoScript);
+        if (ptConductor != NULL) {
             ptScriptState->bConductor = TRUE;
-            bHasRangeMessages = TRUE;
-        }
-        if (bHasRangeMessages)
-        {
             ptLuaScriptGlobals->ptRangeEventScriptStates->push_back(ptScriptState);
         }
+        else if (bHasRangeMessages) {
+            ptLuaScriptGlobals->ptRangeEventScriptStates->push_back(ptScriptState);
+        }
+
+
+
     }
 
     return idScript;

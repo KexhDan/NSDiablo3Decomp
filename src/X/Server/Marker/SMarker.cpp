@@ -1227,7 +1227,7 @@ void MarkersInstantiateFailedDistribution(
         }
     }
 }
-// NON_MATCHING: 1808 vs 1816 bytes; register allocation and shared cleanup scheduling differ; postfix loops and reversed null ternary unchanged.
+
 int32 MarkerGetACDsLinkedByActor(
     const ActorID idActor,
     XPooledDataIDList & listACDs,

@@ -1086,18 +1086,18 @@ static void sShutDown(
 
 
 
-// NON_MATCHING: 420 B vs 424 B. Everything matches except the tail: the original branches on GfxWindowOpen's result (cbnz to the shared return-TRUE block, otherwise returns w0 as is); ours folds it to cmp/cset. The DWARF locals nRetries (1145) and fRetry (1146) show a retry construct whose uses are not recoverable; tried: if/return, negated if/return, a for loop and a do-while retry loop built from those two locals (no change).
+
 BOOL GfxDeviceReset()
 {
-
+    BOOL fSuccess;
     BOOL fHardReset = gptGfxData->dwFlags & ( 1 << GFXINTERNAL_HARD_RESET_BIT );
 
-    if ( !fHardReset && gptGfxData->eGraphicsSystem == gptGfxData->eNewGraphicsSystem )
+    if ( gptGfxData->eGraphicsSystem == gptGfxData->eNewGraphicsSystem && !fHardReset )
     {
-        BOOL fSuccess = gptGFXAPI->DeviceReset();
+        fSuccess = gptGFXAPI->DeviceReset();
 
         if ( !fSuccess )
-            return FALSE;
+            return fSuccess;
 
 
 
@@ -1105,7 +1105,7 @@ BOOL GfxDeviceReset()
 
         gptGfxData->dwFlags &= ~( 1 << GFXINTERNAL_FORCED_RESET_BIT );
         gptGfxData->dwFlags &= ~( 1 << GFXINTERNAL_HARD_RESET_BIT );
-        return TRUE;
+
 
     }
     else {
@@ -1141,16 +1141,14 @@ BOOL GfxDeviceReset()
         GfxUpdateDisplayModes();
 
 
+        {
+            uint32 nRetries = 0;  // Inference: DWARF local (nested block) with no visible use
+            BOOL fRetry;  // Inference: DWARF local with no visible use
 
-        uint32 nRetries = 0;  // Inference: DWARF local (nested block) with no visible use
-        BOOL fRetry;  // Inference: DWARF local with no visible use
-
-        if ( GfxWindowOpen( tSavedMode ) )
-            return TRUE;
-
-
-
-
+            fSuccess = GfxWindowOpen( tSavedMode );
+            if ( !fSuccess )
+                return fSuccess;
+        }
 
 
 
@@ -1167,8 +1165,10 @@ BOOL GfxDeviceReset()
 
 
 
-        return FALSE;
+
+
     }
+    return TRUE;
 }
 
 

@@ -1023,8 +1023,8 @@ void DetailsSkillsScreen::UpdateUIForSelectedSkill(
         :
         -1;
 
-    CRefString sSkillName = snoPower != -1 ? UISkills::Console::GetSkillName(snoPower) : StringListFetch("ConsoleSkills:Skills");
-
+    const BOOL bHasSkill = snoPower != -1;
+    CRefString sSkillName = bHasSkill ? UISkills::Console::GetSkillName(snoPower) : StringListFetch("ConsoleSkills:Skills");
 
     UIHotbarButton & tSkillIcon = UI_GetHotbarButtonFromID(UIWND_CONSOLE_LEADERBOARDS_SKILLS_SKILL_ICON);
     HotbarButtonData tHotbarButtonData;
@@ -1043,7 +1043,7 @@ void DetailsSkillsScreen::UpdateUIForSelectedSkill(
 
 
     RuneType eRune =
-        nSlot >= sgptUILeaderboardInspectData->tHeroSnapshot.active_skills().runes_size() || snoPower == -1
+        !bHasSkill | (nSlot >= sgptUILeaderboardInspectData->tHeroSnapshot.active_skills().runes_size())
         ?
         -1
         :

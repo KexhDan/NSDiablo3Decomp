@@ -6133,7 +6133,7 @@ BOOL ActorCommonData::CanAffordCurrencyCost(int64 nCost, CurrencyType eCurrencyT
 
 
 
-// NON_MATCHING: vector<Player *> append loop caches capacity and strength-reduces growth differently; ours 3100 vs original 3128 bytes, stack frame ours 0x220 vs original 0x230, plus register allocation.
+
 void ACDHandleNecromancerCorpseSpawn(
     const ActorCommonData & tACDVictim)
 {

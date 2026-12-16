@@ -18,8 +18,8 @@ public:
     const ItemMap & GetItemMap() const { return m_tNewItemMap; }
     // The discarded value local is not named in the optimized DWARF; nValue is invented.
     BOOL ItemIsNew(const T idItem) const { int nValue; return m_tNewItemMap.Lookup(idItem, nValue); } // line 52
-    // NON_MATCHING: 464 vs 456 bytes; only the inlined blz::vector::push_back grow path differs (csinc vs csel,
-    // an extra branch, x22/x24 swap); calls, constants and loops match. Tried `!= 0` on the predicate.
+
+
     // line 63; locals on DWARF lines 66 arToBeRemoved, 68 pos, 71 key, 72 bValIgnored, 80 nCount, 81 i
     void RemoveItemsIf(PredicateFunc fnPredicate) {
         blz::vector<T> arToBeRemoved;
