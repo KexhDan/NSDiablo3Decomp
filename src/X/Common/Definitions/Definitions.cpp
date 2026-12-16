@@ -4281,10 +4281,9 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
-    if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
-        return TRUE;
     int32 nIterationCount = 1000;
-    do
+    BOOL fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
+    while (fShouldPurge && nIterationCount != 0)
     {
         BOOL fSuccess;
 
@@ -4310,9 +4309,10 @@ BOOL GroupDefinition::AutoPurgeIfNeeded(uint32 dwEstNewElementSize, BOOL fWillCr
 
 
 
-        if (!CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance))
-            break;
-    } while (--nIterationCount);
+        fShouldPurge = CacheManagerShouldPurge(dwEstNewElementSize, fWillCreateInstance);
+        nIterationCount--;
+
+    }
     return TRUE;
 }
 
@@ -4548,7 +4548,7 @@ void GroupDefinition::sLoad(const SNO sno, const BOOL fIsExternal, const BOOL fW
 
             ptSNOElement = SNOMLFileOpenForRead(snoname);
         }
-fUseFallbackData = TRUE;
+        fUseFallbackData = TRUE;
     }
 
 
