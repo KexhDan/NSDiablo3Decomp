@@ -8575,7 +8575,7 @@ void DRLGDungeonGenerator::CmdAddChokepoint(DRLGCommand * ptCommand)
     }
 }
 
-// NON_MATCHING: 3872 vs 3824 bytes; frame 0x1b0 vs 0x1c0, the 8741 valid-location loop is rotated differently (original enters it with a branch to the body) and the inlined vector push_back at 8765 spills differently; elsewhere register allocation.
+
 void DRLGDungeonGenerator::CmdAddNubs(
     DRLGCommand * ptCommand)
 {
@@ -8686,7 +8686,7 @@ void DRLGDungeonGenerator::CmdAddNubs(
 
 
             int32 nRandStartDir = PickRand(DRLG_EXIT_CNT);
-            for (int32 d = 0; d < DRLG_EXIT_CNT && !bPlacedNub; ++d)
+            for (int32 d = 0; !bPlacedNub && d < DRLG_EXIT_CNT; ++d)
             {
                 DRLGExitDirection nCurDir = (DRLGExitDirection)((nRandStartDir + d) % DRLG_EXIT_CNT);
                 DRLGExitDirection nPerpendicularDirs[2] = { sRotateExitDirectionLeft(nCurDir), sRotateExitDirectionRight(nCurDir) };
@@ -8702,7 +8702,7 @@ void DRLGDungeonGenerator::CmdAddNubs(
                 int32 nNewTileY = ptTile->nYCoord + gAddExitY[nCurDir];
 
 
-                int32 nHalfWidthCheck = nNubWidthMax + nNubsSpacing - 1;
+                int32 nHalfWidthCheck = nNubWidthMax + (nNubsSpacing - 1);
                 int32 nTotalWidthCheck = nHalfWidthCheck * 2 + 1;
                 int32 * arMaxValidLengths = (int32 *)SigmaMemoryNew(nTotalWidthCheck * sizeof(int32), 4, NULL, FALSE);
 
@@ -8779,7 +8779,7 @@ void DRLGDungeonGenerator::CmdAddNubs(
                         if (nCurValidLength >= nNubLengthMinWithSpacing)
                         {
                             ValidNubLocation tExtraValidLocation = tValidLocation;
-                            tExtraValidLocation.nWidth += j - nExtraWidthCheckStart + 1;
+                            tExtraValidLocation.nWidth = nMinNubWidthAtOffset + j - nExtraWidthCheckStart + 1;
                             tExtraValidLocation.nMaxLength = nCurValidLength;
                             arValidLocations.push_back(tExtraValidLocation);
                         }
