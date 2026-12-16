@@ -13936,28 +13936,28 @@ void sSpellEffect_Succubus_BloodStar_Impact(PowerID idPower, void * pData)
     {
         return;
     }
-    ActorCommonData * ptACDHit = ACDTryToGet(pImpactData->idACDIntersected);
-    if (ptACDHit && !ptACDHit->IsStealthed())
+    // Inference: the missing-target exit and the normal exit share projectile cleanup.
+    auto stopProjectile = [idPower, pImpactData]()
     {
-        // 
-        // 
-        // 
-        // 
-        // 
-        // 
+        PowerAPIDestroyProjectile tProjectile;
+        PowerHelper_StopProjectileInit(idPower, pImpactData->idACDProjectile, pImpactData->idACDIntersected, tProjectile);
+        PowerAPI_DestroyProjectile(tProjectile);
+    };
+    ActorCommonData * ptACDHit = ACDTryToGet(pImpactData->idACDIntersected);
+    if (!ptACDHit)
+    {
+        stopProjectile();
+        return;
+    }
+    if (!ptACDHit->IsStealthed())
+    {
         PowerAPIExplosion tExplosion;
         PowerHelper_ExplosionInit(idPower, ptACDHit->GetPlace(), tExplosion);
         PowerAPI_DoExplosion(tExplosion);
-        // 
-        // 
         PowerAPIAttackPayload tPayload;
         PowerHelper_AttackPayloadInit_Standard(idPower, tPayload);
         tPayload.eDeliveryMechanism = PDM_RANGED;
         BOOL bHit = PowerAPI_DoPayload(tPayload, ptACDHit->id, ACDID_INVALID);
-        // 
-        // 
-        // 
-        // 
         if (bHit)
         {
             PowerAPIBuffStartData tBuffStartData(idPower);
@@ -14009,7 +14009,7 @@ void sSpellEffect_Succubus_BloodStar_Impact(PowerID idPower, void * pData)
             PowerAPI_BuffAddToACD(tBuffStartData, *ptACDHit);
         }
     }
-    PowerAPIDestroyProjectile tProjectile; PowerHelper_StopProjectileInit(idPower, pImpactData->idACDProjectile, pImpactData->idACDIntersected, tProjectile); PowerAPI_DestroyProjectile(tProjectile);
+    stopProjectile();
 }
 
 void sSpellEffect_Succubus_Fly(PowerID idPower, void *)

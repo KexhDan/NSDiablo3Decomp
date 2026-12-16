@@ -122,9 +122,9 @@ CRefString AttribParamToString(Attrib eAttrib, int32 nParam) {
 }
 
 static int32 sCompileAttrib_GetAttribParam(Attrib eAttrib, const CRefString & sIdentifier) {
-    CHAR szBuffer[256];
     LPCSTR szBangPos = strchr(sIdentifier, '#');
     if (!szBangPos) return -2;
+    CHAR szBuffer[256];
     Blizzard::String::Copy(szBuffer, szBangPos + 1, sizeof(szBuffer));
     if (!strcmp(szBuffer, "NONE")) return -1;
     return AttribStringToParam(eAttrib, szBuffer);
@@ -155,7 +155,7 @@ void FastAttributeGetAttributeAndParamFromString(const char * szString, Attrib &
     nParam = sCompileAttrib_GetAttribParam(eAttrib, szString);
 }
 
-// NON_MATCHING: correct 712-byte size; source/value default assignments produce different branch layout.
+
 BOOL FastAttributeBBECompileAttrib(const TokenizedIdentifier & tTokenizeIdentifier, IdentifierResult * ptIdentifierResult) {
     IdentifierFastAttribResult tAttribResult;
     tAttribResult.eIdentifier = 0;
