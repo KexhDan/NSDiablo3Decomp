@@ -915,7 +915,8 @@ static void sUpdateSkills()
 
     SNO snoSkillKit = ptACDHireling->GetSkillKit();
     ScopedSkillKitDefinitionLockR pdefSkillKit(snoSkillKit);
-    int32 nUnlockLevelBase = HirelingGetUnlockLevelBase(pdefSkillKit);
+    blz::set<uint32> setLevels;
+    HirelingGetUnlockLevels(setLevels, pdefSkillKit);
     // Inference: five-by-two loop bounds follow the DWARF table; the first skill terminates in the original fatal path.
     for (int32 nRow = 0; nRow < 5; ++nRow)
     {

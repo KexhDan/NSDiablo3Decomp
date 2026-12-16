@@ -21,12 +21,10 @@ inline void _advance(Iter& i, Distance n, input_iterator_tag) {
 
 template <typename Iter, typename Distance>
 inline void _advance(Iter& i, Distance n, bidirectional_iterator_tag) {
-    if (n >= 0)
-        for (; n > 0; --n)
-            ++i;
-    else
-        for (; n < 0; ++n)
-            --i;
+    for (; n > 0; --n)
+        ++i;
+    for (; n < 0; ++n)
+        --i;
 }
 
 // line 31

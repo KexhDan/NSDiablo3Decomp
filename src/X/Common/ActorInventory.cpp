@@ -564,17 +564,17 @@ InventorySlotType ACDInventoryGetOppositeTwoHandedSlot(InventorySlotType eSlot)
 
 BOOL ACDInventoryIsSlotValidForHireling(const ActorCommonData & tACDHireling, const int32 eClass, const InventorySlotType eSlot)
 {
-    switch (eClass)
-    {
-    case 1:
-    case 2:
-    case 3:
-        if (eSlot < SLOT_HIRELING_START || eSlot >= SLOT_HIRELING_END)
-            return FALSE;
-        if (eSlot == SLOT_HIRELING_SPECIAL && !ACDInventoryHirelingSlotUnlocked(tACDHireling))
-            return FALSE;
-        break;
-    }
+    if (eClass < 1 || eClass > 3)
+        return TRUE;
+
+
+    if (eSlot < SLOT_HIRELING_START || eSlot >= SLOT_HIRELING_END)
+        return FALSE;
+    if (eSlot == SLOT_HIRELING_SPECIAL && !ACDInventoryHirelingSlotUnlocked(tACDHireling))
+        return FALSE;
+
+
+
     return TRUE;
 }
 
@@ -1598,14 +1598,14 @@ BOOL ACDInventoryItemAllowedInThisSlotType(const GBID gbidItem, const InventoryS
     return ItemIsAllowedInSlot(eSlot, pItemTypeDef);
 }
 
+extern "C" BOOL sub_7100505c90(const ActorCommonData & tACDItem);  // item was sanctified
+extern "C" BOOL sub_710050ece0(const ActorCommonData & tACDItem);  // item was primalized
+struct Item; const Item * ItemsGetItem(GBID gbidItem);
+extern "C" int32 sub_71004b8900(const ActorCommonData * ptACD, int32 nLevel);
+extern "C" BOOL sub_710048bed0(ACDID idItem);
+extern "C" BOOL sub_710048bfd0(InventorySlotType eSlot, const ActorCommonData & tOwner, ACDID idSkipped);
 
-
-
-
-
-
-
-
+#line 1609
 GameError ACDInventoryItemAllowedInSlot(const ActorCommonData & tACDItem, const InventoryLocation & tInvLoc, const BOOL fSkipRequirements, const BOOL fSwapping)
 {
 
@@ -1684,6 +1684,10 @@ GameError ACDInventoryItemAllowedInSlot(const ActorCommonData & tACDItem, const 
     {
         if (!ACDInventoryIsSlotValidForHireling(tACDContainer, eHireling, tInvLoc.eSlot))
             return GAMEERROR_IARESULT_UNKNOWN;
+
+        // 2.7.7: followers cannot wear sanctified or primalized items.
+        if (sub_7100505c90(tACDItem) || sub_710050ece0(tACDItem))
+            return GAMEERROR_IARESULT_HIRELING_CANT_USE_ITEM;
     }
 
 
@@ -1737,6 +1741,19 @@ GameError ACDInventoryItemAllowedInSlot(const ActorCommonData & tACDItem, const 
 
 
 
+
+    case SLOT_PLAYER_LEGENDARY_HEALTHPOTION:  // 2.7.7: any identified potion the player has the level for
+    {
+        ActorCommonData * ptACDPlayer = ACDTryToGet(tInvLoc.idACDContainer);
+        int32 nLevel = ptACDPlayer ? ptACDPlayer->AttributesGetInt(ATTRIBUTE_LEVEL) : 0;
+        if (ItemsGetItem(pItemTypeDef->tHeader.gbid) && ItemHasLabel(pItemTypeDef->tHeader.gbid, ITL_POTION) &&
+            sub_71004b8900(ptACDPlayer, ItemGetLevelRequirement(tACDItem.hGB.gbid, &tACDItem, FALSE)) <= nLevel &&
+            !ItemIsUnidentified(tACDItem))
+        {
+            return GAMEERROR_NONE;
+        }
+        break;
+    }
 
     case SLOT_MERCHANT_DISPLAY:
     case SLOT_MERCHANT_SHOPLIST:
@@ -1857,6 +1874,47 @@ GameError ACDInventoryItemAllowedInSlot(const ActorCommonData & tACDItem, const 
     }
 
 
+    // 2.7.7: only one sanctified item can be equipped.
+    if (sub_7100505c90(tACDItem))
+    {
+        int32 slotStart = SLOT_PLAYER_BODYSLOT_START; int32 slotEnd = SLOT_PLAYER_BODYSLOT_END; if (eHireling != HC_NONE) { slotStart = SLOT_HIRELING_START; slotEnd = SLOT_HIRELING_END; }
+
+        for (int32 i = slotStart; i < slotEnd; i++)
+        {
+            InventoryLocation tInvLocSlot;
+            ACDInventoryLocationSet(tInvLocSlot, tACDContainer.id, i, 0, 0);
+            ACDID idACDItemInSlot = ACDInventoryGetItemInSlot(tInvLocSlot);
+            ActorCommonData * ptACDItemInSlot = ACDTryToGet(idACDItemInSlot);
+            if (ptACDItemInSlot &&
+                idACDItemInSlot != tACDItem.id &&
+                i != tInvLoc.eSlot &&
+                sub_7100505c90(*ptACDItemInSlot))
+            {
+                return GAMEERROR_ITEM_UNIQUE_EQUIPPED;
+            }
+        }
+    }
+
+    // 2.7.7: only one primalized item can be equipped.
+    if (sub_710050ece0(tACDItem))
+    {
+        int32 slotStart = SLOT_PLAYER_BODYSLOT_START; int32 slotEnd = SLOT_PLAYER_BODYSLOT_END; if (eHireling != HC_NONE) { slotStart = SLOT_HIRELING_START; slotEnd = SLOT_HIRELING_END; }
+
+        for (int32 i = slotStart; i < slotEnd; i++)
+        {
+            InventoryLocation tInvLocSlot;
+            ACDInventoryLocationSet(tInvLocSlot, tACDContainer.id, i, 0, 0);
+            ACDID idACDItemInSlot = ACDInventoryGetItemInSlot(tInvLocSlot);
+            ActorCommonData * ptACDItemInSlot = ACDTryToGet(idACDItemInSlot);
+            if (ptACDItemInSlot &&
+                idACDItemInSlot != tACDItem.id &&
+                i != tInvLoc.eSlot &&
+                sub_710050ece0(*ptACDItemInSlot))
+            {
+                return GAMEERROR_ITEM_UNIQUE_EQUIPPED;
+            }
+        }
+    }
 
     if (ItemHasSockets(tACDItem))
     {
@@ -1872,12 +1930,17 @@ GameError ACDInventoryItemAllowedInSlot(const ActorCommonData & tACDItem, const 
         {
             return GAMEERROR_EQUIP_ITEM_SOCKET_UNIQUE_EQUIPPED;
         }
+
+        // 2.7.7: two weapons with soul shards cannot be worn together.
+        if (sub_710048bed0(tACDItem.id) && !sub_710048bfd0(tInvLoc.eSlot, tACDContainer, tACDItem.id))
+            return GAMEERROR_UNK_141;
     }
 
 
     }
     return GAMEERROR_NONE;
 }
+#line 1881
 
 
 
@@ -3041,8 +3104,8 @@ static void sACDInventoryChooseBestSlot(PickupResult & tResult,
                 break;
             case SLOT_PLAYER_BUYBACK:
             case SLOT_PLAYER_BASE_HEALTHPOTION:
+            case SLOT_PLAYER_LEGENDARY_HEALTHPOTION:
                 continue;
-
             case SLOT_PLAYER_SHARED_STASH:
                 if (!bTryStashFirst)
                     continue;
@@ -3126,7 +3189,7 @@ static void sACDInventoryChooseBestSlot(PickupResult & tResult,
 
 
 
-                if (ItemOwnerMeetsRequirements(tACDItem, tACDContainer, NULL))
+                if (!ACDInventorySlotIsEquippable(eSlot) || ItemOwnerMeetsRequirements(tACDItem, tACDContainer, NULL))
                 {
                     tResult.tNewLocation.eSlot = eSlot;
 
@@ -9378,7 +9441,7 @@ static void sACDInventoryHandleEquipmentOrSkillChanges(ActorCommonData & tACD)
 
     if (HirelingGetClass(tACD) != 0)
     {
-        sACDInventoryHandleSkillChanges(tACD);
+        sUpdateSetItems(tACD); sACDInventoryHandleSkillChanges(tACD);
     }
 }
 

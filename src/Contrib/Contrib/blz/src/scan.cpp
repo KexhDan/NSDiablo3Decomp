@@ -196,16 +196,73 @@ int stoi(const char* s, const char** end, int base, bool* range_error)
     return scan_int<int>(s, end, base, range_error);
 }
 
-// 2.7.7 only: the float parser behind stof, scan_int's float counterpart (0x710003c5b0, 628
-// bytes; its template name is not known).
-// NON_MATCHING: the original parses by hand (whitespace, sign, digits, fraction, exponent,
-// range error out-parameter); this uses strtof, which reads the same decimal values.
+// 2.7.7: case-insensitive test of the next len characters.
+template <typename C>
+static inline bool str_starts_with_i(const C* x, const C* y, size_t len)
+{
+    for (size_t i = 0; i < len; ++i)
+    {
+        C c = to_lower(x[i]);
+        if (c == 0 || c != to_lower(y[i]))
+            return false;
+    }
+    return true;
+}
+
+// 2.7.7 only: the float parser behind stof, scan_int's float counterpart (0x710003c5b0; its
+// template name is not known). Reads "inf", "infinity", "nan" and "nan(...)" itself and leaves
+// everything else to strtof.
+// NON_MATCHING: 580 vs 628 bytes; the original keeps the end-of-string test on every compared
+// letter but the last, which the compiler folds away here. Same results.
 float scan_float_char(const char* s, const char** end, bool* out_range_error) __asm__("sub_710003c5b0");
 __attribute__((noinline)) float scan_float_char(const char* s, const char** end, bool* out_range_error)
 {
+    const char* start = s;
+    char c;
+    do
+    {
+        c = *s++;
+    } while (is_whitespace(c));
+
+    char first = c;
+    if (c == '+' || c == '-')
+        first = *s++;
+
+    switch (static_cast<unsigned char>(first))
+    {
+    case 'i':
+    case 'I':
+        if (str_starts_with_i(s, "nf", 2))
+        {
+            s += str_starts_with_i(s + 2, "inity", 5) ? 7 : 2;
+            if (end)
+                *end = s - 1;
+            if (out_range_error)
+                *out_range_error = false;
+            return c == '-' ? -__builtin_inff() : __builtin_inff();
+        }
+        break;
+    case 'n':
+    case 'N':
+        if (str_starts_with_i(s, "an", 2))
+        {
+            s += 2;
+            if (*s == '(')
+            {
+                ++s;
+                while (*s++ != ')')
+                {
+                }
+            }
+            return __builtin_nanf("");
+        }
+        break;
+    }
+
+    float result = str_to_float<float, char>(start, end);
     if (out_range_error)
-        *out_range_error = false;
-    return str_to_float<float, char>(s, end);
+        *out_range_error = result == __builtin_inff();
+    return result;
 }
 
 // 2.7.7 only (0x710003c5a0).
