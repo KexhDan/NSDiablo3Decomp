@@ -7295,41 +7295,6 @@ void SGameAdvanceActs()
 
     SGameEvaluateActCompletedAchievement(eCurrentAct);
 
-
-    if (eCurrentAct == ACT_4)
-    {
-        for (Player * ptPlayer = PlayerGetFirstInGame(); ptPlayer; ptPlayer = PlayerGetNextInGame(ptPlayer))
-        {
-            BOOL bHardcore = ptPlayer->tHeroStateData.uPlayerFlags & (1 << PLAYERFLAG_HARDCORE);
-            if (!bHardcore && !(ptPlayer->tAccount.uDigestFlags & (1 << D3::Account::Digest_Flags_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED)))
-            {
-                ptPlayer->tAccount.uDigestFlags |= (1 << D3::Account::Digest_Flags_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-                SPlayerAddToSaveList(*ptPlayer, 0, PlayerSaveReason_AcctFlags, PLAYER_SAVE_MODE_END_OF_FRAME);
-                DWordDataMessage tMessage;
-                tMessage.dwData = ptPlayer->tAccount.uDigestFlags;
-                PlayerList listDestPlayers(PlayerListGetElementPool());
-                PlayerListGetSingle(listDestPlayers, *ptPlayer);
-                MessageSendToClient(listDestPlayers, SMSG_ACCOUNT_FLAGS_SYNC, &tMessage, sizeof(tMessage));
-            }
-
-
-
-            else if (bHardcore && !(ptPlayer->tAccount.uDigestFlags & (1 << D3::Account::Digest_Flags_HARDCORE_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED)))
-            {
-                ptPlayer->tAccount.uDigestFlags |= (1 << D3::Account::Digest_Flags_HARDCORE_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-                SPlayerAddToSaveList(*ptPlayer, 0, PlayerSaveReason_AcctFlags, PLAYER_SAVE_MODE_END_OF_FRAME);
-                DWordDataMessage tMessage;
-                tMessage.dwData = ptPlayer->tAccount.uDigestFlags;
-                PlayerList listDestPlayers(PlayerListGetElementPool());
-                PlayerListGetSingle(listDestPlayers, *ptPlayer);
-                MessageSendToClient(listDestPlayers, SMSG_ACCOUNT_FLAGS_SYNC, &tMessage, sizeof(tMessage));
-            }
-        }
-    }
-
-
-
-
     Act eMaxAct = SGameGetCurrentMaxGameAct();
     if (eCurrentAct >= eMaxAct)
     {

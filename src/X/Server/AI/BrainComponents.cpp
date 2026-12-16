@@ -7828,6 +7828,7 @@ static EBrainPowerResult sAttackWithoutClosing(
         break;
 
     default:
+#line 1309
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
@@ -7949,6 +7950,7 @@ static EBrainPowerResult sAttackCloseAndAttack(
 
 
     default:
+#line 1471
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
@@ -8076,21 +8078,14 @@ static void sBrainComponentAttackUpdate(
 
         BOOL bFoundTarget = sBrainComponentChooseTarget(idActor, tSettings.snoPower, tSettings.tTarget, tTarget);
 
-        if (!bFoundTarget)
+        if ((tSettings.dwAttackFlags & (1 << ATTACK_ONLY_DO_ONCE)) && !bFoundTarget)
         {
-            if (tSettings.dwAttackFlags & (1 << ATTACK_ONLY_DO_ONCE))
-            {
-                BrainAPIDoIdle(idActor);
-            }
+            BrainAPIDoIdle(idActor);
             return;
         }
-
+        if (!bFoundTarget)
+            return;
     }
-
-
-
-
-
 
     tSettings.nComboLevel = 0;
     BOOL bComboPower = PowerIsComboPower(AutoPowerDefinitionR(tSettings.snoPower));
@@ -8186,12 +8181,10 @@ static void sBrainComponentAttackUpdate(
 
 
         if (ActorPowersGetPrimary(idActor) == -1)
-
+        {
             ptActor->ptSActorMovement->StopSoon();
-
-
-
-        tAttack.bAttackQueued = TRUE;
+            tAttack.bAttackQueued = TRUE;
+        }
         break;
 
 
@@ -8209,14 +8202,9 @@ static void sBrainComponentAttackUpdate(
         tAttack.bNeedWarmUp = TRUE;
 
         BOOL bDontUpdateFacing = PowerNeverUpdatesFacingStarting(tSettings.snoPower, tACD.id, tSettings.tTarget.GetACD());
-        if (!bDontUpdateFacing)
-            if (eResult != BRAIN_POWER_NO_LINE_OF_SIGHT && !(tSettings.dwAttackFlags & (1 << ATTACK_DONT_FACE)))
-
-
-
-
-
-                ptActor->ptSActorMovement->FaceTarget(placeTarget.wp, FALSE);
+        if (!bDontUpdateFacing && !(tSettings.dwAttackFlags & (1 << ATTACK_DONT_FACE)) &&
+            eResult != BRAIN_POWER_NO_LINE_OF_SIGHT)
+            ptActor->ptSActorMovement->FaceTarget(placeTarget.wp, FALSE);
 
 
         sBrainComponentSetStatus(idActor, "TooFar");
@@ -8250,6 +8238,7 @@ static void sBrainComponentAttackUpdate(
         break;
     }
     default:
+#line 1945
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 }
@@ -8443,9 +8432,7 @@ static void sBrainComponentChargeUpdate(
 
 
             WorldDistance wdDist = BrainAPIGetDistanceToTarget(idActor, (ActorID)ACDGetOwner(tCharge.idACDTarget));
-            if (wdDist <= wdAttackRange)
-
-                fCharge = FALSE;
+            fCharge = wdDist > wdAttackRange;
         }
     }
     else {
@@ -8699,7 +8686,9 @@ static void sBrainComponentWanderUpdate(
             Angle aAngleLimit = flUnitAngleLimit * PI;
 
 
-            Angle aTargetAngle = RandRangeFloat_Internal(tSGameGlobals.rng, -0.5f * tWander.aMaxAngle, tWander.aMaxAngle);
+            const Angle aMaxAngle = tWander.aMaxAngle;
+            const Angle aHalfAngle = aMaxAngle * 0.5f;
+            Angle aTargetAngle = RandRangeFloat_Internal(tSGameGlobals.rng, -aHalfAngle, aMaxAngle);
             aTargetAngle = Math::NormalizeAngle(ptActor->aYaw + aTargetAngle);
 
 
@@ -8932,7 +8921,6 @@ static void sBrainComponentDeathUpdate(
 
 ActorAI & ActorGetAI(Actor & tActor); // ActorAI.cpp:1324
 #line 3247 "X/Server/AI/BrainComponents.cpp"
-// NON_MATCHING: the attack and fear blocks are emitted in a different order, with remaining register-allocation and branch differences.
 void BrainComponentUpdate(
     Actor & tActor)
 {
@@ -9071,6 +9059,7 @@ void BrainComponentUpdate(
 
 
     default:
+#line 3387
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 }
