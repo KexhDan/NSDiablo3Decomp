@@ -882,8 +882,8 @@ BOOL DRLGTile::ExitExists(DRLGExitDirection nDirection) const
     BOOL bExists = FALSE;
 
 
-
-
+    if (nDirection < DRLG_EXIT_NORTH || nDirection >= DRLG_EXIT_CNT)
+        return bExists;
 
     bExists = (sExitDirectionToTileType(nDirection) & nCurrentExits) != 0;
     return bExists;
@@ -6432,7 +6432,7 @@ void DRLGDungeonGenerator::CmdAddEntranceExit(
 
 }
 
-// NON_MATCHING: 5912 vs 5944 bytes (was 6080). No missing loop level (latch rows agree). Fixed from the line table: bAllowed is (ExitExists || !ptNeighbor || CanAddExit) (6533 columns 71/89), which lets the tile exit count hoist out of the direction loop like the original; generic-room path is a block under !ptTile (6751/6777/6778 one level deeper); grid wrap test is if (x < 12) (x advance on 6866). Left: CanAddExit re-tests ptNeighbor/ExitExists after the 6533 ccmp where the original threads into its third test, and the 6542 test is branchy where the original computes bRequired | !ExitExists; registers. Tried a range-checked ExitExists (breaks another function).
+// Inference: bRequired keeps the masked exit bit (a BOOL in the original debug info), and !bAllowed is compared with TRUE; the original tests the two as whole integers.
 void DRLGDungeonGenerator::CmdAddAllTilesHack(
     DRLGCommand * ptCommand)
 {
@@ -6528,12 +6528,12 @@ void DRLGDungeonGenerator::CmdAddAllTilesHack(
                     for (int32 i = 0; i < DRLG_EXIT_CNT; i++)
                     {
                         DRLGExitDirection nDir = (DRLGExitDirection)i;
-                        BOOL bRequired = (ptTileInfo->nTileType & sExitDirectionToTileType(nDir)) != 0;
+                        BOOL bRequired = ptTileInfo->nTileType & sExitDirectionToTileType(nDir);
                         DRLGTile * ptNeighbor = ptOpenTile->GetNeighbor(nDir);
 
 
                         BOOL bAllowed = (ptOpenTile->ExitExists(nDir) || !ptNeighbor || ptOpenTile->CanAddExit(nDir, TRUE));
-                        if (bRequired && !bAllowed)
+                        if (bRequired && !bAllowed == TRUE)
                         {
                             bLegal = FALSE;
                             break;
@@ -8862,7 +8862,7 @@ void DRLGDungeonGenerator::CmdAddNubs(
 
 
 
-// NON_MATCHING: 3592 vs 3636 bytes; register/stack-slot allocation differs throughout (nTileLabel slot +4, x25/x20 swaps), the original reloads the exit mask per unrolled 8918 iteration and forms a ccmp at 8988 where ours branches twice. CanAddTile height argument at 8976 is inferred (the original folds GetExitHeight away).
+// Inference: the sideways direction is picked from nRandStartDir + d, and ExitExists has its own direction range check (original line rows 885 and 887).
 void DRLGDungeonGenerator::CmdAddPerimeterNubs(
     DRLGCommand * ptCommand)
 {
@@ -8985,7 +8985,7 @@ void DRLGDungeonGenerator::CmdAddPerimeterNubs(
                 for (int32 p = 0; !bPlacedNub && p < 2; ++p)
                 {
                     // Inference: one combined condition over 8986-8989 from the original columns 37/37/60/76/56.
-                    DRLGExitDirection nPerpendicularDir = nPerpendicularDirs[nCurDir % 2];
+                    DRLGExitDirection nPerpendicularDir = nPerpendicularDirs[(nRandStartDir + d) % 2];
                     DRLGTile * ptNeighbor = ptTile->ExitExists(nPerpendicularDir) ? ptTile->GetNeighbor(nPerpendicularDir) : NULL;
                     if (!ptNeighbor ||
                         ptNeighbor->ptCommand == ptCommand ||
