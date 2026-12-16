@@ -1136,8 +1136,8 @@ inline void OnCancelLocalPlayerSignedIn(int32 nControllerIndex, const UIID &)
 
 
 
-// NON_MATCHING: block placement only; the "SignInLANProfileRequiredError" block is placed after the
-// switch-warning notification instead of before it.
+
+
 void OnCompleteLocalPlayerSignedIn(
     int32 nControllerIndex,
     BOOL bForceChooseHero,
@@ -1300,10 +1300,10 @@ void OnCompleteLocalPlayerSignedIn(
         } else
         {
             s_tOnlineActionsData.bLocalPlayerJoinInProgress = TRUE;
-
             // 2.7.7: a premium-blocked user with a valid user id gets the upsell instead of the switch warning.
             nn::account::Uid tUserId = GamerProfile::GetUserId(nControllerIndex);
-            if (ePrivilege == GamerProfile::ONLINE_PLAY_BLOCKED_REQUIRES_PREMIUM && (tUserId._data[1] != 0 || tUserId._data[0] != 0))
+            BOOL bValidUserId = tUserId._data[0] != 0 || tUserId._data[1] != 0;
+            if (ePrivilege == GamerProfile::ONLINE_PLAY_BLOCKED_REQUIRES_PREMIUM && bValidUserId)
             {
                 Utilities::ShowNX64Upsell(
                     nControllerIndex,
