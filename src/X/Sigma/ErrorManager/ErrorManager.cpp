@@ -41,9 +41,9 @@ static LPCSTR sGetErrorString(const ErrorCode eErrorCode)
     switch (eErrorCode)
     {
     case ERROR_NONE: return "No Error";
-    case ERROR_INTERNAL_FATAL:
-    case ERROR_INTERNAL_FATAL_PT: return "Assertion";
+    case ERROR_INTERNAL_FATAL: return "Assertion";
     case ERROR_INTERNAL_NONFATAL: return "Warning";
+    case ERROR_INTERNAL_FATAL_PT: return "Assertion";
     case ERROR_UNKNOWN: return "Fatal Error";
     case ERROR_UNKNOWN_NONFATAL: return "Unknown Nonfatal Error";
     case ERROR_OUT_OF_MEMORY: return "Out of Memory Error";
@@ -628,7 +628,7 @@ void ErrorMessageBox(LPCSTR szText,
 
 
 
-// NOTE: instructions match but the jump table/block order differs from the original (the case blocks of the inlined sGetErrorString are laid out Assertion, Data Not Found, File Write, Fatal, Unknown Nonfatal, File Copy, File Corrupt, Warning, Out of Memory, File Create, File Read, File Open in the original; ours come out Assertion, File Read, Data Not Found, File Create, File Write, Unknown Nonfatal, File Open, Fatal, Out of Memory, File Copy, File Corrupt, Warning. The value-to-string mapping is equal; reordering the cases or rewriting the switch with a local and breaks does not change the layout).
+
 void DisplayErrorMessage(ErrorCode eErrorCode,
 
 

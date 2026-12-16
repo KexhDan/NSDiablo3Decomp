@@ -75,11 +75,6 @@ bdUInt bdLobbyConnection::getMaxSendMessageSizeWithoutOverhead() const
 }
 
 // Original line 272.
-// NON_MATCHING: 1476 bytes both; frameSize lives in w25 instead of w8, and three uses of
-// plainPayloadTotal add it with `uxtw` where the original reuses the zero-extended x21 (the
-// original's zext is formed in the entry block). Tried: recordSize/frameSize/recordTotalSize
-// chains, pad-check operand order, 64-bit `headerPtr + plainPayloadTotal + 14` (worse), and
-// `& ~static_cast<bdUWord>(15)` in plainPayloadTotal (cols 36 suggest an alignment macro; no change).
 bdBool bdLobbyConnection::sendTask210(bdTaskByteBufferRef message, bdUInt messageSize, const bdBool, const bdUByte8 payloadType)
 {
     bdBool result;
@@ -93,10 +88,8 @@ bdBool bdLobbyConnection::sendTask210(bdTaskByteBufferRef message, bdUInt messag
         // Record layout constants: DWARF const values (plainPayloadPrefix 5, payloadPrefixSize 31,
         // headerSize 31); the others are inferred from the arithmetic (total+14, +30, +34).
         const bdUInt plainPayloadPrefix = 5;
-        const bdUInt plainPayloadTotal = (messageSize + plainPayloadPrefix + 15) & ~15u;
+        const bdUWord plainPayloadTotal = (messageSize + plainPayloadPrefix + 15) & ~15u;
         const bdUInt plainPayloadPad = plainPayloadTotal - (messageSize + plainPayloadPrefix);
-        const bdUInt recordSize = plainPayloadTotal + 14;
-        const bdUInt frameSize = plainPayloadTotal + 30;
         const bdUInt payloadPrefixSize = 31;
         const bdUInt recordTotalSize = plainPayloadTotal + 34;
         bdBool ok;
@@ -104,7 +97,7 @@ bdBool bdLobbyConnection::sendTask210(bdTaskByteBufferRef message, bdUInt messag
         bdUByte8 * headerPtr = message->getHeaderStart();
         const bdUInt headerSize = payloadPrefixSize;
         bdUInt headerOffset = 0;
-        ok = bdBytePacker::appendBasicType<bdUInt32>(headerPtr, headerSize, headerOffset, headerOffset, frameSize);
+        ok = bdBytePacker::appendBasicType<bdUInt32>(headerPtr, headerSize, headerOffset, headerOffset, static_cast<bdUInt32>(plainPayloadTotal + 30));
         // 0xab / 0x85: frame type and record type bytes (same values as send210ClientHeader / process210ExpectedRecord).
         ok = ok && bdBytePacker::appendBasicType<bdUByte8>(headerPtr, headerSize, headerOffset, headerOffset, 0xab);
         ok = ok && bdBytePacker::appendBasicType<bdUByte8>(headerPtr, headerSize, headerOffset, headerOffset, 0x85);
@@ -123,7 +116,7 @@ bdBool bdLobbyConnection::sendTask210(bdTaskByteBufferRef message, bdUInt messag
         ok = ok && m_cypher210Client->encrypt(iv, payloadStartPtr, payloadStartPtr, plainPayloadTotal);
         {
             bdHMacSHA1 hmac(m_cypher210ClientMacKey, sizeof(m_cypher210ClientMacKey));
-            ok = ok && (headerPtr + recordSize < message->getStartOfTaskDataBuffer() + message->getSizeOfTaskDataBuffer());
+            ok = ok && (headerPtr + static_cast<bdUInt>(plainPayloadTotal + 14) < message->getStartOfTaskDataBuffer() + message->getSizeOfTaskDataBuffer());
             ok = ok && hmac.process(headerPtr, recordTotalSize - 8);
             bdUInt hmacSize = 8;
             ok = ok && hmac.getData(payloadStartPtr + plainPayloadTotal, hmacSize);
