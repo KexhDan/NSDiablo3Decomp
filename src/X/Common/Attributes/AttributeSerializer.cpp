@@ -77,8 +77,8 @@ BOOL sCheckForHellfireAmulet(const ActorCommonData &tACD) {
 }
 
 // Original line 165.
-// NON_MATCHING: 780 vs 772; only the inlined vector<int>::push_back(T&&) growth path differs (csinc vs csel, an extra
-// branch and register copy in ours). Inference: nMinTraitsForError set by an if (original 198:9 condition column).
+
+// Inference: nMinTraitsForError set by an if (original 198:9 condition column).
 #line 165
 void AttributeSerializer_CheckAndMendHellfireExploit(
     ActorCommonData & tACD,

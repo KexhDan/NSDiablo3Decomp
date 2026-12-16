@@ -8549,7 +8549,7 @@ static void sPowerAPIFindSingleTarget(
         }
         break;
     default:
-        DisplayInternalError(NULL, "", 5326, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 5384, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
         break;
     }
 
@@ -8721,7 +8721,7 @@ static void sPowerAPIFindMeleeTargets(
         }
         break;
     default:
-        DisplayInternalError(NULL, "", 5642, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 5700, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
         break;
     }
 }
@@ -8923,7 +8923,10 @@ static void sAdjustCapsuleTargetForBonusHeight(
     }
     else
     {
-        vTargetPos.z += (flDeltaZ > 0.0f) ? -flBonusHeight : flBonusHeight;
+        if (flDeltaZ > 0.0f)
+            vTargetPos.z -= flBonusHeight;
+        else
+            vTargetPos.z += flBonusHeight;
     }
 }
 

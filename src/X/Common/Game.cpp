@@ -1417,10 +1417,10 @@ static XLocale DetectFirstInstalledLocale()
 
 
 // line 1413: static void DetectInstalledLocales(blz::vector<int, blz::allocator<int> > & tDetectedLocales, bool bSilent)  [inlined into 2 functions]
-// always_inline: with a plain static the clang 5 inliner defers vector::push_back out of this
-// helper (shouldBeDeferred), the 17-iteration loop then fully unrolls and the helper no longer
-// inlines into its two callers; the original has the loop rolled and push_back inlined.
-static inline __attribute__((always_inline)) void DetectInstalledLocales(blz::vector<int, blz::allocator<int> > & tDetectedLocales, bool bSilent)
+//
+//
+//
+static void DetectInstalledLocales(blz::vector<int, blz::allocator<int> > & tDetectedLocales, bool bSilent)
 {
     //
     //
@@ -1512,10 +1512,7 @@ void ProcessFallbackLanguage(XLocale & eXLocale, const blz::vector<int, blz::all
 }
 
 // line 1508: XLocale FileSystemGetLocale()  [0x71004319e0]
-// NON_MATCHING: only the inlined vector<int>::push_back grow path differs (original `cmp x8,x26; csel x8,x26,x8,lo`
-// reusing the hoisted size+1; ours `csinc x8,x8,x24,hs` plus a `b`/`mov` register shuffle, +8 bytes, 980 vs 972).
-// The shape is fixed inside blz/vector.h (reserve(m_capacity+1) gets nuw on the 63-bit field, so GVN-PRE's copy of
-// ++m_size is not hoisted with it); every other instruction matches.
+// NON_MATCHING: five register moves at the start and in the push_back growth path come in a different order.
 // o02: on DWARF lines 1508-1699 (#line); the 8-indent of rows 1621-1669 (cols 20/13) puts everything after the first
 // find inside `if (... == end)`; locals on their DWARF lines (tUserId 1631 after Initialize 1629, szMountName 1641).
 #line 1508
@@ -1861,7 +1858,7 @@ void OnCloseMissingSystemLocaleOffer(const int32 nUserIndex, LocaleOfferCallback
 
 
 // line 1722 (o02: on DWARF lines 1722-1777 via #line; bPrompt declared after the early returns, DWARF 1742).
-// NON_MATCHING: same push_back grow-path residual as FileSystemGetLocale (csel vs csinc, +8 bytes, 1232 vs 1224).
+
 #line 1722
 bool ShowSystemLocaleAOCOffer(
     const int32 nUserIndex,

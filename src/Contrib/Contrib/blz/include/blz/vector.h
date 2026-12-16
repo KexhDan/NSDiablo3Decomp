@@ -391,7 +391,7 @@ public:
     // line 528
     void push_back(const value_type& x) {
         size_type offset = &x - m_elements;
-        if (m_size == m_capacity)
+        if (size() == capacity())
             reserve(m_capacity + 1);
 
         is_trivially_copy_constructible<T> trivial_copy;
@@ -427,7 +427,7 @@ public:
     // line 572
     void push_back(value_type&& x) {
         size_type offset = &x - m_elements;
-        if (m_size == m_capacity)
+        if (size() == capacity())
             reserve(m_capacity + 1);
 
         is_trivially_move_constructible<T> trivial_move;
