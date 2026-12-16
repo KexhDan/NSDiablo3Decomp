@@ -6078,7 +6078,6 @@ FMOD_SOUND_FORMAT sGetFModSoundFormat(
 
 
 
-// NON_MATCHING: 1476 vs 1460 bytes; block order and the stream-mode branches now follow the original, but our compiler sinks the FMOD_CREATESAMPLE select below sGetFileParameters and computes the "fIsFSB && !fPending" test with cset/and instead of two branches
 static FMOD_SOUND * sCreateFModSound(
     const SNO snoSoundBank,
     const uint32 nSampleIndex,
@@ -6166,23 +6165,7 @@ static FMOD_SOUND * sCreateFModSound(
         tSoundExInfo.numchannels = dwChannels;
     }
 
-    if (eStreamMode != 0)
-    {
-        if (eStreamMode == 1)
-        {
-            if (!sGetFileParameters(tSoundExInfo, snoSoundBank, nSampleIndex, tSoundSample.dwSampleSize, sPath))
-            {
-                return NULL;
-            }
-            char szHeader[3] = " :";
-            szHeader[0] = '2';
-            tSoundExInfo.nonblockthreadid = 1;
-            sPath = CRefString(szHeader) + sPath;
-            pbData = sPath.str();
-        }
-        fmodMode |= FMOD_CREATESTREAM;
-    }
-    else
+    if (eStreamMode == 0)
     {
         if (tSoundSample.GetCompression() == SOUNDCOMPRESSION_NONE)
         {
@@ -6212,20 +6195,37 @@ static FMOD_SOUND * sCreateFModSound(
         sPath = CRefString(szHeader) + sPath;
 
         pbData = sPath.str();
+        // Inference: each branch has its own trace test.
+        if (!fSuppressTracing && CGameGetDebugSoundMode() == DSM_FULL)
+        {
+        }
     }
-
-
-
-
-
-
-
-
-
-
-    if (!fSuppressTracing && CGameGetDebugSoundMode() == DSM_FULL)
+    else
     {
+        fmodMode |= FMOD_CREATESTREAM;
+        if (eStreamMode == 1)
+        {
+            if (!sGetFileParameters(tSoundExInfo, snoSoundBank, nSampleIndex, tSoundSample.dwSampleSize, sPath))
+            {
+                return NULL;
+            }
+            char szHeader[3] = " :";
+            szHeader[0] = '2';
+            tSoundExInfo.nonblockthreadid = 1;
+            sPath = CRefString(szHeader) + sPath;
+            pbData = sPath.str();
+        }
+        if (!fSuppressTracing && CGameGetDebugSoundMode() == DSM_FULL)
+        {
+        }
     }
+
+
+
+
+
+
+
 
 
 
@@ -6260,7 +6260,7 @@ static FMOD_SOUND * sCreateFModSound(
 
     if (fMemCantFail && result == FMOD_ERR_MEMORY)
     {
-        DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+        DisplayInternalError(NULL, "", 6297, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 
 
@@ -6294,7 +6294,7 @@ static FMOD_SOUND * sCreateFModSound(
 
 
 
-    if (fIsFSB && !fPending)
+    if (fIsFSB && fPending == FALSE)
     {
         FMOD_SOUND * ptFModSubSound;
         result = FMOD_Sound_GetSubSound(ptFModSound, 0, &ptFModSubSound);
