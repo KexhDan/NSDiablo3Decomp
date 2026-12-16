@@ -1745,17 +1745,18 @@ bool PreallocateSlow(const char * path, int flags, Blizzard::File::PreallocParms
     return result;
 }
 
-// NON_MATCHING: 8 of 150 instructions. The original zero-extends incrementBytes where it becomes
-// the buffer size (mov w22, w10); this sign-extends it (sxtw x22, w9), which also swaps w9/w10 in
-// the clamp above it. About 45 forms of the clamp were tried; clamping to 100000000 before the
-// std::max gives the zero-extension but tests the two bounds in the wrong order.
+// NON_MATCHING: 2 of 136 instructions. The original stores parms->result = 3 before it sets the return
+// value; here the post-RA scheduler puts the return value first. About 30 ways of returning tried.
+
+
 bool PreallocateSlow(Blizzard::File::Stream stream, Blizzard::File::PreallocParms * parms)
 {
-    int incrementBytes = std::max(1000000, parms != NULL ? parms->interval : 0);
-    if (incrementBytes > 100000000)
-    {
+    int incrementBytes = 1000000;
+    if (parms != NULL && parms->interval > 100000000)
         incrementBytes = 100000000;
-    }
+    else if (parms != NULL && parms->interval > 1000000)
+        incrementBytes = parms->interval;
+
     int64 bytesWritten;
     Blizzard::Util::Buffer<0, char> zeroMemory(incrementBytes);
     Blizzard::String::MemFill(zeroMemory, incrementBytes, 0);
@@ -1768,7 +1769,7 @@ bool PreallocateSlow(Blizzard::File::Stream stream, Blizzard::File::PreallocParm
     {
         while (parms->size > bytesWritten)
         {
-            const int bytesInThisWrite = static_cast<int>(parms->size - bytesWritten > incrementBytes ? incrementBytes : parms->size - bytesWritten);
+            const int bytesInThisWrite = static_cast<int>(incrementBytes < parms->size - bytesWritten ? incrementBytes : parms->size - bytesWritten);
             if (!Blizzard::File::Write(stream, zeroMemory, bytesWritten, bytesInThisWrite, 0))
             {
                 Blizzard::File::SetLastError(9);
