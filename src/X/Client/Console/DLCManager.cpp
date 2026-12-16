@@ -407,7 +407,7 @@ uint32 GetLicenses()
 }
 
 
-// NON_MATCHING: The signed add-on count guard uses cmp #1/b.lt. The target uses cmp #0/b.le.
+
 void RefreshAOC()
 
 {
@@ -437,41 +437,41 @@ void RefreshAOC()
 
 
 
-
-
-
-
-    for (int i = 0; i < nListupCount; ++i)
+    if (nListupCount > 0)
     {
 
-        nn::aoc::AddOnContentIndex nContentIndex = s_atAocListupBuffer[i];
-
-
-        for (const DLCPackageToLicense & tPackageEntry : g_DLCPackageToLicense)
+        // Inference: use the inclusive last index only after the signed count check.
+        const uint32 nLastIndex = static_cast<uint32>(nListupCount - 1);
+        for (int i = 0; static_cast<uint32>(i) <= nLastIndex; ++i)
         {
-            if (tPackageEntry.nContentIndex == nContentIndex)
+
+            nn::aoc::AddOnContentIndex nContentIndex = s_atAocListupBuffer[i];
+
+
+            for (const DLCPackageToLicense & tPackageEntry : g_DLCPackageToLicense)
             {
-                AddContent(tPackageEntry.szDLCPackageID);
-                break;
+                if (tPackageEntry.nContentIndex == nContentIndex)
+                {
+                    AddContent(tPackageEntry.szDLCPackageID);
+                    break;
+                }
             }
+
+
+            szMountName = GetAOCMountName(nContentIndex);
+
+
+            size_t nCacheSize = 0;
+            nn::fs::QueryMountAddOnContentCacheSize(&nCacheSize, nContentIndex);
+
+            void * const pMountCacheBuffer = malloc(nCacheSize);
+
+            s_tAocMountCacheBuffers[nContentIndex] = { nCacheSize, pMountCacheBuffer };
+
+            nn::Result tResult = nn::fs::MountAddOnContent(
+                szMountName.str(), nContentIndex, pMountCacheBuffer, nCacheSize);
         }
-
-
-        szMountName = GetAOCMountName(nContentIndex);
-
-
-        size_t nCacheSize = 0;
-        nn::fs::QueryMountAddOnContentCacheSize(&nCacheSize, nContentIndex);
-
-        void * const pMountCacheBuffer = malloc(nCacheSize);
-
-        s_tAocMountCacheBuffers[nContentIndex] = { nCacheSize, pMountCacheBuffer };
-
-        nn::Result tResult = nn::fs::MountAddOnContent(
-            szMountName.str(), nContentIndex, pMountCacheBuffer, nCacheSize);
     }
-
-
 }
 
 bool GetLicenseContentIndex(ConsoleLicense uLicense, int64_t & nContentIndex)
