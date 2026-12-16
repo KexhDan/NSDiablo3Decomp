@@ -5009,11 +5009,11 @@ static void sParticleSystemRainRender(
 
     ParticleSystemRenderUpdateParams tParams;
     sParticleSystemRenderUpdateParamsInitialize(tParams);
-
     tParams.dwFlags = 0;
-
+    tParams.flScale = 1.0f;
     if (pdefParticle->nFacing != PARTICLE_FACING_BILLBOARD && pdefParticle->nFacing != PARTICLE_FACING_FULL_SCREEN && pdefParticle->nFacing != PARTICLE_FACING_GROUND_PROJECTION)
     {
+
 
 
         tParams.dwFlags |= 2;
@@ -5424,7 +5424,7 @@ static void sParticleSystemRenderUpdateRain(
         ptGlobals->tParticleCounts.nSystemVisibleCount++;
     }
     ptParticleSystem->nDrawCount = ptGlobals->nRainNumInstances;
-    ptGlobals->tParticleCounts.nParticleVisibleCount += ptParticleSystem->GetParticleCount() * ptGlobals->nRainNumInstances;
+    ptGlobals->tParticleCounts.nParticleVisibleCount += ptGlobals->nRainNumInstances * ptParticleSystem->GetParticleCount();
 
     sParticleSystemRainRender(ptParticleSystem, ptGlobals->nRainNumInstances, ptGlobals->wvRainInstanceOffsets, dispList);
 }
@@ -5481,7 +5481,7 @@ static void sParticleSystemRenderUpdateRainRipple(
 
     float flHalfWidth = cwdRippleMapWidth * 0.5f;
     Vector3D wpBoundsMin(wpPlayerPos.x - flHalfWidth, wpPlayerPos.y - flHalfWidth, 0.0f);
-    Vector3D wpBoundsMax(wpPlayerPos.x + flHalfWidth, wpPlayerPos.y + flHalfWidth, 0.0f);
+    Vector3D wpBoundsMax(wpPlayerPos.x + flHalfWidth, wpPlayerPos.y + flHalfWidth, wvBoxSize.z);
 
     int32 nNumInstances = 0;
     Vector3D wvInstanceOffsets[64];
@@ -5499,7 +5499,7 @@ static void sParticleSystemRenderUpdateRainRipple(
 
 
 
-// NON_MATCHING: 5624 vs 5604 bytes; same ordered calls, five extra instructions/spill differences around rain tiling; tried faithful unlock scope and nested allocation guards.
+
 static void sParticleSystemRenderUpdate(
     ParticleSystem * ptParticleSystem,
     const Camera & cam,
@@ -5701,7 +5701,7 @@ static void sParticleSystemRenderUpdate(
                         tDetails.tParticle.nNumInstances = 0;
                         tDetails.tParticle.pwvInstanceOffsets = NULL;
 
-                        tHeader.SetDist(Vector3D::DistanceSquared(ptParticleSystem->wp, cam.cmState.transform.wp));
+                        tHeader.SetDist(Vector3D::DistanceSquared(cam.cmState.transform.wp, ptParticleSystem->wp));
                         tHeader.SetRectFromPoint(ptParticleSystem->wp);
                         dispList.SubmitRenderable(tRenderable);
                         if (pdispListReflection)
@@ -5714,8 +5714,8 @@ static void sParticleSystemRenderUpdate(
                                 if (CameraComputeSphereVisibility(tCamera, ptParticleSystem->wsBounds))
                                 {
                                     float flDist = tPlane.ContainsPoint(ptParticleSystem->wsBounds.wpCenter);
-                                    if (flDist <= ptParticleSystem->wsBounds.wdRadius + 6.0 &&
-                                        flDist >= -ptParticleSystem->wsBounds.wdRadius)
+                                    if (!(flDist > ptParticleSystem->wsBounds.wdRadius + 6.0 ||
+                                        flDist < -ptParticleSystem->wsBounds.wdRadius))
                                     {
                                         pdispListReflection[i].SubmitRenderable(tRenderable);
                                     }

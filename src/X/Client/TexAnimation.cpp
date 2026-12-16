@@ -541,9 +541,12 @@ TexAnimMatrixType TexAnimGetTexMatrix(Matrix4x4 & mTex, const TexAnimParams * pt
             mTex._31 = 0.0f; mTex._32 = 0.0f; mTex._33 = 1.0f; mTex._34 = 0.0f;
             mTex._41 = tTexAnimState.flUTrans;
             mTex._42 = tTexAnimState.flVTrans;
+            mTex._43 = 0.0f;
+            mTex._44 = 1.0f;
+            eMatrixType = TAMT_ROTATE_TRANSLATE;
         } else {
-            float flCosRot;
             float flSinRot;
+            float flCosRot;
             if (tTexAnimState.aRot != 0.0f) {
                 flCosRot = Math::Cos(tTexAnimState.aRot);
                 flSinRot = Math::Sin(tTexAnimState.aRot);
@@ -567,12 +570,14 @@ TexAnimMatrixType TexAnimGetTexMatrix(Matrix4x4 & mTex, const TexAnimParams * pt
             mTex._13 = 0.0f; mTex._14 = 0.0f;
             mTex._23 = 0.0f; mTex._24 = 0.0f;
             mTex._31 = 0.0f; mTex._32 = 0.0f; mTex._33 = 1.0f; mTex._34 = 0.0f;
-            mTex._41 = flTranslateX * mTex._11 + flTranslateY * mTex._21 + 0.5f;
-            mTex._42 = flTranslateX * mTex._12 + flTranslateY * mTex._22 + 0.5f;
+            float a = flTranslateX * mTex._11, b = flTranslateY * mTex._21, c = flTranslateX * mTex._12, d = flTranslateY * mTex._22;
+            float y = c + d, x = a + b;
+            mTex._41 = x + 0.5f;
+            mTex._42 = y + 0.5f;
+            mTex._43 = 0.0f;
+            mTex._44 = 1.0f;
+            eMatrixType = TAMT_ROTATE_TRANSLATE;
         }
-        mTex._43 = 0.0f;
-        mTex._44 = 1.0f;
-        eMatrixType = TAMT_ROTATE_TRANSLATE;
         break;
 
     case TEXANIMTYPE_FRAMEBYFRAME: {
@@ -617,11 +622,6 @@ TexAnimMatrixType TexAnimGetTexMatrix(Matrix4x4 & mTex, const TexAnimParams * pt
     }
     return eMatrixType;
 }
-
-
-
-
-
 
 
 
