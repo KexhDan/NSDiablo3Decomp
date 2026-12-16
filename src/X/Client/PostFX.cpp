@@ -3856,10 +3856,10 @@ void PostFXResolveMSAADepthTarget(const SNO snoDestTexture)
             case 2:
                 snoShader = GlobalSNOGet(GLOBALSNO_POSTFX_COPY_DEPTH_MS2_SHADER);
                 break;
-            case 4:
-            case 8:
-                snoShader = GlobalSNOGet(GLOBALSNO_POSTFX_COPY_DEPTH_MS4_SHADER);
-                break;
+            case 4: snoShader = GlobalSNOGet(GLOBALSNO_POSTFX_COPY_DEPTH_MS4_SHADER); break;
+            case 8: snoShader = GlobalSNOGet(GLOBALSNO_POSTFX_COPY_DEPTH_MS4_SHADER); break;
+
+
             case 16:
                 snoShader = GlobalSNOGet(GLOBALSNO_POSTFX_COPY_DEPTH_MS8_SHADER);
                 break;

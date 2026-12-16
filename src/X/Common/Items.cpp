@@ -12118,18 +12118,18 @@ CRefString ItemGetAttacksPerSecond(const ActorCommonData & tACD,
 static LPCTSTR sAttribTooltipDelimiter(
     const AttribTooltipInfo & tInfo)
 {
-    switch (tInfo.eAttribType)
-    {
-    case TAT_UTILITY:
-        return "{icon:bullet} ";
-    case TAT_LEGENDARY:
-        return "{icon:bullet2} ";
-    case TAT_CONSOLE:
-        return "{icon:bullet3} ";
-    default:
-        return "{icon:bullet} ";
-    }
+    // Both 2.7.7 callers index the three string pointers at 0x10aeab0.
+    static LPCTSTR const arDelimiters[] = {
+        "{icon:bullet} ", "{icon:bullet2} ", "{icon:bullet3} "
+    };
+    if (tInfo.eAttribType >= TAT_UTILITY && tInfo.eAttribType <= TAT_CONSOLE)
+        return arDelimiters[tInfo.eAttribType - TAT_UTILITY];
+    return "{icon:bullet} ";
 }
+
+
+
+
 
 
 
@@ -12175,7 +12175,20 @@ static BOOL sDisplayFractionalValues(const AttribTooltipInfo & tInfo, AttribGrou
 
 
 
-// NON_MATCHING: 2120 vs 2112 bytes; the inlined sAttribTooltipDelimiter switch lowers to compare/select where the original builds a 3-entry lookup table (TAT_UTILITY case kept although it equals the default).
+// Inference: skip these keys here because the jewel tooltip formats their unlock ranks separately.
+static inline __attribute__((always_inline)) void sGetJewelKeysToSkip(
+    ScopedItemDefinitionLockR & pdefItem, blz::vector<FastAttribKey> & keys)
+{
+    if (pdefItem->nJewelSecondaryEffectUnlockRank > 0)
+        keys.push_back(MakeAttribKey(pdefItem->tJewelSecondaryEffectAttribute.eAttribute,
+            pdefItem->tJewelSecondaryEffectAttribute.nParam));
+    if (pdefItem->unk_2d0 > 0)
+        keys.push_back(MakeAttribKey(pdefItem->unk_2b8.eAttribute, pdefItem->unk_2b8.nParam));
+    if (pdefItem->unk_2f0 > 0)
+        keys.push_back(MakeAttribKey(pdefItem->unk_2d8.eAttribute, pdefItem->unk_2d8.nParam));
+}
+
+#line 12132
 static int32 sGetAttributeDescriptions(
     const ActorCommonData & tACD,
     CRefString & usFullAttribString,
@@ -12205,14 +12218,10 @@ static int32 sGetAttributeDescriptions(
     }
 
 
-    FastAttribKey tAttribKeyToSkip = ATTRIBUTE_NONE;
+    blz::vector<FastAttribKey> arKeysToSkip;
     ScopedItemDefinitionLockR pdefItem(tACD.hGB.gbid);
-    if (pdefItem &&
-        ItemIsUpgradeableJewel(tACD) &&
-        pdefItem->nJewelSecondaryEffectUnlockRank > 0)
-    {
-        tAttribKeyToSkip = MakeAttribKey(pdefItem->tJewelSecondaryEffectAttribute.eAttribute, pdefItem->tJewelSecondaryEffectAttribute.nParam);
-    }
+    if (pdefItem && ItemIsUpgradeableJewel(tACD))
+        sGetJewelKeysToSkip(pdefItem, arKeysToSkip);
 
     for (int32 i = 0; i < nNumTooltipAttribs; i++)
     {
@@ -12221,13 +12230,13 @@ static int32 sGetAttributeDescriptions(
 
 
 
-
-        if (tAttribKeyToSkip.nValue != -1)
+        if (!arKeysToSkip.empty())
         {
             BOOL bSkip = FALSE;
             for (int32 k = 0; k < 3; k++)
             {
-                if (tInfo.arKey[k] != FastAttribKey(ATTRIBUTE_NONE) && tAttribKeyToSkip == tInfo.arKey[k])
+                if (tInfo.arKey[k] != FastAttribKey(ATTRIBUTE_NONE) &&
+                    blz::find(arKeysToSkip.begin(), arKeysToSkip.end(), tInfo.arKey[k]) != arKeysToSkip.end())
                 {
                     bSkip = TRUE;
                     break;
@@ -12350,6 +12359,10 @@ static int32 sGetAttributeDescriptions(
 
 
 
+
+
+
+
 static BOOL sResolveValueTagForPowerBonuses(
     const ActorCommonData *,
     AttribGroupID idFastAttribMin,
@@ -12416,7 +12429,7 @@ static BOOL sResolveValueTagForPowerBonuses(
 }
 
 
-
+// NON_MATCHING: 2504 vs 2496 bytes. Register allocation differs in the inlined vector growth.
 static void sItemGetPowerBonusAttributeDescriptions(
     CRefString & usOutput,
     CRefString & usClassOutput,
@@ -12454,13 +12467,13 @@ static void sItemGetPowerBonusAttributeDescriptions(
     }
 
 
-    FastAttribKey tAttribKeyToSkip = ATTRIBUTE_NONE;
+    blz::vector<FastAttribKey> arKeysToSkip;
     if (ptACDItem && ItemIsUpgradeableJewel(*ptACDItem))
     {
         ScopedItemDefinitionLockR pdefItem(ptACDItem->hGB.gbid);
-        if (pdefItem && pdefItem->nJewelSecondaryEffectUnlockRank > 0)
+        if (pdefItem)
         {
-            tAttribKeyToSkip = MakeAttribKey(pdefItem->tJewelSecondaryEffectAttribute.eAttribute, pdefItem->tJewelSecondaryEffectAttribute.nParam);
+            sGetJewelKeysToSkip(pdefItem, arKeysToSkip);
         }
     }
 
@@ -12488,12 +12501,10 @@ static void sItemGetPowerBonusAttributeDescriptions(
 
 
 
-            if (tAttribKeyToSkip.nValue != ATTRIBUTE_NONE)
+            if (!arKeysToSkip.empty() &&
+                blz::find(arKeysToSkip.begin(), arKeysToSkip.end(), tKey) != arKeysToSkip.end())
             {
-                if (tAttribKeyToSkip == tKey)
-                {
-                    continue;
-                }
+                continue;
             }
 
             CRefString usPrefix = sLinePrefix;
@@ -12600,6 +12611,8 @@ static void sItemGetPowerBonusAttributeDescriptions(
         }
     }
 }
+
+
 
 
 
@@ -12774,6 +12787,23 @@ extern "C" void sub_710050d0e0(const ActorCommonData & tACD, int32 nUnlockRank,
     }
 }
 
+// Inference: ITEM_UNK_30 identifies Soul Shards here, from the SoulShardUnknownLevel label.
+static inline void sAppendSoulShardRank(
+    const ActorCommonData & tACD, int32 nRank, CRefString & usFullAttribString)
+{
+    if (tACD.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) < nRank)
+    {
+        const CRefString usFormat = StringListFetch(
+            GlobalSNOGet(GLOBALSNO_STRINGLIST_UI_TOOLTIPS), "SoulShardUnknownLevel");
+        RGBAColor rgbaColor = FontGetColorForFontSpecifier(FONTCOLOR_LEGENDARY, FALSE);
+        (void)rgbaColor;  // The original fetches the color but never applies it to this line.
+        usFullAttribString += "{icon:bullet2} ";
+        usFullAttribString += LocalizedSprintf(usFormat,
+            UnicodeText::FormatNumber(nRank, TRUE, FNS_NORMAL, FALSE).str(), NULL);
+        usFullAttribString += "\n";
+    }
+}
+#line 12730
 CRefString ItemGetAttributeDescriptions(
     const ActorCommonData & tACD,
     const PlayerClass ePlayerClass,
@@ -12784,9 +12814,9 @@ CRefString ItemGetAttributeDescriptions(
     BOOL bWantPrimarySecondaryTagsTitles,
     ACDID idACDPlayer)
 {
+    // 2.7.7 locks the item definition here and checks the Ethereal flag again at each break.
+    sub_7100505c00(tACD);
     CRefString sDelimiter("{icon:bullet} ");
-
-
 
     CRefString sUtilityDelimiter("{icon:bullet} ");
 
@@ -12941,38 +12971,13 @@ CRefString ItemGetAttributeDescriptions(
 
     if (nNumSecondary > 0 || usPassivePowerString.Length() || usPassivePowerClassString.Length())
     {
-        if (nNumSecondary > 0 && bHasPrimaryTag && bWantPrimarySecondaryTags)  // operand order inferred from the original test order (machine code)
+        if (nNumSecondary > 0 && bHasPrimaryTag && bWantPrimarySecondaryTags && !sub_7100505c00(tACD))
         {
-
-
-
-
-
-
-
             usFullAttribString += "{icon:Console_InventoryBreak2}\n";
-
-
-
-
-
-
-
-
-
-
         }
 
         usFullAttribString += strSecondary;
     }
-
-
-
-
-
-
-
-
 
     if (ItemIsUpgradeableJewel(tACD))
     {
@@ -12984,10 +12989,19 @@ CRefString ItemGetAttributeDescriptions(
                 &pdefItem->tJewelSecondaryEffectAttribute, gbidItem, sUtilityDelimiter,
                 ePlayerClass, idACDPlayer, usPassivePowerString);
         }
+        if (pdefItem && pdefItem->unk_2d0 > 0)
+        {
+            sub_710050d0e0(tACD, pdefItem->unk_2d0, &pdefItem->unk_2b8, gbidItem,
+                sUtilityDelimiter, ePlayerClass, idACDPlayer, usPassivePowerString);
+        }
+        if (pdefItem && pdefItem->unk_2f0 > 0)
+        {
+            sub_710050d0e0(tACD, pdefItem->unk_2f0, &pdefItem->unk_2d8, gbidItem,
+                sUtilityDelimiter, ePlayerClass, idACDPlayer, usPassivePowerString);
+        }
     }
 
-
-
+#line 12944
     LegendaryGemNameCallbackData tLegendaryGemNameData;
 
 
@@ -13003,7 +13017,8 @@ CRefString ItemGetAttributeDescriptions(
 
     if (nNumLegendary > 0 || usPassivePowerString.Length() || usPassivePowerClassString.Length() || tLegendaryGemNameData.bFoundLegendaryGem)
     {
-        usFullAttribString += "{icon:Console_InventoryBreak2}\n";
+        if (!sub_7100505c00(tACD))
+            usFullAttribString += "{icon:Console_InventoryBreak2}\n";
         usFullAttribString += tLegendaryGemNameData.sLegendaryGemName;
         usFullAttribString += strLegendary;
         usFullAttribString += usPassivePowerString;
@@ -13015,17 +13030,20 @@ CRefString ItemGetAttributeDescriptions(
 
     if (nNumTrailing > 0 || strTrailing.Length() || usPowerBonusClassString.Length())
     {
-        usFullAttribString += "{icon:Console_InventoryBreak2}\n";
+        if (!sub_7100505c00(tACD))
+            usFullAttribString += "{icon:Console_InventoryBreak2}\n";
 
         usFullAttribString += strTrailing;
         usFullAttribString += usPowerBonusClassString;
     }
 
+    if (sub_71004f71e0(tACD))
+    {
+        for (int32 i = 0; i < 3; ++i)
+            sAppendSoulShardRank(tACD, i + 1, usFullAttribString);
+    }
 
-
-
-
-
+#line 12982
     if (bDisplayItemRanges)
     {
         FastAttribGroupDelete(idAttribGroupMax);
@@ -13394,7 +13412,7 @@ CRefString ItemGetGemDescriptions(const ActorCommonData & tACD,
 
 
 
-// NON_MATCHING: 1900 bytes both, 400/475 differ (branch threading at 13159-13170 and register allocation); fixing the line layout of 13249/13260 and of the inlined ItemGetLegendaryPower/ItemIsUpgradeableJewel changed nothing.
+// 2.7.7 groups non-legendary tooltip lines before the legendary lines.
 void ItemGetPassivePowerAttributeDescriptions(
     CRefString & usOutput,
     CRefString & usClassOutput,
@@ -13420,26 +13438,20 @@ void ItemGetPassivePowerAttributeDescriptions(
         {
             idFastAttribCurrent = ptACDItem->idFastAttrib;
         }
+        if (idFastAttribCurrent == ATTRIBGROUPID_INVALID)
+            return;
     }
-
-
-
-
-
-
-    if (idFastAttribCurrent == ATTRIBGROUPID_INVALID)
-    {
+    else if (idFastAttribMin == ATTRIBGROUPID_INVALID)
         return;
-    }
 
 
-    FastAttribKey tAttribKeyToSkip = ATTRIBUTE_NONE;
+    blz::vector<FastAttribKey> arKeysToSkip;
     if (ptACDItem && ItemIsUpgradeableJewel(*ptACDItem))
     {
         ScopedItemDefinitionLockR pdefItem(ptACDItem->hGB.gbid);
-        if (pdefItem && pdefItem->nJewelSecondaryEffectUnlockRank > 0)
+        if (pdefItem)
         {
-            tAttribKeyToSkip = MakeAttribKey(pdefItem->tJewelSecondaryEffectAttribute.eAttribute, pdefItem->tJewelSecondaryEffectAttribute.nParam);
+            sGetJewelKeysToSkip(pdefItem, arKeysToSkip);
         }
     }
 
@@ -13448,9 +13460,10 @@ void ItemGetPassivePowerAttributeDescriptions(
     {
         snoExtractablePower = ItemGetLegendaryPower(ptACDItem->hGB.gbid);
     }
-    BOOL bItemHasExtractableLegendaryPower = ptACDItem && snoExtractablePower != SNO_NONE;
+    BOOL bItemHasExtractableLegendaryPower = snoExtractablePower != SNO_NONE;
 
     SNO snoItemPassivePowerStringList = GlobalSNOGet(GLOBALSNO_STRINGLIST_ITEM_PASSIVE_POWER_DESCRIPTIONS);
+    blz::vector<CRefString> arBonus, arClassBonus, arLegendary, arClassLegendary;
 
     FastAttribIterator tIt(idFastAttribMax == ATTRIBGROUPID_INVALID ? idFastAttribCurrent : idFastAttribMax, TRUE);
     while (FastAttribIterate(tIt))
@@ -13467,12 +13480,10 @@ void ItemGetPassivePowerAttributeDescriptions(
         CRefString sStringListLabel;
         if (eAttribute == ATTRIBUTE_ITEM_POWER_PASSIVE)
         {
-            if (tAttribKeyToSkip.nValue != ATTRIBUTE_NONE)
+            if (!arKeysToSkip.empty() &&
+                blz::find(arKeysToSkip.begin(), arKeysToSkip.end(), tKey) != arKeysToSkip.end())
             {
-                if (tAttribKeyToSkip == tKey)
-                {
-                    continue;
-                }
+                continue;
             }
 
             sStringListLabel = AttribToString(eAttribute);
@@ -13480,7 +13491,7 @@ void ItemGetPassivePowerAttributeDescriptions(
 
 
             CRefString usTip(uszDelimiter ? uszDelimiter : "{icon:bullet2} ");
-            if (bItemHasExtractableLegendaryPower)
+            if (ptACDItem && bItemHasExtractableLegendaryPower)
             {
                 usTip = "{icon:bullet_poweravailableforextract} ";
 
@@ -13508,7 +13519,12 @@ void ItemGetPassivePowerAttributeDescriptions(
 
             if (eColoringType == TTVC_NORMAL_COLORING)
             {
+                // 2.7.7 fetches the default before checking the power tag.
                 RGBAColor rgbaColor = FontGetColorForFontSpecifier(FONTCOLOR_LEGENDARY, FALSE);
+                if (PowerGeneralTagGetBool(snoParam, TAG_POWER_TOOLTIP_TEXT_IS_NON_LEGENDARY))
+                    rgbaColor = FontGetColorForFontSpecifier(FONTCOLOR_BONUS, FALSE);
+                else
+                    rgbaColor = FontGetColorForFontSpecifier(FONTCOLOR_LEGENDARY, FALSE);
                 Set_Text_Color(usTip, rgbaColor);
             }
 
@@ -13545,15 +13561,21 @@ void ItemGetPassivePowerAttributeDescriptions(
 
                     int32 nCopyPos = 0;
                     CHAR szValueFormatSpecifier[64];
-                    for (; nCopyPos == 0 || (szValueStart[nCopyPos - 1] != nEndChar && szValueStart[nCopyPos]); ++nCopyPos)
+                    for (;; ++nCopyPos)
                     {
-                        szValueFormatSpecifier[nCopyPos] = szValueStart[nCopyPos];
-                    }
-
-
-                    if (szValueStart[nCopyPos] == '%')
-                    {
-                        szValueFormatSpecifier[nCopyPos++] = '%';
+                        LPCSTR pValue = szValueStart + nCopyPos;
+                        if (nCopyPos)
+                        {
+                            if (pValue[-1] == nEndChar)
+                            {
+                                if (*pValue == '%')
+                                    szValueFormatSpecifier[nCopyPos++] = '%';
+                                break;
+                            }
+                            if (!*pValue)
+                                break;
+                        }
+                        szValueFormatSpecifier[nCopyPos] = *pValue;
                     }
 
                     szValueFormatSpecifier[nCopyPos] = 0;
@@ -13571,21 +13593,35 @@ void ItemGetPassivePowerAttributeDescriptions(
 
             usTip += "\n";
 
-            if (eClassRestriction == PLAYER_CLASS_NONE)
+            if (PowerGeneralTagGetBool(snoParam, TAG_POWER_TOOLTIP_TEXT_IS_NON_LEGENDARY))
             {
-                usOutput += usTip;
+                if (eClassRestriction == PLAYER_CLASS_NONE)
+                    arBonus.push_back(usTip);
+                else
+                    arClassBonus.push_back(usTip);
             }
+            else if (eClassRestriction == PLAYER_CLASS_NONE)
+                arLegendary.push_back(usTip);
             else
-            {
-                usClassOutput += usTip;
-            }
+                arClassLegendary.push_back(usTip);
         }
     }
+
+    // Both bonus groups go to the main output. Only class-specific legendary lines use usClassOutput.
+    for (auto tip : arBonus)
+        usOutput += tip.str();
+    for (auto tip : arClassBonus)
+        usOutput += tip.str();
+    for (auto tip : arLegendary)
+        usOutput += tip.str();
+    for (auto tip : arClassLegendary)
+        usClassOutput += tip.str();
 }
 
 
 
 
+#line 13542
 static void sAggregateMinMaxValue(
     AttribGroupID idAttribGroup,
     const FastAttribKey & tKey,
@@ -13726,7 +13762,7 @@ void ItemUpdateMinMaxAttributeStats(
 
 
 
-// NON_MATCHING: 2904/2864 bytes; delimiter lowers to comparisons instead of original string table; explicit default and trailing fallback tried.
+
 CRefString ItemGetAttributeTip(
     LPCTSTR sLinePrefix,
     AttribGroupID idFastAttribMin,

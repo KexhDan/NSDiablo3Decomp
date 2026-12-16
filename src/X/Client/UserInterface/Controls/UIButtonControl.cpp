@@ -843,7 +843,7 @@ void UIButton::LeftHitRegion()
 
 
 
-// NON_MATCHING: register allocation swaps x21/x22 (fPassToBaseClass pointer vs. return value).
+
 BOOL UIButton::sInput(
     const BufferedInput & tInput,
     BOOL & fPassToBaseClass )
@@ -869,6 +869,19 @@ BOOL UIButton::sInput(
     case INPUTMSG_LEFTTRIGGER:
     case INPUTMSG_RIGHTTRIGGER:
     case INPUTMSG_CONTROLLERBUTTONDOWN:
+        if ( IsEnabled() && ( ( m_nUIAction != -1 && Controller::ActionButtonMatch( m_nUIAction, tInput ) ) || ( m_nUIActionAlt != -1 && Controller::ActionButtonMatch( m_nUIActionAlt, tInput ) ) ) )
+        {
+            fPassToBaseClass = FALSE;
+            if ( m_pfnClickPredicate == NULL || m_pfnClickPredicate( GetID() ) )
+            {
+                m_dwButtonDownOverrideTime = CGameGetRealTicks() + KEY_BUTTON_DOWN_TIME;
+                SetButtonState( m_eButtonState, TRUE, FALSE );
+                sRunOnClickFunction( ATT_ONCLICK, FALSE );
+                sRunOnClickFunction( sgtConsoleButtonAttributes[tInput.tBufControllerData.eInputButton], FALSE );
+            }
+            return TRUE;
+        }
+        break;
     case INPUTMSG_CONTROLLERBUTTONREPEAT:
         if ( IsEnabled() && ( ( m_nUIAction != -1 && Controller::ActionButtonMatch( m_nUIAction, tInput ) ) || ( m_nUIActionAlt != -1 && Controller::ActionButtonMatch( m_nUIActionAlt, tInput ) ) ) )
         {
@@ -886,19 +899,6 @@ BOOL UIButton::sInput(
     }
     return FALSE;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
