@@ -8,7 +8,7 @@ struct Plane {
 
     void Set(const Vector3D& wp, const Vector3D& _wvNormal) {  // line 25
         wvNormal = _wvNormal;
-        wdD = -Vector3D::DotProduct(wvNormal, wp);
+        wdD = -Vector3D::DotProduct(_wvNormal, wp);
     }
 
     void Set(const Vector3D& wp0, const Vector3D& wp1, const Vector3D& wp2) {

@@ -450,14 +450,14 @@ void dmTCCollider::Collide(dmManifold * pManifold,
 
 
 				// Inference: operator*/test spelling only (see doubts); semantics from CFG: skip if edge has a neighbour and angle >= -2deg.
-				if (m_triangleA.m_aWingIndices[i] != -1 && angle >= -0.034906585f)
+				if (m_triangleA.m_aWingIndices[i] != -1 && angle >= -0.0349065885f)
 				{
 					continue;
 				}
 
 
 
-				if (m_triangleA.m_aWingIndices[i] != -1 && angle < 0.034906585f)
+				if (m_triangleA.m_aWingIndices[i] != -1 && angle < 0.0349065885f)
 				{
 
 					dm_vec4 c = axisB; // Inference: the original reuses the spilled axisB (str q7, [sp] at 361; ldr q25, [sp] feeds the 453 dot).
@@ -624,8 +624,8 @@ void dmTCCollider::Collide(dmManifold * pManifold,
 			return;
 		}
 		// Inference: featureB/typeB from the csel/cinc at +0xe04..0xe10 (indexBs[0] if uniqueCountB == 1 else 0; typeB vertex(2)/edge(1)); triangleIndex from the str wzr in the 631 copy.
-		fp.featureB = uniqueCountB == 1 ? output.cache.indexBs[0] : 0;
-		fp.typeB = uniqueCountB == 1 ? dmFeature::e_vertex : dmFeature::e_edge;
+		if (uniqueCountB == 1) { fp.featureB = output.cache.indexBs[0]; fp.typeB = dmFeature::e_vertex; }
+		else { fp.featureB = 0; fp.typeB = dmFeature::e_edge; }
 		fp.triangleIndex = 0;
 
 

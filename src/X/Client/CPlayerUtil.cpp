@@ -1301,7 +1301,7 @@ BOOL NavZoneCollideSweptPoint(const NavCellHandle &, const Vector2D &, const Vec
 #line 47
 const float WALL_COSANG = 0.5f;
 #line 47
-// NON_MATCHING: 1380/1380 bytes; five multiply/register operand differences in inherited Plane::Set; tried collision-place then current-intersection destination initialization.
+
 void CPlayerUtilPlayerClick(
     const Player * ptPlayer,
     const IVector2D & p,
