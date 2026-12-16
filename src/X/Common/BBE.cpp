@@ -584,7 +584,7 @@ BOOL BBEEvaluate(
 
 		case BBE_OP_NEG:
 			{
-				float a = tBBE.Pop().asFloat;
+				float a = tBBE.nOperands > 0 ? tBBE.Pop().asFloat : tBBE.defaultVal.asFloat;
 
 				tBBE.Push((FourBytes){ .asFloat = -a });
 			}

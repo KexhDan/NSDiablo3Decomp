@@ -256,31 +256,35 @@ BOOL Achievements::IsAchievementHardcoreByCriteria(AchievementId idAchievement) 
     }
     return FALSE;
 }
-// NON_MATCHING: 2.7.7 branches on the set and duplicates the partition computation per branch with the key spilled to the stack (ours selects the static data with csel)
+// NON_MATCHING: 216/220 bytes. The two partition paths and stack key match in the caller,
+// but the standalone lookup shares the table pointer move across the two cycle lengths.
 AchievementId Achievements::GetSeasonJourneyRankSeriesTail(uint32 nAchievementSet, uint32 nSeasonId) const
 {
     if (!nSeasonId)
         return INVALID_ACHIEVEMENT_ID;
-    AchievementsEngine::AchievementsStaticData * ptStaticData = nAchievementSet ? &m_pStaticDataFile[1] : m_pStaticDataFile;
+    AchievementsEngine::AchievementsStaticData * ptStaticData = GetStaticDataFile();
+    if (nAchievementSet)
+        ++ptStaticData;
     uint32 seasonPartition = GetSeasonDataPartition(nSeasonId);
     AchievementsEngine::SeasonJourneyRankTailsMap::const_iterator it = ptStaticData->GetSeasonJourneyRankTails().find(seasonPartition);
     if (it == ptStaticData->GetSeasonJourneyRankTails().end())
         return INVALID_ACHIEVEMENT_ID;
     return it->second;
 }
-// NON_MATCHING: inlines GetSeasonJourneyRankSeriesTail, which differs as above (branch-duplicated partition computation)
 AchievementId Achievements::GetHighestEarnedSeasonJourneyAchievement(uint32 nAchievementSet, uint32 nSeasonId, const GameAccountHandle & gameAccountId, AchievementsInterface * ptAchievementsInterface)
 {
     AchievementId idSeasonJourneyRank = INVALID_ACHIEVEMENT_ID;
     AchievementId idSeasonJourneyRankTail = GetSeasonJourneyRankSeriesTail(nAchievementSet, nSeasonId);
     if (ptAchievementsInterface && idSeasonJourneyRankTail)
     {
+        // Inference: the record and the lookup use the same 0/1 set value.
+        const uint32 achievementSet = nAchievementSet == 1;
         AchievementId idCurrentSeriesAchievement = idSeasonJourneyRankTail;
         const AchievementDefinition * ptDef;
         while ((ptDef = GetAchievementDefinition(idCurrentSeriesAchievement)) != NULL)
         {
-            AchievementRecord tRecord(nAchievementSet == 1);
-            bool bAchievementEarned = ptAchievementsInterface->FindAwardedAchievement(gameAccountId, nAchievementSet == 1, idCurrentSeriesAchievement, tRecord);
+            AchievementRecord tRecord(achievementSet);
+            bool bAchievementEarned = ptAchievementsInterface->FindAwardedAchievement(gameAccountId, achievementSet, idCurrentSeriesAchievement, tRecord);
             if (idSeasonJourneyRank == INVALID_ACHIEVEMENT_ID && bAchievementEarned)
                 idSeasonJourneyRank = ptDef->m_id;
             else if (!bAchievementEarned)

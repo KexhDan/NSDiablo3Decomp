@@ -203,8 +203,14 @@ extern "C" uint32 sub_710023edd0(uint32 node)
     return (reinterpret_cast<uintptr_t>(found) - reinterpret_cast<uintptr_t>(first)) / sizeof(*first);
 }
 
-// Probably: notify the player and replay the glow animation for each newly unlocked node.
-// NON_MATCHING: two instructions differ. The original has the mask before the bit in both tests (tst w20, w8; and w8, w23, w8).
+// Inference: read unlock flags from a single 32-bit word. Out-of-range nodes have no bit.
+static bool sIsNodeUnlocked(uint32 nodes, uint32 node)
+{
+    const uint32 word = node < 32 ? nodes : 0;
+    return (word & (1u << (node & 31))) != 0;
+}
+
+// Inference: notify the player and replay the glow animation for each newly unlocked node.
 extern "C" void sub_710023ee30(BOOL notify)
 {
     ACDID id = LocalPlayerACDGet();
@@ -213,10 +219,9 @@ extern "C" void sub_710023ee30(BOOL notify)
     uint32 previous = unk_71017ff43c;
     if (notify && previous != nodes)
     {
-        for (uint32 node = 0; node < 32; ++node)
+        for (uint32 node = 0; node != 32; ++node)
         {
-            uint32 bit = 1u << node;
-            if ((nodes & bit) && !(previous & bit))
+            if (sIsNodeUnlocked(nodes, node) && !sIsNodeUnlocked(previous, node))
             {
                 sub_71003d0b70(id, sub_71004b8b50(node));
                 UIID glow = sub_710023e8a0(sub_710023edd0(node));
