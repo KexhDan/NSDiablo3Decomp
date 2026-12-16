@@ -1788,7 +1788,18 @@ typedef OnlineService::Callback<void (BOOL)> GetProfileNamesTaskCallback;
 class GetProfileNamesBatchTask : public PresenceTask
 {
 public:
-    GetProfileNamesBatchTask(PresenceManagerInternal * ptPresenceManager, blz::shared_ptr<GetProfileNamesBatchHandler> ptBatchHandler, GetProfileNamesTaskCallback pfnCallback);
+    GetProfileNamesBatchTask(PresenceManagerInternal * ptPresenceManager, blz::shared_ptr<GetProfileNamesBatchHandler> ptBatchHandler, GetProfileNamesTaskCallback pfnCallback)
+        // (1816)
+        : PresenceTask(ptPresenceManager)
+        , m_bStarted(FALSE)
+        , m_tAsyncContext()
+        , m_nNumRequested(0)
+        , m_ptBatchHandler(ptBatchHandler)
+        , m_pfnCallback(pfnCallback)
+        , m_nidOwner(ptPresenceManager->GetUserId())
+    {
+    }
+
     virtual ~GetProfileNamesBatchTask();
     virtual void Start();
     virtual void OnCancel();
@@ -1805,22 +1816,6 @@ private:
     nn::account::Uid m_nidOwner;  // 0x6468
 };
 GetProfileNamesBatchTask::~GetProfileNamesBatchTask() {}
-
-
-GetProfileNamesBatchTask::GetProfileNamesBatchTask(PresenceManagerInternal * ptPresenceManager, blz::shared_ptr<GetProfileNamesBatchHandler> ptBatchHandler, GetProfileNamesTaskCallback pfnCallback)
-    // (1816)
-    : PresenceTask(ptPresenceManager)
-    , m_bStarted(FALSE)
-    , m_tAsyncContext()
-    , m_nNumRequested(0)
-    , m_ptBatchHandler(ptBatchHandler)
-    , m_pfnCallback(pfnCallback)
-    , m_nidOwner(ptPresenceManager->GetUserId())
-{
-}
-
-
-
 
 
 void GetProfileNamesBatchTask::Start()
@@ -1941,7 +1936,6 @@ Task::Status GetProfileNamesBatchTask::GetStatus()
 
 
 }}  namespace { using namespace Console::Online;
-// NON_MATCHING: the handler still differs in its task callback lifetime.
 // Preserve the original third argument in the callback ABI, even though
 // the handler reads the batch results rather than bSuccess.
 #if defined(MATCHING_HACK_NX_CLANG)
