@@ -2891,25 +2891,25 @@ void StepText::Update(
                             }
                         }
 
-                        switch (tObjective.eObjectiveType)
+                        if (tObjective.eObjectiveType == OBJECTIVE_KILL_MONSTER_FROM_FAMILY ||
+                            tObjective.eObjectiveType == OBJECTIVE_KILL_ANY_MONSTER_IN_LEVEL_AREA)
                         {
-                        case OBJECTIVE_KILL_MONSTER_FROM_FAMILY:
-                        case OBJECTIVE_KILL_ANY_MONSTER_IN_LEVEL_AREA:
                             tEntry.m_nCurrentCount = tObjData.m_nState;
                             tEntry.m_nDesiredCount = tObjective.nParam2;
-                        case OBJECTIVE_KILL_ELITE_PACK_IN_LEVEL_AREA:
-                            if (tObjective.eObjectiveType == OBJECTIVE_KILL_ELITE_PACK_IN_LEVEL_AREA && tObjective.nParam2 >= 2)
-                            {
-                                tEntry.m_nCurrentCount = tObjData.m_nState;
-                                tEntry.m_nDesiredCount = tObjective.nParam2;
-                            }
-                            break;
-
-
-                        case OBJECTIVE_HAD_CONVERSATION:
-                            gtTutorialMgr.ShowTutorial(UIWND_OBJHUD, GlobalSNOGet(GLOBALSNO_TUTORIAL_OPEN_WORLD_QUEST_COMPLETE), NULL, TRUE);
-                            break;
                         }
+
+                        if (tObjective.eObjectiveType == OBJECTIVE_KILL_ELITE_PACK_IN_LEVEL_AREA &&
+                            tObjective.nParam2 >= 2)
+                        {
+                            tEntry.m_nCurrentCount = tObjData.m_nState;
+                            tEntry.m_nDesiredCount = tObjective.nParam2;
+                        }
+
+                        if (tObjective.eObjectiveType == OBJECTIVE_HAD_CONVERSATION)
+                        {
+                            gtTutorialMgr.ShowTutorial(UIWND_OBJHUD, GlobalSNOGet(GLOBALSNO_TUTORIAL_OPEN_WORLD_QUEST_COMPLETE), NULL, TRUE);
+                        }
+
                         if (tObjData.m_fChanged)
                             tObjData.m_fChanged = FALSE;
                     }
