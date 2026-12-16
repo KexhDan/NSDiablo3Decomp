@@ -136,12 +136,14 @@ class DataReferenceTests(unittest.TestCase):
         def table(*numbers):
             return struct.pack(f'<{len(numbers)}I', *numbers)
 
-        def check(target, guard, original, load=0xB8687920):  # ldr w0, [x9, x8, lsl #2]
+        def check(target, guard, original, *load):
+            load = load or (0xB8687920,)  # ldr w0, [x9, x8, lsl #2]
+
             def code(at, address):
                 before = fixtures.words(0xB9400028, 0x7100091F, 0x540000A8) if guard else b''  # x8 = 0 to 2
                 at += len(before)
                 return before + fixtures.words(fixtures.adrp(at, address, 9),
-                                               0x91000129 | (address & 0xFFF) << 10, load, fixtures.RET,
+                                               0x91000129 | (address & 0xFFF) << 10, *load, fixtures.RET,
                                                fixtures.RET)
             other = table(18000, 18000, 36000, 18000, 144000)
             return self.check(code(0x1000, RODATA), code(0x2000, target),
@@ -156,6 +158,17 @@ class DataReferenceTests(unittest.TestCase):
                     self.assert_wrong(result, reason)
                 else:
                     self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
+        # The index may be multiplied before the load: sbfiz x10, x8, #2, #32; ldr w0, [x9, x10].
+        for target, reason in ((0x20, None), (0x24, 'different values'), (0x2C, 'different values')):
+            with self.subTest(multiplied=hex(target)):
+                result = check(RODATA + target, True, numbers, 0x937E7D0A, 0xB86A6920)
+                if reason:
+                    self.assert_wrong(result, reason)
+                else:
+                    self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
+        # Multiplied by 8 instead, it reads past what the check allows for.
+        result = check(RODATA + 0x20, True, numbers, 0x937D7D0A, 0xB86A6920)
+        self.assertEqual((result['status'], result['unverified_data']), ('ok', [hex(RODATA)]))
         # Without a certain limit on the index, the first number proves nothing.
         for target in (0x20, 0x24, 0x2C):
             with self.subTest(unlimited=hex(target)):
