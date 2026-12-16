@@ -11,6 +11,7 @@
 #include "../../../Common/GameBalance.h"
 #include "../../../Common/GlobalSNO.h"
 #include "../../../Common/Player.h"
+#include "../../../Common/Protobuf/Leaderboard.pb.h"
 #include "../../../Common/SNO/SNOFiles.h"
 #include "../../../Sigma/RefString.h"
 #include "UIConsoleUtils.h"
@@ -217,5 +218,17 @@ extern "C" void sub_710019bab0(Unk19b630 * pThis, const Player * ptPlayer)
     {
         GBID gbidPower = ptPlayer->tHeroStateData.tSavedData.gbidLegendaryPowers[i];
         sub_710019b0b0(pThis->unk_00[i], gbidPower, bFourthSlotUnlocked, -1, TRUE);
+    }
+}
+
+// Refresh the four Kanai power slots from an inspected hero snapshot.
+extern "C" void sub_710019bb60(Unk19b630 * pThis, const D3::Leaderboard::HeroSnapshot & tHero, int32 nClass, BOOL bIsMale)
+{
+    BOOL bFourthSlotUnlocked = tHero.gbid_legendary_powers_size() == 4 && tHero.gbid_legendary_powers(3) != -1;
+    UI_GetWindowFromID(pThis->unk_28).SetActive(bFourthSlotUnlocked);
+    for (int32 i = 0; i < 4; i++)
+    {
+        GBID gbidPower = i < tHero.gbid_legendary_powers_size() ? tHero.gbid_legendary_powers(i) : -1;
+        sub_710019b0b0(pThis->unk_00[i], gbidPower, bFourthSlotUnlocked, nClass, bIsMale);
     }
 }
