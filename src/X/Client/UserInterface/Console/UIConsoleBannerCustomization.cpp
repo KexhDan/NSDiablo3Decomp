@@ -1096,14 +1096,14 @@ void SetRenderBannerDataSelection(Console::BannerDataType eBannerDataType, int32
             Console::sgtBannerCustomizationGlobals.ptBanner->nSigilAccent = nDataIndex;
         }
         break;
-    case Console::BANNERDATA_BACKGROUND_COLOR:
-        {
-            Console::sgtBannerCustomizationGlobals.ptBanner->nBackgroundColorIndex = nDataIndex;
-        }
-        break;
     case Console::BANNERDATA_PATTERN_COLOR:
         {
             Console::sgtBannerCustomizationGlobals.ptBanner->nPatternColorIndex = nDataIndex;
+        }
+        break;
+    case Console::BANNERDATA_BACKGROUND_COLOR:
+        {
+            Console::sgtBannerCustomizationGlobals.ptBanner->nBackgroundColorIndex = nDataIndex;
         }
         break;
     case Console::BANNERDATA_SIGIL_COLOR:
