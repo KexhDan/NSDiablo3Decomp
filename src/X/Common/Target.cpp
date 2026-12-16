@@ -306,17 +306,16 @@ BOOL Target::IsInWorld() const {
 
 
 
-// NON_MATCHING: 700 vs 704 bytes. In the shared PowerPlaceToNavMeshHandle tail the original keeps
-// &tPlace in x21 across the call and loads tPlace.wp.x through it; ours rematerialises the
-// address and loads from this + 8.
+
+
+
 BOOL Target::GetNavPlace(NavPlace & tNavPlace) const {
     switch (eType) {
     case TT_POINT:
         if (!PowerPlaceToNavMeshHandle(tPlace, tNavPlace.tNavMeshHandle)) {
             return FALSE;
         }
-        tNavPlace.tPlace = tPlace;
-        return TRUE;
+        break;
 
     case TT_ACTOR: {
         ActorCommonData * ptACDTarget = ACDTryToGet(idACDTarget);
@@ -343,13 +342,15 @@ BOOL Target::GetNavPlace(NavPlace & tNavPlace) const {
         if (!PowerPlaceToNavMeshHandle(tPlace, tNavPlace.tNavMeshHandle)) {
             return FALSE;
         }
-        tNavPlace.tPlace = tPlace;
-        return TRUE;
+        break;
     }
 
     default:
         return FALSE;
     }
+
+    tNavPlace.tPlace = tPlace;
+    return TRUE;
 }
 
 
