@@ -9,9 +9,9 @@ option(D3_USE_LATEPIPE "Load the clang 5.0.1 late-GlobalOpt plugin (toolchain/la
 # Weak-provider link (toolchain/weak-providers.json): the COMDAT providers observed in the
 # 2.6.2 / clang 5.0.1 build. Other versions link directly with lld (first copy wins).
 option(D3_WEAK_PROVIDERS "Link through toolchain/weak_provider_link.py (2.6.2 only)" ON)
-# Mixed-compiler builds (2.7.7). Lua, BlizzardProtoBuf, DemonWare and OggVorbis are
-# byte-identical between 2.6.2 and 2.7.7: Blizzard linked them prebuilt, so they keep the
-# 2.6.2 recipe (clang 5.0.1, LatePipe, the Lua backend). tools/build.py builds them first
+# Mixed-compiler builds (2.7.7). Lua, BlizzardProtoBuf, DemonWare and OggVorbis
+# mostly match 2.6.2 and use its compiler (clang 5.0.1, LatePipe, the Lua backend).
+# Apply any proven version-specific owner flags below. tools/build.py builds them first
 # with D3_LIBRARY_SET=legacy-only into build/<version>-legacy, then the main build uses
 # exclude-legacy and links those objects from D3_LEGACY_OBJECT_DIR.
 set(D3_LIBRARY_SET "all" CACHE STRING "all | legacy-only | exclude-legacy")
@@ -174,6 +174,17 @@ if(MIDDLEWARE_SOURCES)
     set_source_files_properties(${OGGVORBIS_SOURCES} PROPERTIES
         COMPILE_OPTIONS "--target=aarch64-linux;-std=gnu89;-funsigned-char;-ffast-math"
         INCLUDE_DIRECTORIES "${OGGVORBIS_ROOT}/libogg/include;${OGGVORBIS_ROOT}/libvorbis/include;${OGGVORBIS_ROOT}/libvorbis/lib;${OGGVORBIS_ROOT}/libtheora/include")
+    # 2.7.7 smallft uses vectorized FFT loops; the 2.6.2 owner uses scalar loops.
+    if(D3_LIBRARY_SET STREQUAL "legacy-only")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${PROJECT_SOURCE_DIR}/tools/config.toml")
+        file(STRINGS "${PROJECT_SOURCE_DIR}/tools/config.toml" D3_SMALLFT_SIMD_VERSION
+            REGEX "^[ 	]*default_version[ 	]*=[ 	]*\"2[.]7[.]7\"")
+        if(D3_SMALLFT_SIMD_VERSION)
+            set_property(SOURCE "${OGGVORBIS_ROOT}/libvorbis/lib/smallft.c"
+                APPEND PROPERTY COMPILE_OPTIONS -mimplicit-float)
+        endif()
+    endif()
     # LibTomCrypt 1.10 / LibTomMath 0.38, pristine upstream source (see
     # src/Contrib/Contrib/DemonWare/external/README.md). The original objects have no DWARF
     # and were built unoptimised by an LLVM older than 3.9. Stock clang does not reproduce it;
