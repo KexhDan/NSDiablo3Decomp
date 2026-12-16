@@ -4924,7 +4924,7 @@ void Impl::UpdateEquipped()
     m_clientItems.Copy(tNewClientItems);
 }
 
-// NON_MATCHING: 2624 vs 2616 bytes; crafter-map loop register allocation, spills and branch scheduling differ; retained DWARF loop/statement order (one variant).
+
 void Impl::UpdateCrafters()
 {
     Blizzard::Lock::ScopedMutex scopedLock(tClientCrit);
@@ -4952,28 +4952,28 @@ void Impl::UpdateCrafters()
         tNewClientCrafters.SetAt_Tracked(tCrafterInfo, 1);
     }
 
-    POS pos = tNewClientCrafters.GetStartAssoc();
+    POS pos = m_clientCrafters.GetStartAssoc();
     CrafterInfo tCrafterInfo;
     while (pos)
     {
+        m_clientCrafters.GetNextAssocKey(pos, tCrafterInfo);
+        if (!tNewClientCrafters.LookupPtr(tCrafterInfo))
+        {
+            tRemovedClientCrafters.push_back(tCrafterInfo);
+        }
+    }
+    pos = tNewClientCrafters.GetStartAssoc();
+    while (pos)
+    {
         tNewClientCrafters.GetNextAssocKey(pos, tCrafterInfo);
-
         if (!m_clientCrafters.LookupPtr(tCrafterInfo))
         {
             tAddedClientCrafters.push_back(tCrafterInfo);
         }
     }
 
-    pos = m_clientCrafters.GetStartAssoc();
-    while (pos)
-    {
-        m_clientCrafters.GetNextAssocKey(pos, tCrafterInfo);
 
-        if (!tNewClientCrafters.LookupPtr(tCrafterInfo))
-        {
-            tRemovedClientCrafters.push_back(tCrafterInfo);
-        }
-    }
+
 
     uint32 nCount = tRemovedClientCrafters.size();
     for (uint32 i = 0; i < nCount; ++i)
