@@ -4508,7 +4508,7 @@ void Impl::SetAct(
 
 
 
-// NON_MATCHING: 3792 vs 3796 bytes; locals/stack layout and hireling loop bound (5) now agree with the DWARF, remaining difference is register allocation: the original spills one more register pair (frame 0x170 vs 0x160) and lays out the two GetStartAssoc scans in the opposite order.
+// The 2.7.7 preload visits all four cube slots and collects removals before additions.
 void Impl::UpdateSkills()
 {
     Blizzard::Lock::ScopedMutex scopedLock(tClientCrit);
@@ -4548,7 +4548,7 @@ void Impl::UpdateSkills()
             }
         }
 
-        for (int32 i = 0; i < 3; ++i)
+        for (int32 i = 0; i < 4; ++i)
         {
             GBID gbidLegendaryItem = PlayerGetLegendaryPowerInSlot(*ptPlayer, i);
             if (gbidLegendaryItem != GBID_NONE)
@@ -4599,19 +4599,8 @@ void Impl::UpdateSkills()
         }
     }
 
-    POS pos = tNewClientSkills.GetStartAssoc();
+    POS pos = m_clientSkills.GetStartAssoc();
     SkillInfo tSkillInfo;
-    while (pos)
-    {
-        tNewClientSkills.GetNextAssocKey(pos, tSkillInfo);
-
-        if (!m_clientSkills.LookupPtr(tSkillInfo))
-        {
-            tAddedClientSkills.push_back(tSkillInfo);
-        }
-    }
-
-    pos = m_clientSkills.GetStartAssoc();
     while (pos)
     {
         m_clientSkills.GetNextAssocKey(pos, tSkillInfo);
@@ -4619,6 +4608,17 @@ void Impl::UpdateSkills()
         if (!tNewClientSkills.LookupPtr(tSkillInfo))
         {
             tRemovedClientSkills.push_back(tSkillInfo);
+        }
+    }
+
+    pos = tNewClientSkills.GetStartAssoc();
+    while (pos)
+    {
+        tNewClientSkills.GetNextAssocKey(pos, tSkillInfo);
+
+        if (!m_clientSkills.LookupPtr(tSkillInfo))
+        {
+            tAddedClientSkills.push_back(tSkillInfo);
         }
     }
 
