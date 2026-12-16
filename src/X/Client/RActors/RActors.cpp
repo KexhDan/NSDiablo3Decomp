@@ -7841,7 +7841,7 @@ void RActorRemoveCosmeticBuff(RActor * ptRActor, const CosmeticItemType eType, c
         sRActorRemoveCosmeticBuff(ptRActor, eType);
 }
 
-// NON_MATCHING: 9060 vs 9056 bytes; calls, constants, control flow and jump tables match. HIDDEN/ALPHA_ATTACHMENTS cases (7965/7972) reload ptRActor/dwFlags per case in the original, ours tail-merges them; XP prefetch (8391/8413) converts the old value before the < 0.1 test. Tried ternary, && order and nested ifs.
+extern "C" BOOL sub_7100733800(AutoPowerDefinitionR, int32);
 void RActorsACDAttributeChanged(
     ActorCommonData & tACD,
     FastAttribKey tKey,
@@ -8341,9 +8341,9 @@ void RActorsACDAttributeChanged(
                 const ExperienceTable & tExpTable = ptGameBalDef->tExperienceTable;
                 uint64 nXPToLevel = tExpTable.ptExperienceLevels[nLevel - 1].nDeltaXP;
                 double fOOXPToLevel = 1.0 / nXPToLevel;
-                double fOldValue = AttribValueToInt(tOldValue) * fOOXPToLevel;
-                double fValue = AttribValueToInt(tValue) * fOOXPToLevel;
-                if (fValue < 0.1 && fOldValue > 0.1)
+                int32 nOldValue = AttribValueToInt(tOldValue);
+                int32 nValue = AttribValueToInt(tValue);
+                if (nValue * fOOXPToLevel < 0.1 && nOldValue * fOOXPToLevel > 0.1)
                 {
 
                     SNOName snoName(EFFECTGROUP_SNO, "g_levelUp");
@@ -8363,9 +8363,9 @@ void RActorsACDAttributeChanged(
                 const ExperienceTableAlt & tExpTableAlt = ptGameBalDef->tExperienceTableAlt;
                 uint64 nXPToLevel = tExpTableAlt.ptExperienceLevelsAlt[Math::Min(nLevel, (int32)HERO_ALT_LEVEL_REPEAT_INDEX)].nDeltaXP;
                 double fOOXPToLevel = 1.0 / nXPToLevel;
-                double fOldValue = AttribValueToInt(tOldValue) * fOOXPToLevel;
-                double fValue = AttribValueToInt(tValue) * fOOXPToLevel;
-                if (fValue < 0.1 && fOldValue > 0.1)
+                int32 nOldValue = AttribValueToInt(tOldValue);
+                int32 nValue = AttribValueToInt(tValue);
+                if (nValue * fOOXPToLevel < 0.1 && nOldValue * fOOXPToLevel > 0.1)
                 {
 
                     SNOName snoName(EFFECTGROUP_SNO, "g_levelUp");
@@ -8937,8 +8937,9 @@ void RActorsACDAttributeChanged(
             SNO snoPower = KeyGetParam(tKey);
             if (PowerBuffIsDisplayed(snoPower, nBuffIndex) ||
                 PowerBuffShowsActiveOnSkillButton(snoPower, nBuffIndex) ||
+                PowerBuffShowsDurationOnSkillButton(snoPower, nBuffIndex) ||
                 PowerBuffMergesTooltip(snoPower, nBuffIndex) ||
-                PowerBuffShowsDurationOnSkillButton(snoPower, nBuffIndex))
+                sub_7100733800(snoPower, nBuffIndex))
             {
                 UIBuffs::HandleBuffCountAttributeChange(tValue, snoPower, nBuffIndex, tACD);
             }
@@ -8946,7 +8947,8 @@ void RActorsACDAttributeChanged(
             if (UIMinimap::CanShowBuff(snoPower, nBuffIndex))
             {
                 UIBuffs::HandleBuffCountAttributeChange(tValue, snoPower, nBuffIndex, tACD);
-                UIMinimap::HandleBuffCountAttributeChange(tValue, snoPower, nBuffIndex, tACD);
+                if (PlayerIsLocal(tACD.id))
+                    UIMinimap::HandleBuffCountAttributeChange(tValue, snoPower, nBuffIndex, tACD);
             }
         }
         break;
@@ -9148,12 +9150,20 @@ void RActorsACDAttributeChanged(
 
                 if (nCount >= 4)
                 {
-                    GameplayPrefs & tGameplayPrefs = Prefs::GetMutableGameplayPrefs();
-                    if (!tGameplayPrefs.GetSkillElectiveMode() && !Tutorial::PlayerHasSeen(*PlayerGetByACD(tACD.id), GlobalSNOGet(GLOBALSNO_TUTORIAL_ELECTIVE_MODE_P6)))
+                    const Player * ptPlayer = PlayerGetByACD(tACD.id);
+                    if (ACDIsHireling(tACD))
+                        ptPlayer = tACD.GetPetOwnerPlayer();
+                    if (ptPlayer)
                     {
-                        tGameplayPrefs.SetUseElectiveMode(TRUE);
+                        GameplayPrefs & tGameplayPrefs = Prefs::GetMutableGameplayPrefs();
+                        BOOL bElectiveMode = tGameplayPrefs.GetSkillElectiveMode();
+                        BOOL bHasSeen = Tutorial::PlayerHasSeen(*ptPlayer, GlobalSNOGet(GLOBALSNO_TUTORIAL_ELECTIVE_MODE_P6));
+                        if (!bElectiveMode && !bHasSeen)
+                        {
+                            tGameplayPrefs.SetUseElectiveMode(TRUE);
 
-                        gtTutorialMgr.ShowTutorial(GetUIIDNone(), GlobalSNOGet(GLOBALSNO_TUTORIAL_ELECTIVE_MODE_P6), NULL, TRUE);
+                            gtTutorialMgr.ShowTutorial(GetUIIDNone(), GlobalSNOGet(GLOBALSNO_TUTORIAL_ELECTIVE_MODE_P6), NULL, TRUE);
+                        }
                     }
                 }
             }
@@ -15395,6 +15405,7 @@ static void sRActorPlayHitSound(
     }
 }
 
+extern "C" BOOL sub_7100505c00(const ActorCommonData & tACDItem);
 #line 9315
 static void sRActorPlayHaloSound(
     const RActor * ptRActor)
@@ -15410,55 +15421,62 @@ static void sRActorPlayHaloSound(
     }
 
 
-    ItemQualityLevel eIQL = ItemGetDisplayedQualityLevel(tACD);
-    if (tACD.IsItem() && ItemHasLabel(tACD.hGB.gbid, ITL_COLLECTIBLE))
+    if (sub_7100505c00(tACD))
     {
-        snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_COLLECTIBLE_LANDING);
+        snoHaloSound = GlobalSNOGet(GLOBALSNO_UNK_218);
     }
-    else if ((eIQL >= IQL_MAGIC_AFFIX_START && eIQL <= IQL_MAGIC_AFFIX_END) || eIQL == IQL_SPECIAL)
+    else
     {
-        snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_MAGIC_LANDING);
-    }
+        ItemQualityLevel eIQL = ItemGetDisplayedQualityLevel(tACD);
+        if (tACD.IsItem() && ItemHasLabel(tACD.hGB.gbid, ITL_COLLECTIBLE))
+        {
+            snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_COLLECTIBLE_LANDING);
+        }
+        else if ((eIQL >= IQL_MAGIC_AFFIX_START && eIQL <= IQL_MAGIC_AFFIX_END) || eIQL == IQL_SPECIAL)
+        {
+            snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_MAGIC_LANDING);
+        }
 
-    else if (eIQL >= IQL_RARE_AFFIX_START && eIQL <= IQL_RARE_AFFIX_END)
-    {
-        snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_RARE_LANDING);
-    }
-    else if (eIQL == IQL_DISPLAY_AS_SET_ITEM)
-    {
-        if (ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING_PLAN_LEGENDARY))
+        else if (eIQL >= IQL_RARE_AFFIX_START && eIQL <= IQL_RARE_AFFIX_END)
         {
             snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_RARE_LANDING);
         }
-        else
+        else if (eIQL == IQL_DISPLAY_AS_SET_ITEM)
         {
+            if (ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING_PLAN_LEGENDARY))
+            {
+                snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_RARE_LANDING);
+            }
+            else
+            {
 
-			ChromaEffects::TriggerItemDropEffect(ItemGetDisplayNameColor(IQL_DISPLAY_AS_SET_ITEM));
-            snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_SET_LANDING);
+                ChromaEffects::TriggerItemDropEffect(ItemGetDisplayNameColor(IQL_DISPLAY_AS_SET_ITEM));
+                snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_SET_LANDING);
+            }
         }
+        else if (eIQL == IQL_LEGENDARY)
+        {
+            if (ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING) ||
+                ItemHasLabel(tACD.hGB.gbid, ITL_ORNAMENT) ||
+                ItemHasLabel(tACD.hGB.gbid, ITL_TIERED_RIFT_KEY) ||
+                ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING_PLAN_LEGENDARY))
+            {
+                snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_RARE_LANDING);
+            }
+            else
+            {
+
+                ChromaEffects::TriggerItemDropEffect(ItemGetDisplayNameColor(IQL_LEGENDARY));
+                snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_LEGENDARY_LANDING);
+            }
+        }
+
+
+
+
+
+
     }
-    else if (eIQL == IQL_LEGENDARY)
-    {
-        if (ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING) ||
-            ItemHasLabel(tACD.hGB.gbid, ITL_ORNAMENT) ||
-            ItemHasLabel(tACD.hGB.gbid, ITL_TIERED_RIFT_KEY) ||
-            ItemHasLabel(tACD.hGB.gbid, ITL_CRAFTING_PLAN_LEGENDARY))
-        {
-            snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_RARE_LANDING);
-        }
-        else
-        {
-
-			ChromaEffects::TriggerItemDropEffect(ItemGetDisplayNameColor(IQL_LEGENDARY));
-            snoHaloSound = GlobalSNOGet(GLOBALSNO_SOUND_LEGENDARY_LANDING);
-        }
-    }
-
-
-
-
-
-
     sRActorPlaySound(ptRActor, snoHaloSound);
 }
 
@@ -15529,7 +15547,7 @@ static void sRActorHandleDeathEffects(
 }
 
 #line 9750
-// NON_MATCHING: 5800/5800 bytes, 29/1450 instructions differ. The compiler places the item-effect call after the halo-sound quality tests at +0x1498. The original places it before them.
+
 void RActorPlayEffectFromMessage(
     const RActorID idRActor,
     const EffectType eEffectType,
@@ -15622,9 +15640,17 @@ void RActorPlayEffectFromMessage(
         // case labels without rows of their own: the jump table sends 1, 27, 49, 52, 55, 58 to the shared sRActorHandleDeathEffects call
         case EFFECT_DEATH:
         case EFFECT_DEATH_DISINTEGRATE:
+            sRActorHandleDeathEffects(ptRActor);
+            break;
         case EFFECT_DEATH_PULVERIZE:
+            sRActorHandleDeathEffects(ptRActor);
+            break;
         case EFFECT_DEATH_HOLY:
+            sRActorHandleDeathEffects(ptRActor);
+            break;
         case EFFECT_DEATH_LAVA:
+            sRActorHandleDeathEffects(ptRActor);
+            break;
         case EFFECT_DEATH_SPIRIT:
             sRActorHandleDeathEffects(ptRActor);
             break;
@@ -16029,17 +16055,17 @@ void RActorPlayEffectFromMessage(
 
         case EFFECT_ITEM_ELEMENTAL_EFFECT:
         {
-   ActorCommonData *ptACD = ACDTryToGet(ptRActor->idACD);
+            RActor & tRActor = *ptRActor;
+            ActorCommonData *ptACD = ACDTryToGet(tRActor.idACD);
             if (!ptACD)
             {
-
-    ptRActor->eItemEffectType = ITEM_EFFECT_TYPE_NONE; ptRActor->nItemEffectLevel = -1;
+                tRActor.eItemEffectType = ITEM_EFFECT_TYPE_NONE; tRActor.nItemEffectLevel = -1;
             }
             else
             {
-             ACDGetItemEffectTypeAndLevel(*ptACD, ptRActor->eItemEffectType, ptRActor->nItemEffectLevel, TRUE, FALSE);
+                ACDGetItemEffectTypeAndLevel(*ptACD, tRActor.eItemEffectType, tRActor.nItemEffectLevel, TRUE, FALSE);
             }
-            RActorAddWeaponElementalEffects(ptRActor);
+            RActorAddWeaponElementalEffects(&tRActor);
             break;
         }
 
@@ -16110,6 +16136,7 @@ void RActorPlayEffectFromMessage(
             break;
 
         default:
+#line 10423
 			DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             break;
 	}
