@@ -639,10 +639,12 @@ BOOL UITransmute::DoTransmute( Player * ptPlayer )
             if ( ptACDItem )
             {
 
-                if ( y > 0 &&
-                     GetItemACDIDInGridSlot( IVector2D( x, y - 1 ) ) == idACDItem )
+                if ( y > 0 )
                 {
-                    continue;
+                    if ( GetItemACDIDInGridSlot( IVector2D( x, y - 1 ) ) == idACDItem )
+                    {
+                        continue;
+                    }
                 }
 
 

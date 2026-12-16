@@ -180,7 +180,6 @@ uint32 TagNameToTag(const CRefString & sTag, TagBases eTagBase) {
     return (uint32)-1;
 }
 // Original line 624. This is a separate call from AxeTagGetSNOName.
-// Preserve the existing invalid-tag fallback; the original reports a fatal error.
 __attribute__((noinline)) SNO AxeTagToStringListSNO(const AxeTagType eTagType) {
     switch (eTagType) {
     case AXETAGTYPE_GIZMO_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_GIZMOS);
@@ -188,6 +187,7 @@ __attribute__((noinline)) SNO AxeTagToStringListSNO(const AxeTagType eTagType) {
     case AXETAGTYPE_MINIMAP_NAME_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_MINIMAP);
     case AXETAGTYPE_SET_DUNGEON_DESCRIPTION_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_SET_DUNGEON_DESCRIPTIONS);
     case AXETAGTYPE_SET_DUNGEON_TITLE_LABEL: return GlobalSNOGet(GLOBALSNO_STRINGLIST_SET_DUNGEON_TITLES);
-    default: return -1;
+    default:
+        DisplayInternalError(NULL, "", 635, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
     }
 }
