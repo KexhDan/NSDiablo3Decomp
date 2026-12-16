@@ -294,7 +294,7 @@ void dmPrismaticJoint::InitVelocityConstraints(const dmBody * pBodyA, const dmBo
     }
 }
 
-// NON_MATCHING: 1004 versus 996 bytes; no calls. The first 125 instructions (through the limit block) are identical. From the angular block (389) on, the original interleaves the four IJa dmMul33 products (418-421) with the angular update and the 403/404 dot products; ours schedules them later and needs d8/d9 (save/restore = the 8 bytes). Operand orders and negations re-spelled from columns (327, 331, 332, 342-343, 354, 382-383, 403-404 dmDot3(vB - vA, T/U) with tab columns 27/36/57, 422-423) and dmMul33/dmDot3 on their DWARF shape compiled to identical code.
+// Inference: each row multiplies both negated velocity errors before summing.
 void dmPrismaticJoint::SolveVelocityConstraints(dmSolverData * pData, const dmJoint * pBase)
 {
     dm_int32 islandIndexA = pBase->m_islandIndexA;
@@ -401,11 +401,11 @@ void dmPrismaticJoint::SolveVelocityConstraints(dmSolverData * pData, const dmJo
 
 
         dm_vec4 jv1 = dmDot3(vB - vA, T) + dmDot3(m_Ja11, wA) + dmDot3(m_Ja12, wB);
-        dm_vec4 jv2 = dmDot3(vB - vA, U) + dmDot3(m_Ja21, wA) + dmDot3(m_Ja22, wB);
+        dm_vec4 jv2 = dmDot3(vB - vA, U) + dmDot3(wA, m_Ja21) + dmDot3(m_Ja22, wB);
 
 
-        dm_vec4 lambda1 = dmV4(m_mass11) * -jv1 - dmV4(m_mass12) * jv2;
-        dm_vec4 lambda2 = dmV4(m_mass12) * -jv1 - dmV4(m_mass22) * jv2;
+        dm_vec4 lambda1 = dmV4(m_mass11) * -jv1 + dmV4(m_mass12) * -jv2;
+        dm_vec4 lambda2 = dmV4(m_mass12) * -jv1 + dmV4(m_mass22) * -jv2;
         m_impulse1 += dmGetX(lambda1);
         m_impulse2 += dmGetX(lambda2);
 
@@ -429,7 +429,7 @@ void dmPrismaticJoint::SolveVelocityConstraints(dmSolverData * pData, const dmJo
     pData->aVelocities[islandIndexB].w = wB;
 }
 
-// NON_MATCHING: 4940 versus 4940 bytes, frame 0x1a0 as the original (o02: one-line mass11/12/22 declaration and "a * -e + b * e" lambdas at 595-598 from columns removed 28 bytes and the 0x20 extra frame). About 1140 instructions differ by register numbering and load scheduling only (opcode counts equal but 2 str/ldp versus stp/ldr and 2 mov versus movi zero); the original DIE order loads xB/qB before xA/qA and keeps no location for C (539) and mass12 (595).
+// 2.7.7 uses rA in all three xB + rA - xA terms, including the limit at 437c68.
 void dmPrismaticJoint::SolvePositionConstraints(dmSolverData * pData, const dmJoint * pBase)
 {
     dm_int32 islandIndexA = pBase->m_islandIndexA;
@@ -461,7 +461,7 @@ void dmPrismaticJoint::SolvePositionConstraints(dmSolverData * pData, const dmJo
         dm_vec4 V = dmMul33(Ra, localFrameA.rz);
 
 
-        m_Jma1 = -dmCross(xB + rB - xA, V);
+        m_Jma1 = -dmCross(xB + rA - xA, V);
         m_Jma2 = dmCross(rB, V);
 
         dm_vec4 IJma1 = dmMul33(invIA, m_Jma1);
@@ -580,8 +580,8 @@ void dmPrismaticJoint::SolvePositionConstraints(dmSolverData * pData, const dmJo
         dm_vec4 error2 = dmDot3(worldU, pR);
 
 
-        m_Ja11 = -dmCross(xB + rB - xA, worldT); m_Ja12 = dmCross(rB, worldT);
-        m_Ja21 = -dmCross(xB + rB - xA, worldU); m_Ja22 = dmCross(rB, worldU);
+        m_Ja11 = -dmCross(xB + rA - xA, worldT); m_Ja12 = dmCross(rB, worldT);
+        m_Ja21 = -dmCross(xB + rA - xA, worldU); m_Ja22 = dmCross(rB, worldU);
 
 
         dm_vec4 IJa11 = dmMul33(invIA, m_Ja11);
@@ -608,9 +608,9 @@ void dmPrismaticJoint::SolvePositionConstraints(dmSolverData * pData, const dmJo
 
 
 #line 596
-        // Columns 28/38/47 on 597 and 598: "a * -e + b * e" (the original spelling).
+        // Inference: both rows apply the error1 term first, as in the velocity solve.
         dm_vec4 lambda1 = mass11 * -error1 + mass12 * error2;
-        dm_vec4 lambda2 = mass22 * -error2 + mass12 * error1;
+        dm_vec4 lambda2 = mass12 * error1 + mass22 * -error2;
 
 
         dm_vec4 P = lambda1 * worldT + lambda2 * worldU;
