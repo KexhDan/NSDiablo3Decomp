@@ -349,21 +349,21 @@ static BOOL sQuestRangeEvaluate(
     }
     switch (eAct)
     {
+    case ACT_INVALID:
+        if (pResult) *pResult = QRR_INVALID;
+        return FALSE;
     case ACT_OPEN_WORLD:
-        // Inference: both eAct compares share row 349:13 (the column of eAct in `switch (eAct)`), so a switch.
-
-
-
-
-
         if (sQuestStepIsAnActEndpoint(snoEndQuest, pdefQuestRange->arQuestRanges[nRangeIdx].tEnd.nStepUID))
         {
             return TRUE;
         }
         break;
-    case ACT_INVALID:
-        if (pResult) *pResult = QRR_INVALID; return FALSE;
     }
+
+
+
+
+
 
     Act eStartingAct = ACT_INVALID;
     if (snoStartQuest != SNO_NONE)
@@ -469,30 +469,30 @@ static BOOL sQuestRangeEvaluate(
 
 
 
-        if ( snoQuest == snoEndQuest )
+        if (snoQuest == snoEndQuest)
         {
-            if (pResult)
+            if (bInRange)
             {
-                if (bInRange)
-                {
-                    *pResult = QRR_EXPIRED;
-                }
-                else
-                {
-                    *pResult = QRR_INVALID;
-                }
+                if (pResult) *pResult = QRR_EXPIRED;
+                return FALSE;
             }
-            return FALSE;
+            break;
         }
     }
+
+
+
+
+
+
 
     if (pResult) *pResult = QRR_INVALID;
     return FALSE;
 }
 
-// NON_MATCHING: 1244 vs 1224 bytes. Same calls and blocks; the original tests ACT_OPEN_WORLD before ACT_INVALID in the
-// eAct dispatch (ours, as switch or if/else, tests -1 first) and tail-merges the QRR_NO_ENDPOINTS/QRR_ACTIVE stores.
-// Tried: switch / if-else / switch inside the lock block; ternary, if/else and break forms of the end-quest result.
+
+
+
 
 BOOL QuestRangeEvaluate(
     const SNO snoQuestRange,
