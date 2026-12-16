@@ -2193,6 +2193,8 @@ void ClientMessageReceiveChat(const CRefString & uSpeakerDisplayName, EChatColor
     }
 }
 
+extern "C" BOOL sub_71001aa210();
+extern "C" void sub_710041cca0(const Player * ptPlayer);
 extern "C" void sub_710017a580(uint32 node);
 extern "C" void sub_710017a5b0(ACDID source, ACDID player);
 
@@ -2988,6 +2990,11 @@ extern UIID UIWND_EQUIPMENT_MANAGER_NAVIGATION_ARMORY;
 //  - The early-out in SMSG_PLAYER_DESYNC_SNAP is a `return TRUE` (not `break`): it puts the shared return block
 //    in that scope. The original line table has the early-out (5454) and the statement after it (5460) there.
 //  - SMSG_ACTIVATE_WAYPOINT is the if/else the DWARF records (two sibling `sMessage`).
+// Two more things decide the order of the case blocks and which copies of a shared tail are merged:
+//  - SMSG_TIMED_EVENT_FINISHED and SMSG_TIMED_EVENT_RESET are two cases with the same body, not one case with two
+//    labels. Their merged block then gets 2 * round(p) instead of round(2 * p) as its probability, and block
+//    placement sorts the cases by that value.
+//  - SMSG_DUNGEON_FINDER_CLOSING is not next to the other closing warnings. Its exact place is inferred.
 BOOL ClientMessageReceiveGameMessage(void * pMessage)
 {
     RequiredMessageHeader * ptHeader = (RequiredMessageHeader *)pMessage;
@@ -3471,12 +3478,13 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
 
     case SMSG_HERO_STATE_PLAYERFLAGS:
         {
-            PlayerDWordDataMessage * ptStateMsg = (PlayerDWordDataMessage *)pMessage;
+            PlayerDWord2DataMessage * ptStateMsg = (PlayerDWord2DataMessage *)pMessage;
 
-            Player * ptPlayer = PlayerGetByPlayerIndex(ptStateMsg->nPlayerIndex);
+            Player * ptPlayer = PlayerGetByPlayerIndex(ptStateMsg->unk_10);
             if (ptPlayer != NULL)
             {
-                ptPlayer->tHeroStateData.uPlayerFlags = ptStateMsg->dwData;
+                ptPlayer->tHeroStateData.uPlayerFlags = ptStateMsg->unk_08;
+                ptPlayer->tHeroStateData.uPlayerFlags2 = ptStateMsg->unk_0c;
             }
         }
         break;
@@ -3555,7 +3563,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::TutorialState tMessage;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tMessage))
             {
-                DisplayInternalError(NULL, "", 2377, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 2370, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
@@ -3675,7 +3683,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             ACDID idACD = ACDFromANN(ptACDShearMsg->ann);
             if (idACD == ACDID_INVALID)
             {
-                DisplayInternalError(NULL, "", 2533, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 2526, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             RActorID idRActor = (RActorID)ACDGetOwner(idACD);
@@ -3801,7 +3809,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::TutorialMessage tMessage;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tMessage))
             {
-                DisplayInternalError(NULL, "", 2712, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 2705, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             gtTutorialMgr.ShowTutorialFromMessage(tMessage);
@@ -3918,9 +3926,10 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             ACDID idACD = ACDFromANN((ACDNetworkName)ptUnlockableMsg->unk_08);
             if (idACD != ACDID_INVALID)
             {
-                ActorCommonData::Unk2c0Value & tValue = ACDGet(idACD).unk_2c0[ptUnlockableMsg->unk_0c];
-                tValue.unk_0 = ptUnlockableMsg->unk_10.unk_00;
-                tValue.unk_4 = ptUnlockableMsg->unk_10.unk_04;
+                ActorCommonData & tACD = ACDGet(idACD);
+                ActorCommonData::Unk2c0Value tValue = { ptUnlockableMsg->unk_10.unk_00, ptUnlockableMsg->unk_10.unk_04 };
+                int32 nAffix = ptUnlockableMsg->unk_0c;
+                tACD.unk_2c0[nAffix] = tValue;
             }
         }
         break;
@@ -4928,7 +4937,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::Quests::QuestStepComplete tQuestStepComplete;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tQuestStepComplete))
             {
-                DisplayInternalError(NULL, "", 4232, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 4249, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             if (PlayerGetLocalPlayerCount() > 1)
@@ -4947,7 +4956,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::Quests::QuestTieredRiftComplete tTieredRiftStepComplete;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tTieredRiftStepComplete))
             {
-                DisplayInternalError(NULL, "", 4264, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 4281, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             UIRewards::ShowTieredRiftReward(tTieredRiftStepComplete.reward(), tTieredRiftStepComplete.is_finished_in_time(), tTieredRiftStepComplete.rift_depth(), -1);
@@ -5312,8 +5321,8 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
 
     case SMSG_PVP_ARENA_RESTART:
         {
-            UIGame::SetSpecialAreaText(StringListFetch(GlobalSNOGet(721), "NewRound"), NULL);
-            SoundManager::PlaySound(GlobalSNOGet(225), cgtPSODefaults);
+            UIGame::SetSpecialAreaText(StringListFetch(GlobalSNOGet(GLOBALSNO_STRINGLIST_PVP), "NewRound"), NULL);
+            SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_UI_PVP_ROUND_BEGINS), cgtPSODefaults);
             CGameGet().ptCGameGlobals->bPVPPaused = FALSE;
         }
         break;
@@ -5711,7 +5720,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
                 usMessage = "";
                 break;
             default:
-                DisplayInternalError(NULL, "", 5346, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 5362, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             CRefString usPlayer = CPlayerGetServiceName(*ptPlayer, FALSE);
@@ -5759,7 +5768,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
                 usMessage = "";
                 break;
             default:
-                DisplayInternalError(NULL, "", 5409, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 5425, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             CRefString usPlayer = CPlayerGetServiceName(*ptPlayer, FALSE);
@@ -6211,7 +6220,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::RiftEndScreenAddParticipants tRiftParticipantsAdded;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tRiftParticipantsAdded))
             {
-                DisplayInternalError(NULL, "", 6137, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6153, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
         }
         break;
@@ -6221,10 +6230,11 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::RiftEndScreenInfo tRiftEndScreenInfo;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tRiftEndScreenInfo))
             {
-                DisplayInternalError(NULL, "", 6155, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6171, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
-            if (ptHeader->nControllerIndex == Console::GamerProfile::GetPrimaryProfileUserIndex())
+            if (ptHeader->nControllerIndex == Console::GamerProfile::GetPrimaryProfileUserIndex() && sub_71001aa210())
             {
+                Console::Screens::CloseAllScreenSets(FALSE);
                 UIConsoleRiftEndScreen::Open(ptHeader->nControllerIndex, tRiftEndScreenInfo);
             }
         }
@@ -6235,7 +6245,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::RiftStartPreloadingLeaderBoardData tPreloadData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tPreloadData))
             {
-                DisplayInternalError(NULL, "", 6181, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6210, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
         }
         break;
@@ -6449,7 +6459,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::ItemCrafting::CrafterData tCrafterData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tCrafterData))
             {
-                DisplayInternalError(NULL, "", 6472, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6501, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             BOOL fInitialInfo;
@@ -6465,6 +6475,12 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
         break;
 
     case SMSG_TIMED_EVENT_FINISHED:
+        {
+            SNODataMessage * ptMsg = (SNODataMessage *)pMessage;
+            CTimedEventFinished(ptMsg->snoData);
+        }
+        break;
+
     case SMSG_TIMED_EVENT_RESET:
         {
             SNODataMessage * ptMsg = (SNODataMessage *)pMessage;
@@ -6478,7 +6494,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameBalance::BitPackedGbidArray tTransmogData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tTransmogData))
             {
-                DisplayInternalError(NULL, "", 6522, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6551, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
             Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
             if (ptPlayer != NULL)
@@ -6493,7 +6509,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::CosmeticItems::CosmeticItems tCosmeticItemData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tCosmeticItemData))
             {
-                DisplayInternalError(NULL, "", 6561, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6590, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
             Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
             if (ptPlayer != NULL)
@@ -6509,7 +6525,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::Items::CurrencySavedData tCurrencySavedData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tCurrencySavedData))
             {
-                DisplayInternalError(NULL, "", 6593, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6622, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
@@ -6525,7 +6541,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameBalance::BitPackedGbidArray tExtractedLegendariesData;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tExtractedLegendariesData))
             {
-                DisplayInternalError(NULL, "", 6623, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 6652, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
@@ -7024,7 +7040,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::MailContents tMessage;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tMessage))
             {
-                DisplayInternalError(NULL, "", 7477, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 7506, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             CPlayerHandleFetchMail(tMessage);
@@ -7043,7 +7059,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::MailOperationResponse tMessage;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tMessage))
             {
-                DisplayInternalError(NULL, "", 7510, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 7539, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             CPlayerHandleMailOperationResponse(tMessage);
@@ -7055,7 +7071,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::AchievementsAwardedConsole tMessage;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tMessage))
             {
-                DisplayInternalError(NULL, "", 7586, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 7640, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
 
             Player * ptPlayer = PlayerGetByPlayerIndex(tMessage.player_index());
@@ -7076,26 +7092,27 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
                             Console::GamerProfile::AwardAchievement(ptPlayer->nControllerIndex, ptDef->m_profileAwardId);
                         }
 
-                        if ((ptDef->m_flags & 0x500) == 0 && !ptAchievements->IsSeasonJourneyAchievementObjective(idAchievement) && ptDef->m_seasonMask == 0 && Console::Screens::GetFanfareManager().ToggleSharedAchievementFanfare(ptPlayer->nPlayerIndex, idAchievement))
-                            continue;
                         if (!(ptDef->m_flags & 0x500))
                         {
-                            if (PlayerIsLocal(ptPlayer))
+                            if (ptAchievements->IsSeasonJourneyAchievementObjective(idAchievement) || ptDef->m_seasonMask != 0 || !Console::Screens::GetFanfareManager().ToggleSharedAchievementFanfare(ptPlayer->nPlayerIndex, idAchievement))
                             {
-                                if (PlayerGetLocalPlayerCount() == 1)
+                                if (PlayerIsLocal(ptPlayer))
                                 {
-                                    Console::Screens::GetFanfareManager().SendFanfare(idAchievement, 0, NULL);
+                                    if (PlayerGetLocalPlayerCount() == 1)
+                                    {
+                                        Console::Screens::GetFanfareManager().SendFanfare(idAchievement, 0, NULL);
+                                    }
+                                    else
+                                    {
+                                        Console::Screens::GetFanfareManager().DisplayFanfareForPlayer(ptPlayer->nPlayerIndex, idAchievement);
+                                    }
+
+                                    Console::GamerProfile::OnChallengeUnlocked(ptPlayer->nControllerIndex, idAchievement);
                                 }
                                 else
                                 {
                                     Console::Screens::GetFanfareManager().DisplayFanfareForPlayer(ptPlayer->nPlayerIndex, idAchievement);
                                 }
-
-                                Console::GamerProfile::OnChallengeUnlocked(ptPlayer->nControllerIndex, idAchievement);
-                            }
-                            else
-                            {
-                                Console::Screens::GetFanfareManager().DisplayFanfareForPlayer(ptPlayer->nPlayerIndex, idAchievement);
                             }
                         }
                     }
@@ -7309,7 +7326,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
             D3::GameMessage::AchievementsCriteriaUpdateConsole tCriteriaUpdate;
             if (!ParseProtocolBufferMessage(ptHeader->eType, (uint8 *)pMessage, tCriteriaUpdate))
             {
-                DisplayInternalError(NULL, "", 7995, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
+                DisplayInternalError(NULL, "", 8060, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
             }
             CHero::OnAchievementCriteriaUpdate(ptHeader->nControllerIndex, tCriteriaUpdate);
         }
@@ -7525,29 +7542,6 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
         }
         break;
 
-    case SMSG_DUNGEON_FINDER_CLOSING:
-        {
-            DungeonFinderClosingMessage * ptMessage = (DungeonFinderClosingMessage *)pMessage;
-            CRefString sDisplay = StringListFetch("General:LootRunClosesWarning");
-            BOOL bPositionWarningHigh = FALSE;
-
-            if (ptMessage->nRiftLevel >= 0)
-            {
-                sDisplay = StringListFetch("General:TieredLootRunClosesWarning");
-                bPositionWarningHigh = TRUE;
-            }
-
-            uint32 dwEndTime = ptMessage->nTickClosing;
-            if (dwEndTime > CGameGetPredictedServerTime())
-            {
-                uint32 dwTimeRemaining = dwEndTime - CGameGetPredictedServerTime();
-                float flSeconds = dwTimeRemaining / 60.0f;
-                UICountDown::Show(flSeconds, sDisplay.str(), NULL, NULL, FALSE, bPositionWarningHigh, SNO_NONE);
-                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
-            }
-        }
-        break;
-
     case SMSG_SET_DUNGEON_CLOSING:
         {
             DungeonFinderClosingMessage * ptMessage = (DungeonFinderClosingMessage *)pMessage;
@@ -7580,6 +7574,53 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
         }
         break;
 
+    case SMSG_SWARM_RIFT_CLOSING:
+        {
+            DungeonFinderClosingMessage * ptMessage = (DungeonFinderClosingMessage *)pMessage;
+
+            CRefString sDisplay = StringListFetch("General:SwarmRiftClosesWarning");
+            BOOL bPositionWarningHigh = FALSE;
+
+            uint32 dwEndTime = ptMessage->nTickClosing;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                UICountDown::Show((dwEndTime - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, bPositionWarningHigh, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
+            }
+        }
+        break;
+
+    case SMSG_UBER_BOSS_WORLD_CLOSING:
+        {
+            UberBosssClosingMessage * ptMessage = (UberBosssClosingMessage *)pMessage;
+
+            uint32 uBoss = ptMessage->unk_0c;
+            blz::string sKey("General:UberBossWorldClosesWarning");
+            sKey += blz::to_string(uBoss);
+            CRefString sDisplay = StringListFetch(sKey.c_str());
+            BOOL bPositionWarningHigh = FALSE;
+
+            uint32 dwEndTime = ptMessage->unk_08;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                UICountDown::Show((dwEndTime - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, bPositionWarningHigh, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
+            }
+        }
+        break;
+
+    case SMSG_WARNING_COUNTDOWN_NOTIFY:
+        {
+            WarningCountdownNotificationMessage tMessage = *(WarningCountdownNotificationMessage *)pMessage;
+            if ((uint32)tMessage.unk_08 > CGameGetPredictedServerTime())
+            {
+                CRefString sDisplay = StringListFetch(tMessage.unk_0c);
+                UICountDown::Show((tMessage.unk_08 - CGameGetPredictedServerTime()) / 60.0f, sDisplay.str(), NULL, NULL, FALSE, FALSE, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = tMessage.unk_08;
+            }
+        }
+        break;
+
     case SMSG_FORCE_UI_RESET:
         UI_Reset(false);
         break;
@@ -7587,7 +7628,7 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
     case SMSG_CLOSE_UI_COUNTDOWN:
         if (UICountDown::IsVisible())
         {
-            UICountDown::Close();
+            UICountDown::InitializeForGame();
         }
         break;
 
@@ -7730,14 +7771,6 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
 
                 ACDNetworkName annScanningPortal = ptMessage->annTarget;
                 Console::NFP::SetPlayerScanDesired(idACDPlayer, true, annScanningPortal);
-
-                Player * ptPlayer = PlayerGetByControllerIndexAlways(ptHeader->nControllerIndex);
-                SNO snoTutorial = GlobalSNOGet(GLOBALSNO_TUTORIAL_AMIIBO_USAGE);
-                if (!Tutorial::PlayerHasSeen(*ptPlayer, snoTutorial))
-                {
-                    Console::Notifications::ShowAmiiboTutorial(ptHeader->nControllerIndex);
-                    Tutorial::Shown(*ptPlayer, GlobalSNOGet(GLOBALSNO_TUTORIAL_AMIIBO_USAGE));
-                }
             }
         }
         break;
@@ -7777,6 +7810,36 @@ BOOL ClientMessageReceiveGameMessage(void * pMessage)
                     tConsoleData->set_nfp_goblin_time(tScanTime);
                     break;
                 }
+            }
+        }
+        break;
+
+    case SMSG_PLAYER_CHEATED_DEATH:
+        {
+            PlayerIndexMessage * ptMessage = (PlayerIndexMessage *)pMessage;
+            sub_710041cca0(PlayerGetByPlayerIndex(ptMessage->nPlayerIndex));
+        }
+        break;
+
+    case SMSG_DUNGEON_FINDER_CLOSING:
+        {
+            DungeonFinderClosingMessage * ptMessage = (DungeonFinderClosingMessage *)pMessage;
+            CRefString sDisplay = StringListFetch("General:LootRunClosesWarning");
+            BOOL bPositionWarningHigh = FALSE;
+
+            if (ptMessage->nRiftLevel >= 0)
+            {
+                sDisplay = StringListFetch("General:TieredLootRunClosesWarning");
+                bPositionWarningHigh = TRUE;
+            }
+
+            uint32 dwEndTime = ptMessage->nTickClosing;
+            if (dwEndTime > CGameGetPredictedServerTime())
+            {
+                uint32 dwTimeRemaining = dwEndTime - CGameGetPredictedServerTime();
+                float flSeconds = dwTimeRemaining / 60.0f;
+                UICountDown::Show(flSeconds, sDisplay.str(), NULL, NULL, FALSE, bPositionWarningHigh, SNO_NONE);
+                CGameGet().ptUIGlobals->dwRiftClosingTick = dwEndTime;
             }
         }
         break;

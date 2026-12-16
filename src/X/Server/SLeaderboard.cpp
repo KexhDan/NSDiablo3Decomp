@@ -294,8 +294,8 @@ void SLeaderboard::FillInMemberMetadata(D3::Leaderboard::Member * into, const Pl
         }
     }
 
-    // Inference: preserve three slots, substituting the invalid sentinel for nonexistent items.
-    for (int32 i = 0; i < 3; ++i)
+    // Keeps all four slots, substituting the invalid sentinel for nonexistent items.
+    for (int32 i = 0; i < 4; ++i)
     {
         GBID gbidItem = playerSaveData.gbidLegendaryPowers[i];
         if (gbidItem != GBID_NONE &&
