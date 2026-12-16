@@ -191,8 +191,8 @@ void TagMapInitializeForApp()
 
 
 
-// NON_MATCHING: in the inlined FixedBlockAllocator::GetNextBlock the original keeps the free-list
-// null test of _IsBlockUsed inside the scan loop; ours hoists it (see XFixedBlockAllocator.h).
+
+
 void TagMapDisposeForApp()
 
 {
@@ -231,7 +231,7 @@ void TagMapInitializeForGame()
 
 
 
-// NON_MATCHING: same inlined FixedBlockAllocator::GetNextBlock loop shape as TagMapDisposeForApp.
+
 void TagMapDisposeForGame()
 
 {
