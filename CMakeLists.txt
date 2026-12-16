@@ -322,11 +322,19 @@ endforeach()
 set_property(SOURCE ${D3_LATEPIPE_SOURCES} APPEND PROPERTY COMPILE_OPTIONS "-fplugin=${D3_LATEPIPE}")
 endif()
 
-# Link as a shared ELF (no entry point needed, undefined imports allowed) so
+# Link one ELF (no entry point needed, undefined imports allowed) so
 # tools/check gets a real ELF with a symbol table, at build/<version>/d3.
 # -Bsymbolic binds calls to our own definitions (main.elf is statically linked;
 # check compares call targets and must not see PLT stubs). -Map is the link
 # map tools/check can use to resolve name@file entries.
+# 2.7.7 links as a position-independent program like the original, which is why
+# its thread-local variables sit at fixed offsets from the thread pointer.
+# Imports stay undefined and there is no entry point either way.
+if(D3_WEAK_PROVIDERS)
+    set(D3_LINK_KIND -shared)
+else()
+    set(D3_LINK_KIND -pie --unresolved-symbols=ignore-all --entry=0)
+endif()
 if(D3_LIBRARY_SET STREQUAL "legacy-only")
     message(STATUS "legacy-only: building objects for the main build to link; no d3 link here")
 elseif(ALL_OBJECTS)
@@ -347,7 +355,7 @@ elseif(ALL_OBJECTS)
         OUTPUT ${CMAKE_BINARY_DIR}/d3 ${CMAKE_BINARY_DIR}/d3.map ${CMAKE_BINARY_DIR}/d3.map.provenance ${CMAKE_BINARY_DIR}/d3.order.json
         COMMAND ${CMAKE_COMMAND} -E remove -f ${CMAKE_BINARY_DIR}/d3.map.provenance ${CMAKE_BINARY_DIR}/d3.order.json
         COMMAND ${D3_LINK_PREFIX}
-                ${LLD_PATH} -shared -Bsymbolic --no-demangle -Map=${CMAKE_BINARY_DIR}/d3.map ${ALL_OBJECTS} -o ${CMAKE_BINARY_DIR}/d3
+                ${LLD_PATH} ${D3_LINK_KIND} -Bsymbolic --no-demangle -Map=${CMAKE_BINARY_DIR}/d3.map ${ALL_OBJECTS} -o ${CMAKE_BINARY_DIR}/d3
         COMMAND ${D3_LINK_EVIDENCE}
         COMMAND ${CMAKE_COMMAND} -DELF=${CMAKE_BINARY_DIR}/d3 -P ${PROJECT_SOURCE_DIR}/toolchain/RecordLinkProvenance.cmake
         DEPENDS ${ALL_OBJECTS} ${PROJECT_SOURCE_DIR}/toolchain/RecordLinkProvenance.cmake
