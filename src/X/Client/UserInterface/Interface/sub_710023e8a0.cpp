@@ -196,7 +196,7 @@ extern "C" uint32 sub_710023edc0(uint32 index)
 
 // Probably: find the position of an unlock bit in screen order.
 // The unsigned distance from the start also gives the vector size if the node is absent.
-extern "C" size_t sub_710023edd0(uint32 node)
+extern "C" uint32 sub_710023edd0(uint32 node)
 {
     const auto first = unk_71017ff458.begin();
     const auto found = blz::find(first, unk_71017ff458.end(), node);

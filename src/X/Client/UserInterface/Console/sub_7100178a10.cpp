@@ -47,7 +47,7 @@ BOOL ItemIsRandomItemPlaceholder(GBID);
 
 extern UIID unk_7101862570, unk_7101862578, unk_7101861520, unk_7101861528;
 extern "C" uint32 sub_710023edc0(uint32 index);
-extern "C" size_t sub_710023edd0(uint32 node);
+extern "C" uint32 sub_710023edd0(uint32 node);
 extern "C" UIID & sub_710023e8a0(uint32 index);
 extern "C" void sub_710023ee30(BOOL notify);
 extern "C" BOOL sub_71004b81d0(uint32 index);
@@ -80,7 +80,7 @@ struct DarkAlchemyGlobals  // 0x71017e55b8
     DarkAlchemyGlobals() : controller(-1), selected(0), unk_20(0), unk_24(FALSE), keepSelection(FALSE) {}
     blz::vector<Unk17ad70> nodes;  // 0x00
     int32 controller;  // 0x18: controller index the screen was opened for
-    int32 selected;  // 0x1c: selected node
+    uint32 selected;  // 0x1c: selected node
     uint32 unk_20;  // 0x20: time of the last stick move
     BOOL unk_24;  // 0x24: the selected node can be activated
     BOOL keepSelection;  // 0x28
@@ -143,30 +143,10 @@ extern "C" void sub_710017a700(const Unk4b97c0 & cost, int32 index, UIStackPanel
     description.SetText(text.c_str(), FALSE);
 }
 
-// Probably: refresh sacrifice requirements and the lines between altar nodes.
-// NON_MATCHING: The two UIID insertions inline blz vector growth. The target calls the shared push_back implementation.
-extern "C" void sub_7100178050()
+// Inference: the line refresh is a helper of its own; its locals sit apart from those of the cost refresh.
+// A line stays shown once it has been added to the list.
+static void sUpdateNodeLines(const ActorCommonData & actor, blz::vector<UIID> & lines)
 {
-    uint32 selected = sub_710023edc0(g_darkAlchemy.selected);
-    const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
-    BOOL complete = sub_71004b7300(actor);
-    UI_GetWindowFromID(unk_7101861540).SetActive(complete);
-    BOOL finalSeal = sub_71004b8230(actor, 29);
-    UI_GetWindowFromID(unk_7101861530).SetActive(!finalSeal);
-    UI_GetTextFromID(unk_7101861538).SetText(StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912),
-        finalSeal ? "NextOffering_FinalSeal" : "ConsoleCostTitle"), FALSE);
-
-    Unk1784d0 costs;
-    sub_71004b7340(actor, sub_71004b83e0(selected), costs);
-    UIStackPanel & panel = UI_GetStackPanelFromID(unk_7101861530);
-    panel.DeleteAllChildren();
-    for (uint32 i = 0; i < costs.unk_18.size(); ++i)
-        sub_710017a700(costs.unk_18[i], i, panel);
-    for (uint32 i = 0; i < costs.unk_00.size(); ++i)
-        sub_710017a700(costs.unk_00[i], costs.unk_18.size() + i, panel);
-
-    static blz::vector<UIID> unk_71017e5578;
-    unk_71017e5578.clear();
     blz::vector<uint32> prerequisites;
     for (uint32 node = 0; node < 29; ++node)
     {
@@ -179,21 +159,59 @@ extern "C" void sub_7100178050()
             if (!sub_710023dcb0(position, sub_710023edd0(other) + 1, base, lit, enabled))
                 continue;
             UIWindow & window = UI_GetWindowFromID(lit);
-            BOOL both = sub_71004b81e0(actor, node) && sub_71004b81e0(actor, other);
-            BOOL available = !both && sub_71004b81e0(actor, other);
-            auto setLine = [&](UIWindow & control, const UIID & id, BOOL show) {
-                BOOL active = blz::find(unk_71017e5578.begin(), unk_71017e5578.end(), id) != unk_71017e5578.end();
-                if (!active && show)
-                {
-                    unk_71017e5578.push_back(id);
-                    active = TRUE;
-                }
-                control.SetActive(active);
-            };
-            setLine(window, lit, both);
-            setLine(UI_GetWindowFromID(enabled), enabled, available);
+            bool both = sub_71004b81e0(actor, node) && sub_71004b81e0(actor, other);
+            bool available = !both && sub_71004b81e0(actor, other);
+            BOOL active = blz::find(lines.begin(), lines.end(), lit) != lines.end();
+            if (!active && both)
+            {
+                lines.push_back(lit);
+                active = TRUE;
+            }
+            window.SetActive(active);
+            UIWindow & window2 = UI_GetWindowFromID(enabled);
+            BOOL active2 = blz::find(lines.begin(), lines.end(), enabled) != lines.end();
+            if (!active2 && available)
+            {
+                lines.push_back(enabled);
+                active2 = TRUE;
+            }
+            window2.SetActive(active2);
         }
     }
+}
+
+// Probably: refresh sacrifice requirements and the lines between altar nodes.
+extern "C" void sub_7100178050()
+{
+    uint32 selected = sub_710023edc0(g_darkAlchemy.selected);
+    const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
+    BOOL complete = sub_71004b7300(actor);
+    UI_GetWindowFromID(unk_7101861540).SetActive(complete);
+    if (sub_71004b8230(actor, 29))
+    {
+        UI_GetWindowFromID(unk_7101861530).SetActive(FALSE);
+        UI_GetTextFromID(unk_7101861538).SetText(StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), "NextOffering_FinalSeal"), FALSE);
+    }
+    else
+    {
+        UI_GetWindowFromID(unk_7101861530).SetActive(TRUE);
+        UI_GetTextFromID(unk_7101861538).SetText(StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), "ConsoleCostTitle"), FALSE);
+    }
+
+    uint32 category = sub_71004b83e0(selected);
+    Unk1784d0 costs;
+    sub_71004b7340(actor, category, costs);
+    UIStackPanel & panel = UI_GetStackPanelFromID(unk_7101861530);
+    panel.DeleteAllChildren();
+    uint32 nCount = 0;
+    for (uint32 i = 0; i < costs.unk_18.size(); ++i)
+        sub_710017a700(costs.unk_18[i], nCount + i, panel);
+    for (uint32 i = 0; i < costs.unk_00.size(); ++i)
+        sub_710017a700(costs.unk_00[i], costs.unk_18.size() + i, panel);
+
+    static blz::vector<UIID> unk_71017e5578;
+    unk_71017e5578.clear();
+    sUpdateNodeLines(actor, unk_71017e5578);
 }
 
 // Probably: refresh the localized title and tooltip for the selected altar node.
@@ -256,7 +274,6 @@ extern "C" void sub_7100178a00()
 }
 
 // Probably: open the Dark Alchemy screen and select the first locked node.
-// NON_MATCHING: Node construction and unit-global addressing differ.
 extern "C" void sub_7100178a10(int32 controller)
 {
     SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_PANEL_GENERIC_OPEN), cgtPSODefaults);
@@ -271,18 +288,22 @@ extern "C" void sub_7100178a10(int32 controller)
 
     g_darkAlchemy.nodes.clear();
     const auto & nodes = UI_GetWindowFromID(unk_7101862570).GetChildList();
+    uint32 n = 0;
     for (uint32 i = 0; i < nodes.size(); ++i)
     {
-        blz::string buttonName(CRefString().Format(".Button_%d", i));
+        blz::string buttonName(CRefString().Format(".Button_%d", n++));
         UIID button = UIIDCreateFromParent(nodes[i].id, buttonName.c_str());
         Rect2D rect = UI_GetButtonFromID(button).GetWindowRect();
-        Unk17ad70 entry;
-        entry.unk_00.x = rect.left + 0.5f * rect.Width();
-        entry.unk_00.y = rect.top + 0.5f * rect.Height();
-        entry.unk_08 = reinterpret_cast<uintptr>(UI_GetWindowFromID(nodes[i].id).GetUserData());
-        entry.unk_10 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Disabled", entry.unk_08));
-        entry.unk_38 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Enabled", entry.unk_08));
-        entry.unk_60 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Activated", entry.unk_08));
+        float x = rect.left + 0.5f * rect.Width();
+        float y = rect.top + 0.5f * rect.Height();
+        uint32 id = reinterpret_cast<uintptr>(UI_GetWindowFromID(nodes[i].id).GetUserData());
+        Unk17ad70 entry = {};
+        entry.unk_00.x = x;
+        entry.unk_00.y = y;
+        entry.unk_08 = id;
+        entry.unk_10 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Disabled", id));
+        entry.unk_38 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Enabled", id));
+        entry.unk_60 = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), CRefString().Format("ConsoleNode_%d_Activated", id));
         entry.unk_88 = UIIDCreateFromParent(unk_7101861520, CRefString().Format(".NodeDescriptionName"));
         entry.unk_90 = unk_7101861528;
         g_darkAlchemy.nodes.push_back(entry);
@@ -335,7 +356,6 @@ extern "C" void sub_71001794e0(int32 nControllerIndex)
 }
 
 // "DarkAlchemyUI_OnUpdate" in the UI event table.
-// NON_MATCHING: The node-button loop, stick traversal and unit-global loads compile with a different branch and register layout.
 extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
 {
     if (!UI_TestID(unk_7101862568) || !UI_GetWindowFromID(unk_7101862568).IsActive())
@@ -351,7 +371,7 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
     if (!UI_GetWindowFromID(unk_7101862570).IsActive())
         return;
     const auto & children = UI_GetWindowFromID(unk_7101862570).GetChildList();
-    for (int32 i = 0; i < children.size(); ++i)
+    for (int32 i = 0; i < (int32)children.size(); ++i)
     {
         const UIID & id = children[i].id;
         blz::string arrow(CRefString().Format(".SelectedArrow_%d", i));
@@ -359,7 +379,8 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
         BOOL selected = i == g_darkAlchemy.selected;
         UI_GetWindowFromID(arrowId).SetActive(selected);
         blz::string decoration(CRefString().Format(".NodeEmbellishment_%d", i));
-        UI_GetWindowFromID(UIIDCreateFromParent(id, decoration.c_str())).SetActive(TRUE);
+        UIID decorationId = UIIDCreateFromParent(id, decoration.c_str());
+        UI_GetWindowFromID(decorationId).SetActive(TRUE);
         blz::string name(CRefString().Format(".Button_%d", i));
         UIID buttonId = UIIDCreateFromParent(id, name.c_str());
         const ActorCommonData & actor = ACDGet(PlayerGetByControllerIndex(g_darkAlchemy.controller)->idPlayerACD);
@@ -388,10 +409,18 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
                     return false;
             return true;
         };
-        BOOL enabled = sufficient(costs.unk_00) && sufficient(costs.unk_18);
-        button.SetEnabled(enabled);
-        if (enabled)
-            button.SetButtonState(selected ? BS_MOUSEOVER : BS_NORMAL, FALSE, FALSE);
+        if (sufficient(costs.unk_00) && sufficient(costs.unk_18))
+        {
+            button.SetEnabled(TRUE);
+            if (selected)
+                button.SetButtonState(BS_MOUSEOVER, FALSE, FALSE);
+            else
+                button.SetButtonState(BS_NORMAL, FALSE, FALSE);
+        }
+        else
+        {
+            button.SetEnabled(FALSE);
+        }
     }
     sub_7100178050();
     sub_71001785f0();
@@ -411,7 +440,8 @@ extern "C" void DarkAlchemyUI_OnUpdate(const UIID &)
             if (i == g_darkAlchemy.selected)
                 continue;
             const Vector2D & target = g_darkAlchemy.nodes[i].unk_00;
-            Angle angle = Vector2D::AngleBetween(target - source, unk_71017e5558);
+            Vector2D delta = target - source;
+            Angle angle = Vector2D::AngleBetween(delta, unk_71017e5558);
             if (Math::AngularDifference(direction, angle) < 0.7f)
             {
                 float distance = Vector2D::DistanceSquared(source, target);
