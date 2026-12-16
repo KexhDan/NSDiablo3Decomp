@@ -97,7 +97,11 @@ static const NavMeshHandle NAVMESH_HANDLE_NONE = {-1, SSCENEID_INVALID};
 // Original CommonTypes.h:78, inlined in _wrap_NavMeshHandle___eq.
 inline BOOL NavMeshHandle::operator==(const NavMeshHandle &rhs) const
 {
-    return nSquareIndex != -1 && nSquareIndex == rhs.nSquareIndex && idSScene == rhs.idSScene;
+    // Inference: keep the square comparison as the result when it fails.
+    bool equal = nSquareIndex != -1 && nSquareIndex == rhs.nSquareIndex;
+    if (equal)
+        equal = idSScene == rhs.idSScene;
+    return equal;
 }
 
 // CommonTypes.cpp: reflected message header used by network message descriptors.
