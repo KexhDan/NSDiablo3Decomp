@@ -100,12 +100,12 @@ void dmBody::Create(const dmBodyDef * pDef)
 
 	m_isActive = pDef->m_isActive;
 	m_isStabilized = false;
-	// Inference: 105-108 order chosen so the paired sweep stores schedule as in the original (106 and 108 leave no rows).
+	// The independent sweep assignments follow the original paired-store order.
 	m_sweep.m_quaternion0 = q;
-	m_sweep.m_localCenter = dmVecSet(0.0f);
 	m_sweep.m_quaternion = q;
-	m_sweep.m_center0 = m_sweep.m_center = m_transform.p;
+	m_sweep.m_localCenter = dmVecSet(0.0f);
 	m_sweep.m_alpha0 = dmVecSet(0.0f);
+	m_sweep.m_center0 = m_sweep.m_center = m_transform.p;
 	m_linearDamping = pDef->m_linearDamping;
 	m_angularDamping = pDef->m_angularDamping;
 	m_inertiaScale = pDef->m_inertiaScale;
