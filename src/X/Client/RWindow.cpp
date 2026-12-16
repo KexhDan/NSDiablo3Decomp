@@ -191,7 +191,6 @@ inline void RWindow::Dispose() {  // line 160
     }
 }
 
-// NON_MATCHING: the precomputed half- and quarter-resolution dimensions spill to different stack slots.
 BOOL RWindow::PostFXGfxInit() {  // line 177
     uint32 renderTargetReduction = 1;
     IVector2D vecScreen = GetPixelDimensions();
@@ -201,6 +200,8 @@ BOOL RWindow::PostFXGfxInit() {  // line 177
     uint32 dwRenderHeight;
     uint32 dwScreenHeight = vecScreen.y;
     int dwRenderMSAALevel = GfxGetMSAALevel();
+    // Inference: the quarter size is worked out here, before the half size.
+    const uint32 dwQuarterWidth = dwScreenWidth >> 2, dwQuarterHeight = dwScreenHeight >> 2;
     dwRenderWidth = dwScreenWidth >> renderTargetReduction;
     dwRenderHeight = dwScreenHeight >> renderTargetReduction;
 
@@ -230,8 +231,8 @@ BOOL RWindow::PostFXGfxInit() {  // line 177
         case EFFECTBUFFER_SCREEN_HALF_PING:
         case EFFECTBUFFER_BLOOM_PONG:
             eFormat = TEXTUREFORMAT_A16B16G16R16F;
-            dwWidth = dwRenderWidth >> 1;
-            dwHeight = dwRenderHeight >> 1;
+            dwWidth = dwQuarterWidth;
+            dwHeight = dwQuarterHeight;
             break;
         case EFFECTBUFFER_BLUR_DISTORTION:
             if (!PostFXTestEnableHDR())
