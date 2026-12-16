@@ -1431,35 +1431,35 @@ static void _AccountMigrate_107_108_ConvertHeroes(
 
     }
     tWriteData.mutable_account_profile_data()->set_highest_hero_level(nHighestNormalLevel);
-    // Inference: original threshold 60 enables both normal difficulty flags; completed campaign enables master alone.
-    if (nHighestNormalLevel >= 60)
-    {
-        uint32 dwFlags = tWriteData.account_data().flags();
-        dwFlags |= (1u << D3::Account::Digest_Flags_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-        dwFlags |= (1u << D3::Account::Digest_Flags_TORMENT_DIFFICULTY_UNLOCKED_DEPRECATED);
-        tWriteData.mutable_account_data()->set_flags(dwFlags);
-    }
-    else if (bCompletedNormal)
-    {
-        uint32 dwFlags = tWriteData.account_data().flags();
-        dwFlags |= (1u << D3::Account::Digest_Flags_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-        tWriteData.mutable_account_data()->set_flags(dwFlags);
-    }
-    // Inference: the same threshold independently enables hardcore difficulty flags.
-    if (nHighestHardcoreLevel >= 60)
-    {
-        uint32 dwFlags = tWriteData.account_data().flags();
-        dwFlags |= (1u << D3::Account::Digest_Flags_HARDCORE_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-        dwFlags |= (1u << D3::Account::Digest_Flags_HARDCORE_TORMENT_DIFFICULTY_UNLOCKED_DEPRECATED);
-        tWriteData.mutable_account_data()->set_flags(dwFlags);
-    }
-    else if (bCompletedHardcore)
-    {
-        uint32 dwFlags = tWriteData.account_data().flags();
-        dwFlags |= (1u << D3::Account::Digest_Flags_HARDCORE_MASTER_DIFFICULTY_UNLOCKED_DEPRECATED);
-        tWriteData.mutable_account_data()->set_flags(dwFlags);
-    }
+    // 2.7.7 ends here; the older build went on to set the account's difficulty flags from the levels and completions above.
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 } }
 
 #include "../../Sigma/DataStructures/XVar.h"
