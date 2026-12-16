@@ -8898,6 +8898,9 @@ void RActorsACDAttributeChanged(
             case ATTRIBUTE_BUFF_ICON_COUNT_19:
                 nBuffIndex = 19;
                 break;
+            case ATTRIBUTE_BUFF_ICON_COUNT_20:
+                nBuffIndex = 20;
+                break;
             case ATTRIBUTE_BUFF_ICON_COUNT_21:
                 nBuffIndex = 21;
                 break;
@@ -8929,9 +8932,6 @@ void RActorsACDAttributeChanged(
                 nBuffIndex = 31;
                 break;
             }
-
-
-
 
 
             SNO snoPower = KeyGetParam(tKey);
