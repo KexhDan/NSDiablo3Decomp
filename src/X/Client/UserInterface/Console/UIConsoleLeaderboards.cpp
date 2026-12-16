@@ -1735,7 +1735,7 @@ void UpdateLeaderboardDisplay(
 
     sgtUILeaderboardData.tLeaderboardData.nCurrentIndex[eFilter] = nIndexToSelect;
 
-    if (eFilter != sgtUILeaderboardData.eLeaderboardFilter)
+    if (sIsLeaderboardRequestPending())
         return;
 
 

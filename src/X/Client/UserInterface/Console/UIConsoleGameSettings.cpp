@@ -2881,9 +2881,9 @@ void sOnGetChallengeRiftData(
         D3::Items::Generator tGenerator;
         ItemGeneratorToDefaults(tGenerator);
         tGenerator.mutable_gb_handle()->set_gbid(gbidReward);
-// Inference: the original CItemGenerate network-name argument is 0x201c.
+// Inference: the original CItemGenerate network-name argument is 0x2e1c.
 #line 3152
-        ACDID idACDItem = CItemGenerate(ACDNetworkName(0x201c), tGenerator, NULL);
+        ACDID idACDItem = CItemGenerate(ACDNetworkName(0x2e1c), tGenerator, NULL);
 #line 3154 "X/Client/UserInterface/Console/UIConsoleGameSettings.cpp"
         ImageTextureFrame tImageFrame;
 // Inference: original draw-type argument is zero and gender argument negates IsFemale.
