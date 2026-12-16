@@ -1334,11 +1334,11 @@ static void sCSceneInitializeSubgrid(ClutterSubgrid & tSubgrid, AABB & aabbSubgr
 
 
 
-
-
-
-
-
+// Inference: the address arithmetic repeats for every field read, so the array elements are read through small accessors.
+static const AABB & sGetSubgridAABB(const ClutterSubgrid * ptSubgrids, int32 nIndex) { return ptSubgrids[nIndex].aabb; }
+static SNO sGetSampleClutterParticle(const AppearanceSample * ptSamples, int32 nIndex) { return ptSamples[nIndex].tClutterZFractionAndParticle.snoParticle; }
+static int32 sGetSampleClutterDensity(const AppearanceSample * ptSamples, int32 nIndex) { return ptSamples[nIndex].tClutterDensityMaskAndColor.dwClutterDensity; }
+static int32 sGetSampleClutterZFraction(const AppearanceSample * ptSamples, int32 nIndex) { return ptSamples[nIndex].tClutterZFractionAndParticle.dwZFraction; }
 static void sCreateParticlesForSubgrid(
     ClutterSubgrid & tSubgrid,
     uint32 & dwFlags,
@@ -1377,29 +1377,29 @@ static void sCreateParticlesForSubgrid(
     {
         for (int32 x = 0; x < nSamplesX; x++)
         {
-            AppearanceSample & tSample = ptSamples[y * nSamplesX + x];
+            int64 nIndex = y * nSamplesX + x;
 
-            if (flClutterDensity * (tSample.tClutterDensityMaskAndColor.dwClutterDensity * (1.0f / 16.0f)) < 0.000001f)
+            if (flClutterDensity * (sGetSampleClutterDensity(ptSamples, nIndex) * (1.0f / 16.0f)) < 0.000001f)
                 continue;
 
 
             // Inference: the original excludes the signed 24-bit SNO_NONE particle sentinel.
-            if (tSample.tClutterZFractionAndParticle.snoParticle == SNO_NONE)
+            if (sGetSampleClutterParticle(ptSamples, nIndex) == SNO_NONE)
                 continue;
 
 
 
             int32 nXRight = Math::Min(x + 1, nSamplesX - 1);
             int32 nYDown = Math::Min(y + 1, nSamplesY - 1);
-            AppearanceSample & tSample01 = ptSamples[y * nSamplesX + nXRight];
-            AppearanceSample & tSample10 = ptSamples[nYDown * nSamplesX + x];
-            AppearanceSample & tSample11 = ptSamples[nYDown * nSamplesX + nXRight];
+            int64 nIndexRight = y * nSamplesX + nXRight;
+            int64 nIndexDown = nYDown * nSamplesX + x;
+            int64 nIndexDownRight = nYDown * nSamplesX + nXRight;
 
             // Inference: each of the four density samples must be nonzero before interpolating.
-            if (!tSample.tClutterDensityMaskAndColor.dwClutterDensity ||
-                !tSample01.tClutterDensityMaskAndColor.dwClutterDensity ||
-                !tSample10.tClutterDensityMaskAndColor.dwClutterDensity ||
-                !tSample11.tClutterDensityMaskAndColor.dwClutterDensity)
+            if (!sGetSampleClutterDensity(ptSamples, nIndex) ||
+                !sGetSampleClutterDensity(ptSamples, nIndexRight) ||
+                !sGetSampleClutterDensity(ptSamples, nIndexDown) ||
+                !sGetSampleClutterDensity(ptSamples, nIndexDownRight))
                 continue;
 
 
@@ -1419,17 +1419,17 @@ static void sCreateParticlesForSubgrid(
             {
                 float flFracX = RandFloat_Internal(CGameGlobalsGet().rngLocal);
                 float flFracY = RandFloat_Internal(CGameGlobalsGet().rngLocal);
-                float flDensity = flClutterDensity * Math::Lerp(Math::Lerp((tSample.tClutterDensityMaskAndColor.dwClutterDensity * (1.0f / 16.0f)), (tSample01.tClutterDensityMaskAndColor.dwClutterDensity * (1.0f / 16.0f)), flFracX), Math::Lerp((tSample10.tClutterDensityMaskAndColor.dwClutterDensity * (1.0f / 16.0f)), (tSample11.tClutterDensityMaskAndColor.dwClutterDensity * (1.0f / 16.0f)), flFracX), flFracY);
-                RGBAColor rgbaColor = Math::Lerp(Math::Lerp(RGBAColor(((tSample.tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((tSample.tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (tSample.tClutterDensityMaskAndColor.dwColor & 127) << 1, (tSample.tClutterDensityMaskAndColor.dwColor >> 21) << 5), RGBAColor(((tSample01.tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((tSample01.tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (tSample01.tClutterDensityMaskAndColor.dwColor & 127) << 1, (tSample01.tClutterDensityMaskAndColor.dwColor >> 21) << 5), flFracX), Math::Lerp(RGBAColor(((tSample10.tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((tSample10.tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (tSample10.tClutterDensityMaskAndColor.dwColor & 127) << 1, (tSample10.tClutterDensityMaskAndColor.dwColor >> 21) << 5), RGBAColor(((tSample11.tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((tSample11.tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (tSample11.tClutterDensityMaskAndColor.dwColor & 127) << 1, (tSample11.tClutterDensityMaskAndColor.dwColor >> 21) << 5), flFracX), flFracY);
+                float flDensity = flClutterDensity * Math::Lerp(Math::Lerp((sGetSampleClutterDensity(ptSamples, nIndex) * (1.0f / 16.0f)), (sGetSampleClutterDensity(ptSamples, nIndexRight) * (1.0f / 16.0f)), flFracX), Math::Lerp((sGetSampleClutterDensity(ptSamples, nIndexDown) * (1.0f / 16.0f)), (sGetSampleClutterDensity(ptSamples, nIndexDownRight) * (1.0f / 16.0f)), flFracX), flFracY);
+                RGBAColor rgbaColor = Math::Lerp(Math::Lerp(RGBAColor(((ptSamples[nIndex].tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((ptSamples[nIndex].tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (ptSamples[nIndex].tClutterDensityMaskAndColor.dwColor & 127) << 1, (ptSamples[nIndex].tClutterDensityMaskAndColor.dwColor >> 21) << 5), RGBAColor(((ptSamples[nIndexRight].tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((ptSamples[nIndexRight].tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (ptSamples[nIndexRight].tClutterDensityMaskAndColor.dwColor & 127) << 1, (ptSamples[nIndexRight].tClutterDensityMaskAndColor.dwColor >> 21) << 5), flFracX), Math::Lerp(RGBAColor(((ptSamples[nIndexDown].tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((ptSamples[nIndexDown].tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (ptSamples[nIndexDown].tClutterDensityMaskAndColor.dwColor & 127) << 1, (ptSamples[nIndexDown].tClutterDensityMaskAndColor.dwColor >> 21) << 5), RGBAColor(((ptSamples[nIndexDownRight].tClutterDensityMaskAndColor.dwColor >> 14) & 127) << 1, ((ptSamples[nIndexDownRight].tClutterDensityMaskAndColor.dwColor >> 7) & 127) << 1, (ptSamples[nIndexDownRight].tClutterDensityMaskAndColor.dwColor & 127) << 1, (ptSamples[nIndexDownRight].tClutterDensityMaskAndColor.dwColor >> 21) << 5), flFracX), flFracY);
 
                 if (RandFloat_Internal(CGameGlobalsGet().rngLocal) < flDensity)
                 {
-                    ParticleSystemID idParticleSystem = sGetClutterParticleSystem(tSubgrid, tSample.tClutterZFractionAndParticle.snoParticle);
+                    ParticleSystemID idParticleSystem = sGetClutterParticleSystem(tSubgrid, sGetSampleClutterParticle(ptSamples, nIndex));
                     if (idParticleSystem != PARTICLESYSTEMID_INVALID)
                     {
                         ParticleSystem * ptParticleSystem = ParticleSystemGet(idParticleSystem);
                         ScopedParticleSystemLock tLock(ptParticleSystem);
-                        float flZ = Math::Lerp(Math::Lerp((pdefAppearance->flMinZ + (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) * (tSample.tClutterZFractionAndParticle.dwZFraction / 255.0f)), (pdefAppearance->flMinZ + (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) * (tSample01.tClutterZFractionAndParticle.dwZFraction / 255.0f)), flFracX), Math::Lerp((pdefAppearance->flMinZ + (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) * (tSample10.tClutterZFractionAndParticle.dwZFraction / 255.0f)), (pdefAppearance->flMinZ + (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) * (tSample11.tClutterZFractionAndParticle.dwZFraction / 255.0f)), flFracX), flFracY);
+                        float flZ = Math::Lerp(Math::Lerp(((sGetSampleClutterZFraction(ptSamples, nIndex) / 255.0f) * (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) + pdefAppearance->flMinZ), ((sGetSampleClutterZFraction(ptSamples, nIndexRight) / 255.0f) * (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) + pdefAppearance->flMinZ), flFracX), Math::Lerp(((sGetSampleClutterZFraction(ptSamples, nIndexDown) / 255.0f) * (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) + pdefAppearance->flMinZ), ((sGetSampleClutterZFraction(ptSamples, nIndexDownRight) / 255.0f) * (pdefAppearance->flMaxZ - pdefAppearance->flMinZ) + pdefAppearance->flMinZ), flFracX), flFracY);
 
                         Vector3D wpPos;
                         wpPos.x = tSubgrid.wpBase.x + (x + flFracX) * DISTANCE_BETWEEN_CLUTTER_SAMPLES;
@@ -1709,7 +1709,7 @@ static void sCSceneInitializeClutter(const SNO snoAppearance, CScene * ptCScene)
 
 
 
-// NON_MATCHING: 2352/2448 bytes; original frame is 0x20 larger and the inlined clutter creation schedules differently.
+
 static void sCSceneUpdateSubgrids(
     const Camera & cam,
     CScene * ptCScene,
@@ -1749,9 +1749,9 @@ static void sCSceneUpdateSubgrids(
         for (int32 x = 0; x < nSubgridsX; x++)
         {
             uint32 & dwFlags = ptCScene->ptSubgridFlags[y * nSubgridsX + x];
-            ClutterSubgrid & tSubgrid = ptCScene->ptSubgrids[y * nSubgridsX + x]; // Inference: FALSE default below follows out-of-bounds deletion path.
+            ClutterSubgrid * ptSubgrids = ptCScene->ptSubgrids;
+            ClutterSubgrid & tSubgrid = ptSubgrids[y * nSubgridsX + x]; // Inference: FALSE default below follows out-of-bounds deletion path.
             BOOL bBoundsOk = FALSE;
-
             if (fSceneVisible &&
                 Math::Abs(tSubgrid.aabb.wp.x - wpPlayer.x) < flClutterDistanceMax + tSubgrid.aabb.wvExt.x &&
                 Math::Abs(tSubgrid.aabb.wp.y - wpPlayer.y) < flClutterDistanceMax + tSubgrid.aabb.wvExt.y)
@@ -1765,7 +1765,7 @@ static void sCSceneUpdateSubgrids(
 
 
                 // Inference: sampled-bit update has no surviving sample operation on this platform.
-                bBoundsOk = Intersect::FrustumAndAABB(tFrustum, tSubgrid.aabb);
+                bBoundsOk = Intersect::FrustumAndAABB(tFrustum, sGetSubgridAABB(ptSubgrids, y * nSubgridsX + x));
             }
             if (bBoundsOk && !(dwFlags & (1 << CLUTTER_SUBGRID_POPULATED)))
             {
