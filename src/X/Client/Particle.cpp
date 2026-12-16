@@ -93,6 +93,7 @@ static void sCreateParticle(ParticleSystem * ptParticleSystem, Emitter & tEmitte
 #include "../Common/TagMaps/Tags.h"
 #include "../Sigma/Math/Rect.h"
 BOOL gEnableConstPathOptimization;
+uint32 gnMaxNormalParticleSystems = 512;  // 0x710109afa0: 2.7.7 reads the limit from a global; our name for it
 #include "SubObjectGfx.h"
 #include "PostFX.h"
 #include "../Common/TagMaps/TagNumbers.h"
@@ -106,7 +107,6 @@ enum {
     NUM_PARTICLE_BILLBOARD_BUFFERS = 4,
     MAX_PARTICLE_BILLBOARD_VERTICES = 49152,
 };
-
 
 
 
@@ -1263,7 +1263,7 @@ ParticleSystemID ParticleSystemAdd(const ParticleSystemAddParams & tParams)
 
 
 
-    if (tCGame.ptParticleSystems->GetTotalCount() >= MAX_NORMAL_PARTICLE_SYSTEMS && !(pdefParticle->dwFlags & (1 << PARTICLE_DEF_CRITICAL)))
+    if (tCGame.ptParticleSystems->GetTotalCount() >= gnMaxNormalParticleSystems && !(pdefParticle->dwFlags & (1 << PARTICLE_DEF_CRITICAL)))
     {
         gptGroupDefParticle->UnlockR((void *&)pdefParticle);
         return PARTICLESYSTEMID_INVALID;
@@ -1392,8 +1392,8 @@ ParticleSystemID ParticleSystemAdd(const ParticleSystemAddParams & tParams)
             uvQuad.flShrinkMinX = Math::Lerp(uvs.left, uvs.right, sOneNegativeOneToZeroOne(posQuad.flShrinkMinX));
             uvQuad.flShrinkMaxX = Math::Lerp(uvs.left, uvs.right, sNegativeOneOneToZeroOne(posQuad.flShrinkMaxX));
 
-            uvQuad.flShrinkMinY = Math::Lerp(uvs.top, uvs.bottom, 1.0f - sOneNegativeOneToZeroOne(posQuad.flShrinkMinY));
-            uvQuad.flShrinkMaxY = Math::Lerp(uvs.top, uvs.bottom, 1.0f - sNegativeOneOneToZeroOne(posQuad.flShrinkMaxY));
+            uvQuad.flShrinkMinY = Math::Lerp(uvs.top, uvs.bottom, sOneNegativeOneToZeroOne(posQuad.flShrinkMinY));
+            uvQuad.flShrinkMaxY = Math::Lerp(uvs.top, uvs.bottom, sNegativeOneOneToZeroOne(posQuad.flShrinkMaxY));
         }
     }
 
@@ -1559,8 +1559,8 @@ ParticleSystemID ParticleSystemAdd(const ParticleSystemAddParams & tParams)
     ptParticleSystem->wpStart = ptParticleSystem->wp;
     ptParticleSystem->wpLast = ptParticleSystem->wp;
 
-    ptParticleSystem->flFoliageUpdateStep = 0.0f;
     ptParticleSystem->nDrawCount = 1;
+    ptParticleSystem->flFoliageUpdateStep = 0.0f;
 
     if (ptParticleSystem->eType == PSTYPE_PHYS_BILLBOARD ||
         ptParticleSystem->eType == PSTYPE_PHYS_ACTOR ||
