@@ -3345,7 +3345,8 @@ static void sApplySoundDspEffectsToChannel(
             DspEffect * ptDsp = &ptSoundDef->arDspEffects[i];
 
 
-            FModDSPEffect * ptFModDspEffect = &arDspEffects[ptDsp->eDspType];
+            int32 nDspType = ptDsp->eDspType;
+            FModDSPEffect * ptFModDspEffect = &arDspEffects[nDspType];
             // -1: no DspType enumerator for it in the DWARF.
             if ( !(ptDsp->dwFlags & (1 << DSP_FLAG_DISABLED)) && ptDsp->eDspType != -1 )
             { // Inference: FMOD_ERR_INTERNAL suppresses success handling for NULL/sentinel DSPs.
@@ -3355,7 +3356,6 @@ static void sApplySoundDspEffectsToChannel(
                 {
                     if (ptFModDspEffect->ptFModDsp != (FMOD_DSP *)-1)
                     {
-
                         result = FMOD_Channel_AddDSP(ptFModChannel, FMOD_CHANNELCONTROL_DSP_HEAD, ptFModDspEffect->ptFModDsp);
                     }
                     else

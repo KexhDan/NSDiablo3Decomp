@@ -32,7 +32,7 @@ AsyncAudio::AsyncAudio()
     m_delayedSettings.SetHashTableSize_Tracked(256);
 }
 
-// NON_MATCHING: the two FMOD_OPENSTATE stack slots (the loop's and the inlined sReleaseFModSound's, sp+0x18/0x1c) are swapped
+
 AsyncAudio::~AsyncAudio()
 {
 
@@ -52,15 +52,15 @@ AsyncAudio::~AsyncAudio()
             {
                 FMOD_OPENSTATE eOpenState;
                 FMOD_RESULT result = FMOD_Sound_GetOpenState(call.releaseFModSound_Params.ptFModSound, &eOpenState, NULL, NULL, NULL);
-                if (result != FMOD_OK)
+                if (result == FMOD_OK)
                 {
-                    if (nLoopCount < 5)
+                    if (eOpenState != FMOD_OPENSTATE_READY && eOpenState != FMOD_OPENSTATE_ERROR)
                     {
                         nPendingReleaseCalls++;
                         continue;
                     }
                 }
-                else if (eOpenState != FMOD_OPENSTATE_READY && eOpenState != FMOD_OPENSTATE_ERROR)
+                else if (nLoopCount < 5)
                 {
                     nPendingReleaseCalls++;
                     continue;

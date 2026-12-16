@@ -18,7 +18,7 @@
 // Line numbers are those of the original header. Everything inlined or out of
 // line in the binary was checked against it (tests/blz/unordered_*.cpp,
 // chained_hash_table_inline.cpp). Not seen in the binary, so written the
-// obvious way: the copy constructor and copy assignment, insert(il),
+// obvious way: the copy constructor, insert(il),
 // insert(hint, v), erase(first, last), equal_range, bucket_size, bucket,
 // max_load_factor(float), shrink_to_fit and _equals. The iterator selector
 // (is_same<key_type, value_type>) is inferred from unordered_set returning
@@ -287,9 +287,7 @@ public:
     chained_hash_table& operator=(const chained_hash_table& x) {
         if (this != &x) {
             clear();
-            m_max_load_factor = x.m_max_load_factor;
-            for (const_iterator it = x.begin(); it != x.end(); ++it)
-                insert(*it);
+            insert(x.begin(), x.end());
         }
         return *this;
     }

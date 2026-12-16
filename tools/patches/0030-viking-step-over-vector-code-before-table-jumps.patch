@@ -1,0 +1,64 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index e693542..87a3758 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -298,7 +298,7 @@ struct Proof {
+ 
+ // Structural recognition is deliberately narrow. Other branch expressions remain
+ // unresolved, including absolute pointer loads and all tail-call hypotheses.
+-// The LDRSW/ADD/BR triple may be interleaved with up to sixteen scheduled
++// The LDRSW/ADD/BR triple may be interleaved with up to 128 scheduled
+ // instructions that neither branch nor write any of the three registers.
+ fn neutral(word: u32, regs: &[usize]) -> bool {
+     // Reject any control flow (branch, exception and system classes).
+@@ -342,6 +342,19 @@ pub(super) fn writes_only_vector(word: u32) -> bool {
+         || word & 0xff3e_fc00 == 0x1e22_0000 // SCVTF, UCVTF from W
+         || word & 0xbfe0_fc00 == 0x0ea0_1c00 // MOV (ORR) of a whole vector
+             && (word >> 16) & 31 == (word >> 5) & 31
++        || (word & 0x9e00_0000 == 0x0e00_0000 || word & 0xde00_0000 == 0x5e00_0000)
++            && !matches!(element_move(word), Some(0b0101 | 0b0111)) // the rest of SIMD
++}
++
++/// Which of DUP, INS, SMOV (0101) and UMOV (0111) this is, if any.
++fn element_move(word: u32) -> Option<u32> {
++    (word & 0x9fe0_8400 == 0x0e00_0400).then(|| (word >> 11) & 15)
++}
++
++/// A SIMD instruction that takes a value from general register Rn: DUP, INS.
++pub(super) fn vector_from_general(word: u32) -> bool {
++    word & 0xff3e_fc00 == 0x1e22_0000 // SCVTF, UCVTF from W
++        || word & 0x2000_0000 == 0 && matches!(element_move(word), Some(0b0001 | 0b0011))
+ }
+ 
+ /// The register that holds the table for the load, the one added to the entry,
+@@ -363,7 +376,7 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+         if word & 0xffe0_fc00 == 0x8b00_0000 && (word & 31) as usize == target {
+             break at;
+         }
+-        if skipped == 16 || !neutral(word, &[target]) {
++        if skipped == 128 || !neutral(word, &[target]) {
+             return None;
+         }
+         skipped += 1;
+@@ -377,7 +390,7 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+         if word & 0xffe0_fc00 == 0xb8a0_7800 {
+             break at;
+         }
+-        if skipped == 16 || !neutral(word, &[target, entry, base]) {
++        if skipped == 128 || !neutral(word, &[target, entry, base]) {
+             return None;
+         }
+         skipped += 1;
+diff --git a/viking/src/value_tables.rs b/viking/src/value_tables.rs
+index 2541b53..6345d84 100644
+--- a/viking/src/value_tables.rs
++++ b/viking/src/value_tables.rs
+@@ -141,7 +141,7 @@ fn may_read(word: u32, register: usize) -> bool {
+         let load = word >> 22 & 3 != 0;
+         named(&[5]) || !vector && !load && named(&[0]) // unsigned offset
+     } else if super::jump_tables::writes_only_vector(word) {
+-        word & 0xff3e_fc00 == 0x1e22_0000 && named(&[5]) // SCVTF, UCVTF
++        super::jump_tables::vector_from_general(word) && named(&[5])
+     } else {
+         named(&[0, 5, 10, 16])
+     }
