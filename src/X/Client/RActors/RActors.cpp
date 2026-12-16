@@ -4105,19 +4105,19 @@ static void sUpdateActorEffectsForIcons(
 
 
         sRActorRemoveEffectParticle(*ptRActor, tConvIconKey);
-    }
 
-    if (UIConversation::RActorHasTalkBubble(ptRActor->id) && RActorCanHaveChatBubble(ptRActor))
-    {
-        if (!ptRActor->ptEffectAttachments || !ptRActor->ptEffectAttachments->Lookup(tTalkBubbleKey, idAttachmentExisting))
+        if (UIConversation::RActorHasTalkBubble(ptRActor->id) && RActorCanHaveChatBubble(ptRActor))
         {
-            sAddParticle(ptRActor, GlobalSNOGet(GLOBALSNO_PARTICLE_TALKING), tTalkBubbleKey);
+            if (!ptRActor->ptEffectAttachments || !ptRActor->ptEffectAttachments->Lookup(tTalkBubbleKey, idAttachmentExisting))
+            {
+                sAddParticle(ptRActor, GlobalSNOGet(GLOBALSNO_PARTICLE_TALKING), tTalkBubbleKey);
+            }
         }
-    }
-    else
-    {
+        else
+        {
 
-        sRActorRemoveEffectParticle(*ptRActor, tTalkBubbleKey);
+            sRActorRemoveEffectParticle(*ptRActor, tTalkBubbleKey);
+        }
     }
 }
 
@@ -5065,7 +5065,7 @@ void RActorsUpdateFullscreenParticleSystems()
 
 
 
-// NON_MATCHING: 6424 vs 6356 bytes; calls, constants and control flow match. Inlined sUpdateActorEffectsForIcons keeps the last ShouldShowPrompt test and the eConvIcon > 0 test as one merged branch (original jumps straight to the 4156 remove), sUpdateActorEffectsForAttributes tail-duplicates one more TriggerEvent block, and sRActorBroadcastLookAt spills uNow at a different point.
+
 void RActorPreThreadSafeUpdate(
     RActor * ptRActor,
     ActorCommonData * ptACD,
