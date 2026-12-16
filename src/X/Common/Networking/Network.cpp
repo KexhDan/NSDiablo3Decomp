@@ -382,7 +382,7 @@ uint32 sNetworkUncompress(int32 eSyncMode, BOOL bResetStream, uint8 * pbInput, u
 
 
 
-// NON_MATCHING: 2 instructions swapped before the XDecoder::SetData call (the original copies pbCurrentPacket into x1 before storing the decoder's vtable pointer; ours stores first)
+// Inference: the size is tested once before a do/while. A while loop gives the same code with two instructions swapped.
 BOOL NetworkParseGameDataBlock(intptr idUpcallHandle, SocketReceivedData & tSocketData, NetworkGameDataBlockHandlerProc pHandlerFcn)
 {
 
@@ -396,7 +396,9 @@ BOOL NetworkParseGameDataBlock(intptr idUpcallHandle, SocketReceivedData & tSock
     BOOL bContinueParsing = TRUE;
     tSocketData.dwConsumed = 0;
 
-    while (dwBytesRemaining >= sizeof(uint32) && bContinueParsing)
+    if (dwBytesRemaining < sizeof(uint32))
+        return TRUE;
+    do
     {
         uint8 * pbCurrentPacket = pMessage + tSocketData.dwConsumed;
 
@@ -470,7 +472,7 @@ BOOL NetworkParseGameDataBlock(intptr idUpcallHandle, SocketReceivedData & tSock
 
         tSocketData.dwConsumed += dwSize;
         dwBytesRemaining -= dwSize;
-    }
+    } while (dwBytesRemaining >= sizeof(uint32) && bContinueParsing);
 
     return TRUE;
 }
