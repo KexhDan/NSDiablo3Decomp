@@ -22,7 +22,7 @@ typedef long long unsigned int dm_uint64;
 typedef float dm_float32;
 
 struct dmFloat3 {  // size 0xc
-    void Set(dm_float32, dm_float32, dm_float32);
+    void Set(dm_float32 _x, dm_float32 _y, dm_float32 _z) { x = _x; y = _y; z = _z; }
     dm_float32 x;  // 0x00
     dm_float32 y;  // 0x04
     dm_float32 z;  // 0x08
