@@ -365,7 +365,7 @@ Address,Quality,Size,Name
 0x00000071000138d0,O,000016,_ZNK7Version16ComponentLocator5ValidEv
 0x00000071000138e0,O,000676,_pcre_find_bracket
 0x0000007100013b90,O,000020,pcre_compile
-0x0000007100013bb0,M,004560,pcre_compile2
+0x0000007100013bb0,O,004560,pcre_compile2
 0x0000007100014d80,O,001592,compile_regex
 0x00000071000153c0,O,000772,find_fixedlength
 0x00000071000156d0,O,000640,is_anchored
@@ -25001,7 +25001,7 @@ Address,Quality,Size,Name
 0x000000710086af30,O,000528,_Z24TChainedDataArrayDisposeI5Actor7ActorIDEvRP17TChainedDataArrayIT_T0_E
 0x000000710086b140,O,000452,_Z30ActorForceCleanupItemsOnGroundi
 0x000000710086b310,O,000172,_Z11ActorDelete7ActorID
-0x000000710086b3c0,M,001488,_Z30ActorsPerformGarbageCollectionv
+0x000000710086b3c0,O,001488,_Z30ActorsPerformGarbageCollectionv
 0x000000710086b990,O,002184,_ZL33sPerformGarbageCollectionOverACDsj
 0x000000710086c220,O,000364,_Z20ActorsDeleteForWorldi
 0x000000710086c390,O,000176,_Z21ActorDataArrayIterateR18TDataArrayIteratorI5ActorE
