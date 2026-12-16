@@ -6980,7 +6980,7 @@ static uint32 sGetTradeSecondsToShow(
 
 
 
-// NON_MATCHING: 2768 vs 2784 bytes (GetSelectedSlot now has its body). The first 180 instructions and everything after the unchanged-test match; between lines 7099 and 7120 the original spills ptACDItemInCompareSlot to the stack and reloads two flag registers (w24, w26) on each path into the test, ours keeps the pointer in x26 and saves w23/w24 as a pair. Helpers GetMouseOverSlot (1936-1960), ItemTooltipState::Changed (if form), sShowToolTips (lexical block) and the 7138-7144 store order were put on the original rows with no size change: spill choice only.
+
 void UIInventory::UpdateToolTips(
     ActorCommonData & tACDPlayer)
 {
@@ -7144,7 +7144,7 @@ void UIInventory::UpdateToolTips(
         if (eSlotScoped != SLOT_NONE)
         {
             ACDID idACDItemInCompareSlot = ACDInventoryGetSquareItem(tACDPlayer, eSlotScoped, cgptNull);
-            if (idACDItemInCompareSlot != ACDID_INVALID && idACDItemInCompareSlot != ptACDItemInSlot->id)
+            if (idACDItemInCompareSlot != ptACDItemInSlot->id && idACDItemInCompareSlot != ACDID_INVALID)
             {
                 ActorCommonData * ptACDItemInCompareSlot = ACDTryToGet(idACDItemInCompareSlot);
                 if (ptACDItemInCompareSlot)
