@@ -1,6 +1,7 @@
 // Original file: X/Client/UserInterface/Console/UIConsoleBattlenetLink.cpp
 #include "../../../Common/SNO/SNOName.h"
 #include "../../../Common/WorldPlace.h"
+#include "../../Battlenet/Subsystems/ModalNotificationManager.h"
 #include "ConsoleScreenManager.h"
 #include "ControllerActions.h"
 #include "../Controls/UITextControl.h"
@@ -11,6 +12,8 @@
 #include "../UIIDs.h"
 #include "../../Gfx/GfxVB.h"
 #include "../../Sound/Sound.h"
+#include "../../../../NintendoSDK/Include/nn/ldn/ldn_Ipv4Address.h"
+#include "../../../../NintendoSDK/Include/nn/ldn/ldn_MacAddress.h"
 #include "../../../Common/Definitions/StringListDefinition.h"
 #include "../../../Common/GlobalSNO.h"
 #include "../../../Sigma/RefString.h"
@@ -37,12 +40,13 @@ struct UIBattlenetLinkData
     UIID idPreviousWindow;  // 0x00
     UIFunctionPtr pfnOnClose;  // 0x08
     BOOL bIsFirstTimeFlow;  // 0x10
-
+    ModalNotificationId idModalNotification;  // 0x14
 
     UIBattlenetLinkData()
         : idPreviousWindow( GetUIIDNone() )
         , pfnOnClose( NULL )
         , bIsFirstTimeFlow( FALSE )
+        , idModalNotification( INVALID_MODAL_NOTIFICATION_ID )
     {
     }
 };

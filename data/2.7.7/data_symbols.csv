@@ -4654,6 +4654,7 @@ Address,Name
 0x0000007101841a68,_ZL17sgptClientGlobals
 0x0000007101841a74,_ZL16cgcDefaultNormal@Client.cpp
 0x0000007101841dc0,_ZL21s_uServerProtocolHash
+0x0000007101841de0,_ZL28s_pfnBattlenetMessageHandler
 0x0000007101841e58,_ZL21sgtUIChallengeGlobals.0
 0x0000007101841e5c,_ZL21sgtUIChallengeGlobals.1
 0x0000007101841e60,_ZN12UISetDungeon16sJoinPartyWindowE

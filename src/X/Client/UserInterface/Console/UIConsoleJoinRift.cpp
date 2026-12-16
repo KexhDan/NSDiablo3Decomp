@@ -1,5 +1,8 @@
 // Original file: X/Client/UserInterface/Console/UIConsoleJoinRift.cpp
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
+#include "../../../Common/SNO/SNOName.h"
+#include "../../../Common/WorldPlace.h"
+#include "../../Gfx/GfxVB.h"
 #include "../../Battlenet/Subsystems/ModalNotificationManager.h"
 #include "../../CGame.h"
 #include "../../CPlayer.h"
@@ -81,7 +84,7 @@ void OnButton4(const UIID & id, const int32 nControllerIndex);
 
 
 
-UIID aridPlayerPanels[4] = { UIID(), UIID(), UIID(), UIID() };  // The DWARF gives only `UIID aridPlayerPanels[4]` (line 84). The initialiser list is invented: the original has no static initialiser for this file and keeps sgtJoinRiftGlobals constant-initialised in .data, which a default-constructed array (a constructor loop) prevents.
+UIID aridPlayerPanels[4];
 
 enum class ButtonAction : int {
     None = 0,
@@ -117,13 +120,13 @@ struct JoinRiftGlobals {  // size 0x4c
     ButtonAction eActionBtn1;  // 0x40
     ButtonAction eActionBtn2;  // 0x44
     BOOL bManuallyClosed;  // 0x48
-    JoinRiftGlobals()  // body invented from the image's initial bytes (tools/data.py sgtJoinRiftGlobals); the object is constant-initialised in .data
+    JoinRiftGlobals()  // Inference: a loop, from the start-up function at 0x7100172a10.
         : nInstigatorPlayerIndex(-1), nRiftTier(-1), dwStopTime(0), eState(JoinState::WaitingOnPlayers), eActionBtn1(ButtonAction::None), eActionBtn2(ButtonAction::None), bManuallyClosed(FALSE)
     {
-        arPlayerStatus[0] = PlayerStatus::NoAnswer; nPlayerKeys[0] = -1; bPlayerEmpowering[0] = FALSE;
-        arPlayerStatus[1] = PlayerStatus::NoAnswer; nPlayerKeys[1] = -1; bPlayerEmpowering[1] = FALSE;
-        arPlayerStatus[2] = PlayerStatus::NoAnswer; nPlayerKeys[2] = -1; bPlayerEmpowering[2] = FALSE;
-        arPlayerStatus[3] = PlayerStatus::NoAnswer; nPlayerKeys[3] = -1; bPlayerEmpowering[3] = FALSE;
+        for (int32 i = 0; i < 4; i++)
+        {
+            arPlayerStatus[i] = PlayerStatus::NoAnswer; nPlayerKeys[i] = -1; bPlayerEmpowering[i] = FALSE;
+        }
     }
 };
 static_assert(sizeof(JoinRiftGlobals) == 0x4c, "JoinRiftGlobals");

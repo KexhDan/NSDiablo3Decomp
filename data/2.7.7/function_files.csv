@@ -3688,7 +3688,7 @@ Address,File,Compiler
 0x0000007100172620,X/Client/UserInterface/Console/UIConsoleJoinRift.cpp,7.1.0
 0x0000007100172730,X/Client/UserInterface/Console/UIConsoleJoinRift.cpp,7.1.0
 0x0000007100172850,X/Client/UserInterface/Console/UIConsoleJoinRift.cpp,7.1.0
-0x0000007100172a10,,
+0x0000007100172a10,X/Client/UserInterface/Console/UIConsoleJoinRift.cpp,7.1.0
 0x0000007100172a70,,
 0x0000007100172b10,X/Client/UserInterface/Console/UIConsoleSeasonJourney.cpp,7.1.0
 0x0000007100172c40,X/Client/UserInterface/Console/UIConsoleSeasonJourney.cpp,7.1.0
@@ -5576,7 +5576,7 @@ Address,File,Compiler
 0x000000710020c140,X/Client/UserInterface/Console/UIConsoleBattlenetLink.cpp,7.1.0
 0x000000710020c180,X/Client/UserInterface/Console/UIConsoleBattlenetLink.cpp,7.1.0
 0x000000710020c200,X/Client/UserInterface/Console/UIConsoleBattlenetLink.cpp,7.1.0
-0x000000710020c210,,
+0x000000710020c210,X/Client/UserInterface/Console/UIConsoleBattlenetLink.cpp,7.1.0
 0x000000710020c2f0,X/Client/Console/WebBrowserNX64.cpp,7.1.0
 0x000000710020c300,X/Client/Console/WebBrowserNX64.cpp,7.1.0
 0x000000710020c350,X/Client/UserInterface/Console/UIConsoleControllerLayout.cpp,7.1.0
@@ -7809,7 +7809,7 @@ Address,File,Compiler
 0x00000071002bb550,X/Client/Network/Client.cpp,7.1.0
 0x00000071002bb8e0,X/Client/Network/Client.cpp,7.1.0
 0x00000071002bba30,X/Client/Network/ClientMessageReceive.cpp,7.1.0
-0x00000071002bbd10,,
+0x00000071002bbd10,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002bbd40,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002bc4e0,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002bc4f0,X/Client/Network/ClientMessageReceive.cpp,7.1.0
@@ -7819,7 +7819,7 @@ Address,File,Compiler
 0x00000071002c6050,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002c6060,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002c61c0,X/Client/Network/ClientMessageReceive.cpp,7.1.0
-0x00000071002c6370,,
+0x00000071002c6370,X/Client/Network/ClientMessageReceive.cpp,7.1.0
 0x00000071002c6440,X/Client/CGizmo.cpp,7.1.0
 0x00000071002c64f0,X/Client/CGizmo.cpp,7.1.0
 0x00000071002c66e0,X/Client/CGizmo.cpp,7.1.0
@@ -9259,7 +9259,7 @@ Address,File,Compiler
 0x00000071003664f0,X/Client/UserInterface/Console/UIConsoleEULA.cpp,7.1.0
 0x0000007100366510,X/Client/UserInterface/Console/UIConsoleEULA.cpp,7.1.0
 0x0000007100366520,,
-0x0000007100366620,,
+0x0000007100366620,X/Client/UserInterface/Console/UIConsoleEULA.cpp,7.1.0
 0x00000071003666f0,X/Client/UserInterface/Console/UIConsoleUtils.cpp,7.1.0
 0x0000007100366700,X/Client/UserInterface/Console/UIConsoleUtils.cpp,7.1.0
 0x0000007100366720,X/Client/UserInterface/Console/UIConsoleUtils.cpp,7.1.0
@@ -35315,7 +35315,7 @@ Address,File,Compiler
 0x0000007100bf39f0,Contrib/Contrib/DemonWare/bdLobby/bdFeatureBan/bdFeatureBanInfo.cpp,5.0.1
 0x0000007100bf3a00,Contrib/Contrib/DemonWare/bdLobby/bdMarketingComms/bdMarketingComms.cpp,5.0.1
 0x0000007100bf3a10,Contrib/Contrib/DemonWare/bdLobby/bdMatchScheduler/bdMatchScheduler.cpp,5.0.1
-0x0000007100bf3a20,,
+0x0000007100bf3a20,Contrib/Contrib/DemonWare/bdLobby/bdContentStreaming/bdContentStreaming.cpp,5.0.1
 0x0000007100bf3ab0,,
 0x0000007100bf3b40,Contrib/Contrib/DemonWare/bdLobby/bdTencent/bdTencentResponse.cpp,5.0.1
 0x0000007100bf3bb0,Contrib/Contrib/DemonWare/bdLobby/bdTencent/bdTencentResponse.cpp,5.0.1
@@ -35403,9 +35403,9 @@ Address,File,Compiler
 0x0000007100bf65b0,Contrib/Contrib/DemonWare/bdLobby/bdAchievementsEngine/bdAchievementState.cpp,5.0.1
 0x0000007100bf6610,Contrib/Contrib/DemonWare/bdLobby/bdAchievementsEngine/bdAchievementState.cpp,5.0.1
 0x0000007100bf6670,Contrib/Contrib/DemonWare/bdLobby/bdESportsProvider/bdMLG.cpp,5.0.1
-0x0000007100bf6680,,
+0x0000007100bf6680,Contrib/Contrib/DemonWare/bdLobby/bdSingleIdentity/bdUno.cpp,5.0.1
 0x0000007100bf6710,Contrib/Contrib/DemonWare/bdLobby/bdTags/bdTags.cpp,5.0.1
-0x0000007100bf6720,,
+0x0000007100bf6720,Contrib/Contrib/DemonWare/bdLobby/bdTags/bdTags.cpp,5.0.1
 0x0000007100bf67b0,Contrib/Contrib/DemonWare/bdLobby/bdGroup/bdGroup.cpp,5.0.1
 0x0000007100bf67c0,Contrib/Contrib/DemonWare/bdLobby/bdReward/bdReward.cpp,5.0.1
 0x0000007100bf67d0,Contrib/Contrib/DemonWare/bdLobby/bdTwitch/bdTwitch.cpp,5.0.1
