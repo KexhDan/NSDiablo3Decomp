@@ -1004,8 +1004,8 @@ bdBool bdUnicastConnection::handleInitAck(bdChunkRef& chunk, const bdUInt32 vtag
     return result;
 }
 
-// NON_MATCHING: 2 of 303 instructions; the original has b.eq then b where ours has b.ne then b, with the same two targets
-// swapped, after the m_peerTag test of the second condition. About 3,000 orders and spellings of the conditions tried.
+
+
 bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
 {
     bdBool result = false;
@@ -1028,9 +1028,9 @@ bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
         {
 
             bdSecurityID id;
-            if (m_addrMap) {
-
-
+            if (!m_addrMap) {
+                bdUseVAArgs();
+            } else {
 
 
 
@@ -1044,8 +1044,8 @@ bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
                 m_state = BD_UC_ESTABLISHED;
                 callListenersConnect(true);
                 result = true;
-            } else
-                bdUseVAArgs();
+            }
+
         }
         break;
         default:

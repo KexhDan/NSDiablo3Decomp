@@ -519,7 +519,7 @@ InternalCategoryDefinition * AchievementsStaticData::CreateInternalCategoryDefin
 
 
 
-// NON_MATCHING: default category: original keeps the m_id/m_uiOrder zero stores and trims the value-init memset to start at +8; ours folds them into one memset (4 bytes)
+
 void AchievementsStaticData::ParseFromPb(const D3::AchievementsStaticData::AchievementFile & achievementFile)
 {
     const int attributeCount = achievementFile.attributes_size();
@@ -572,9 +572,9 @@ void AchievementsStaticData::ParseFromPb(const D3::AchievementsStaticData::Achie
         m_categories[staticCategoryDefinition.id()] = CreateInternalCategoryDefinitionFromProtocol(staticCategoryDefinition);
     }
 
-
-
-    InternalCategoryDefinition * internalCategoryDefinition = new InternalCategoryDefinition();
+    // Inference: the original clears this object with 8 byte alignment; a plain new expression gives 16.
+    InternalCategoryDefinition * internalCategoryDefinition =
+        new (operator new(sizeof(InternalCategoryDefinition))) InternalCategoryDefinition();
     internalCategoryDefinition->m_id = 0;
     internalCategoryDefinition->m_parentCategoryId = 0;
     internalCategoryDefinition->m_uiOrder = 0;

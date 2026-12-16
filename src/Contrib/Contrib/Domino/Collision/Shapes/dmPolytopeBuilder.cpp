@@ -478,6 +478,6 @@ void dmPolytopeData::ComputeCentroid()
     }
     else
     {
-        m_centroid = sConvert(dmV4(0.0f));
+        m_centroid.Set(0.0f, 0.0f, 0.0f);
     }
 }
