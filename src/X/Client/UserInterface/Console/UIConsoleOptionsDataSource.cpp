@@ -355,7 +355,7 @@ void ConsoleOptionsListDataSource::RefreshSelections()
 
 
 
-    Selection tGameplay, tVideo, tAudio, tMultiplayer, tController, tBattlenet;
+    Selection tGameplay, tVideo, tAudio, tMultiplayer, tController, tDoNotSellInformation, tBattlenet;
 
     tGameplay.Initialize(TEXT, "GameOptions:GameplayTab", "", GAMEPLAY_TAB);
     tVideo.Initialize(TEXT, "GameOptions:VideoTab", "", VIDEO_TAB);
@@ -363,12 +363,15 @@ void ConsoleOptionsListDataSource::RefreshSelections()
     tMultiplayer.Initialize(TEXT, "ConsoleOptions:MultiplayerTab", "", MULTIPLAYER_TAB);
     tController.Initialize(TEXT, "ConsoleOptions:ControllerTab", "", CONTROLS);
     tBattlenet.Initialize(TEXT, "ConsoleOptions:BattlenetTab", "", BATTLENET_TAB);
+    tDoNotSellInformation.Initialize(TEXT, "ConsoleUI:DoNotSellInformation",
+                                 "ConsoleUI:DoNotSellInformationTooltip", OPTIONID_UNK_5);
 
     m_tSubMenuSelector.push_back(tGameplay);
     m_tSubMenuSelector.push_back(tVideo);
     m_tSubMenuSelector.push_back(tAudio);
     m_tSubMenuSelector.push_back(tMultiplayer);
     m_tSubMenuSelector.push_back(tController);
+    m_tSubMenuSelector.push_back(tDoNotSellInformation);
 
 
 
