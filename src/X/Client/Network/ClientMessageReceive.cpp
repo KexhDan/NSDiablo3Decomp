@@ -1408,7 +1408,7 @@ void StopLine(const int32 nLineGUID, const BOOL fStoppedByUser);
 // X/Client/UserInterface/Interface/UICountDown.cpp
 namespace UICountDown {
 void Show(float flDuration, LPCSTR szMessage, UIFunctionPtr pfnOnExpire, UIFunctionPtr pfnOnCanceled, BOOL bCancelOnMovement, BOOL bPositionHigh, SNO snoTimedEvent);
-void Close();
+void Close(); void InitializeForGame();
 BOOL IsVisible();
 }  // namespace UICountDown
 // X/Client/UserInterface/Interface/UIFollowerSwap.cpp
@@ -2755,7 +2755,7 @@ void ClientMessageReceiveAllMessage(void * pMessage)
 
             case QUIT_REASON_GAME_END:
                 {
-                    UICountDown::Close();
+                    UICountDown::InitializeForGame();
 
                     Console::Screens::CloseScreenSet(TRUE, FALSE);
 
@@ -2915,9 +2915,9 @@ void ClientMessageReceiveAllMessage(void * pMessage)
         }
         break;
 
-    case SMSG_ADVENTURE_MODE_UNLOCKED:
-        CHero::OnAdventureModeUnlocked(ptPlayer);
-        break;
+
+
+
 
     case SMSG_ACCOUNT_STASH_TABS_REWARDED_FOR_SEASONS_SYNC:
         break;

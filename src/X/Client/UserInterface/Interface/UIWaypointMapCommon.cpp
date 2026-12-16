@@ -1914,7 +1914,7 @@ static void sAddWaypointControls(
         SNOFileEnumerateSNOsForGroup(BOSS_ENCOUNTER_SNO, &listSNOFiles);
 
         POS pos = listSNOFiles.GetHeadPosition();
-        while (pos && nCurrentBossEncounterLevelAreaDataCount < MAX_BOSS_ENCOUNTERS)
+        while (pos)
         {
             SNOName & snonameFile = listSNOFiles.GetNext(pos);
             ScopedBossEncounterDefinitionLockR pdefBossEncounter(snonameFile.snoHandle);
@@ -1952,29 +1952,22 @@ static void sAddWaypointControls(
                 if (snonameFile.snoHandle == snoActKeyWardenBossEncounter)
                 {
                     // Inference: original retains key wardens only at handicap >=4 and monster level >=60 (2.7.7: GameGetMonsterLevel, 0x24fd1c).
-                    if (GameGetHandicapLevel() >= HC_TORMENT_1 &&
-                        GameGetMonsterLevel() >= HERO_LEVEL_MAX_VANILLA)
-                    {
-#line 565
-// Inference: the surviving key-warden branch sets TRUE; other qualifying bosses keep FALSE.
-                        bIsKeyWarden = TRUE;
-                    }
-#line 567
-// Inference: the original shared loop tail skips under-level or low-handicap key wardens.
-                    else { continue; }
+                    if (GameGetHandicapLevel() < HC_TORMENT_1 || GameGetMonsterLevel() < HERO_LEVEL_MAX_VANILLA)
+                        continue;
+                    bIsKeyWarden = TRUE;
                 }
 
 
 #line 571
-// Inference: boss, key-warden and level-area stores follow the observed three-field update; grouping still differs.
+// Inference: boss, key-warden and level-area stores follow the observed three-field update.
                 tBossEncounterLevelAreaData[nCurrentBossEncounterLevelAreaDataCount].snoBossEncounter = snonameFile.snoHandle;
                 tBossEncounterLevelAreaData[nCurrentBossEncounterLevelAreaDataCount].bIsKeyWarden = bIsKeyWarden;
                 tBossEncounterLevelAreaData[nCurrentBossEncounterLevelAreaDataCount].snoLevelArea = pdefBossEncounter->snoWaypointLevelArea;
                 nCurrentBossEncounterLevelAreaDataCount++;
             }
+            if (nCurrentBossEncounterLevelAreaDataCount >= MAX_BOSS_ENCOUNTERS)
+                break;
         }
-
-
 
 
 
@@ -2292,7 +2285,7 @@ static void sAddWaypointControls(
 
 
 
-// NON_MATCHING: 2836/2836 bytes; 7 instructions differ in boss-data store grouping/register scheduling; tried positive/negative eligibility tests and three field-store orders.
+
 void UIWaypointMap::SetupWaypointControls(
     Player * ptPlayerViewing,
     Act eAct)

@@ -2321,25 +2321,25 @@ void ObjHUD::DestroyEntry(SNO snoQuest)
 
 void ObjHUD::FlagAllStepsComplete(const SNO snoQuest, BOOL bRollback)
 {
-
-
     ScopedQuestDefinitionLockR pdefQuest(snoQuest);
-
-
-    ObjectiveHUDEntry * ptObjHUDEntry = FindObjHUDEntry(snoQuest);
-    if (ptObjHUDEntry)
+    POS pos = m_tList.GetHeadPosition();
+    while (pos)
     {
-        ObjectiveHUDEntry & tObjHUDEntry = *ptObjHUDEntry;
-
-        POS posStep = tObjHUDEntry.tStepTextList.GetHeadPosition();
-        while (posStep)
+        ObjectiveHUDEntry & tObjHUDEntry = m_tList.GetNext(pos);
+        if (tObjHUDEntry.m_snoQuest == snoQuest)
         {
-            StepText & tStepText = tObjHUDEntry.tStepTextList.GetNext(posStep);
-
-            tStepText.FlagAsComplete(bRollback, QuestIsAnySetDungeonType(snoQuest));
+            POS posStep = tObjHUDEntry.tStepTextList.GetHeadPosition();
+            while (posStep)
+            {
+                StepText & tStepText = tObjHUDEntry.tStepTextList.GetNext(posStep);
+                tStepText.FlagAsComplete(bRollback, QuestIsAnySetDungeonType(snoQuest));
+            }
+            break;
         }
     }
 }
+
+
 
 
 
@@ -3105,16 +3105,16 @@ void StepText::FlagAsComplete(const BOOL bRollback, const BOOL bNoFade)
     {
 
         MarkAsDirty();
-        ObjTextState eState = bRollback ? (bNoFade ? OBJTEXT_FAILED_NO_FADE_OUT : OBJTEXT_FAILED_FADE_OUT)
-                                        : (bNoFade ? OBJTEXT_COMPLETE_NO_FADE_OUT : OBJTEXT_COMPLETE_FADE_OUT);
-        SwitchState(eState);
+        if (bRollback)
+        {
+            if (bNoFade) SwitchState(OBJTEXT_FAILED_NO_FADE_OUT); else SwitchState(OBJTEXT_FAILED_FADE_OUT);
+        }
+        else
+        {
+            if (bNoFade) SwitchState(OBJTEXT_COMPLETE_NO_FADE_OUT); else SwitchState(OBJTEXT_COMPLETE_FADE_OUT);
+        }
     }
 }
-
-
-
-
-
 
 
 

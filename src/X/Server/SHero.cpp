@@ -452,7 +452,7 @@ static void sComposeHeroDefinition(
 
     else if (dwHeroSaveOptions & (1u << HSO_WEEKLY_CHALLENGE_DATA))
     {
-        uint32 uSaveFlags = 0xfff77ffeu;
+        uint32 uSaveFlags = ~((1u << SLOT_PLAYER_BACKPACK) | (1u << SLOT_PLAYER_SHARED_STASH) | (1u << SLOT_ITEM_SOCKETS));
 
 
 
@@ -860,7 +860,7 @@ static void sRestoreLoadoutEquipment(
             if (tLoadoutItem.uOriginalItemIdLow != OnlineService::ItemId::INVALID.GetLow() &&
                 tLoadoutItem.annItem == ANN_INVALID)
             {
-                tLoadoutItem.annItem = (ACDNetworkName)8640;  // literal 8640 (0x21c0, mov w25 at +0x1614): no enumerator or constant of this value in any CU's DWARF
+                tLoadoutItem.annItem = (ACDNetworkName)12224;  // literal 12224 (0x2fc0 in 2.7.7, mov w25 at +0x1614): no enumerator or constant of this value in any CU's DWARF
             }
         }
 
@@ -893,7 +893,7 @@ static void sRestoreLoadoutEquipment(
 
             if (tLoadoutPotion.annPotion == ANN_INVALID)
             {
-                tLoadoutPotion.annPotion = (ACDNetworkName)8640;  // same literal as line 862 (str w25 at +0x1664)
+                tLoadoutPotion.annPotion = (ACDNetworkName)12224;  // same literal as line 862 (str w25 at +0x1664)
 
 
                 ActorCommonData *ptACDPlayer = ACDTryToGet(tPlayer.idPlayerACD);
@@ -932,7 +932,7 @@ static void sRestoreLoadoutEquipment(
 namespace SHero {
 
 ActorID CreateActor(
-    uint32 dwPlayerFlags, const uint32 dwPlayerFlags2,
+    uint32 dwPlayerFlags, uint32 dwPlayerFlags2,
     const WorldPlace & tPlace,
     const Quaternion & q,
     Player & tPlayer,
@@ -970,7 +970,7 @@ ActorID CreateActor(
 
 
         dwPlayerFlags = tHeroDefinition.digest().player_flags();
-
+        dwPlayerFlags2 = tHeroDefinition.digest().player_flags2();
 
 
         bNewHero = (tHeroDefinition.saved_attributes().attributes().size() == 0);
@@ -1908,8 +1908,8 @@ static void sComposeAccountDefinition(
     SGame & tSGame = SGameManager::GameGet();
     BOOL bIsHardcore = (tPlayer.tHeroStateData.uPlayerFlags & (1u << PLAYERFLAG_HARDCORE)) != 0;
     BOOL bIsSeasonal = (tSGame.tStartParams.dwCreationFlags & (1u << GAMECREATEPARAM_SEASON)) != 0;
-
-    D3AccountPartition ePartitionNum = GetPartition(bIsHardcore, bIsSeasonal);
+    BOOL bIsSolo = (tPlayer.tHeroStateData.uPlayerFlags2 & (1u << 0)) != 0;
+    D3AccountPartition ePartitionNum = GetPartition(bIsHardcore, bIsSeasonal, bIsSolo);
 
 
 

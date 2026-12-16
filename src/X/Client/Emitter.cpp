@@ -256,7 +256,7 @@ void EmitterGetRandomPoint(
 }
 
 
-// NON_MATCHING: 1600 vs 1604 bytes; transform arithmetic scheduling and output-pointer load pairing differ.
+
 static void sRandomActorSubobjectPoint(
     RNG & rng,
     const RActor & tRActor,
@@ -311,7 +311,7 @@ static void sRandomActorSubobjectPoint(
     } else {
         sSelectRandomTriangleIndex(rng, nSegmentIndex, nIndexListIndex, tSubObject, tRActor.snoAppearance, FALSE);
     }
-    if (fAnimating) {
+    if (!(fAnimating == FALSE)) {
 
 
 

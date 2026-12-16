@@ -3025,12 +3025,12 @@ void AnimTreeLayerPlay(RActor * ptRActor, uint32 dwLayerHash, const AnimChannelP
         {
             AnimTreeNodeUpdate & tNodeUpdate = ptAnimTree->ptNodeUpdate[dwNode];
 
-
-            sAnimTreeNodeUpdateInitBlend(tNodeUpdate, pdefAnimTree->ptNode[dwNode].tBlendRamp,
-
-
-
-                flDurationSec > 0.0f ? flDurationSec : pdefAnimTree->ptNode[dwNode].tBlendRamp.flDurationSec, tChannelPlayParams.ePlaybackMode, bManualRampOut);
+            if (flDurationSec > 0.0f)
+            {
+                sAnimTreeNodeUpdateInitBlend(tNodeUpdate, pdefAnimTree->ptNode[dwNode].tBlendRamp, flDurationSec, tChannelPlayParams.ePlaybackMode, bManualRampOut);
+            }
+            else
+                sAnimTreeNodeUpdateInitBlend(tNodeUpdate, pdefAnimTree->ptNode[dwNode].tBlendRamp, pdefAnimTree->ptNode[dwNode].tBlendRamp.flDurationSec, tChannelPlayParams.ePlaybackMode, bManualRampOut);
         }
     }
 }
@@ -3485,14 +3485,14 @@ BOOL sAnimTreeNodeRecursiveAnyTrueCallback(
     case ANT_PIECEWISE_LINEAR_BLEND:
         {
 
-            uint32 dwCase;
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 2; dwCase++)
+            uint32 dwCase = 0;
+            while (dwCase < ptNode->dwNumChildren - 2)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
                 if (flBlendFactor <= flCaseValue)
                     break;
+                ++dwCase;
             }
-
 
 
 
@@ -3589,14 +3589,14 @@ BOOL sAnimTreeNodeRecursiveAnyTrueCallback(
             }
 
 
-            uint32 dwCase;
-            for (dwCase = 0; dwCase < ptNode->dwNumChildren - 3; dwCase++)
+            uint32 dwCase = 0;
+            while (dwCase < ptNode->dwNumChildren - 3)
             {
                 float flCaseValue = sGetBlendCaseFloat(*ptNode, tControl, dwCase + 1);
                 if (flBlendFactor <= flCaseValue)
                     break;
+                ++dwCase;
             }
-
 
 
 
