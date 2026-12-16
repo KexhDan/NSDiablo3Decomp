@@ -475,7 +475,7 @@ Address,Quality,Size,Name
 0x000000710003eb60,O,000060,_Z29CGameLoadingScreenCanProgressv
 0x000000710003eba0,O,000032,_Z20CGameGlobalsTryToGetv
 0x000000710003ebc0,O,000620,_ZL18sDrawLoadingScreenv
-0x000000710003ee30,M,005800,_ZL5sDrawii
+0x000000710003ee30,O,005800,_ZL5sDrawii
 0x00000071000404e0,O,000616,_ZN20LoadingScreenManager6UpdateEv
 0x0000007100040750,O,000148,_Z21CGameClientUpdateLockv
 0x00000071000407f0,O,000020,_Z23CGameClientUpdateUnlockv
@@ -34748,7 +34748,7 @@ Address,Quality,Size,Name
 0x0000007100bda5c0,O,000276,_ZN12bdByteBuffer19readAndAllocateBlobERPhRj
 0x0000007100bda6e0,O,000156,_ZN12bdByteBuffer15readStructStartERj
 0x0000007100bda780,O,000008,_ZN12bdByteBuffer13readStructEndEv
-0x0000007100bda790,M,000572,_ZN12bdByteBuffer28readAndAllocateCompressedMsgERPhRjS2_
+0x0000007100bda790,O,000572,_ZN12bdByteBuffer28readAndAllocateCompressedMsgERPhRjS2_
 0x0000007100bda9d0,O,000060,_ZN12bdByteBuffer11resizeToFitEj
 0x0000007100bdaa10,O,000264,_ZN12bdByteBuffer6expandEj
 0x0000007100bdab20,O,000008,_ZNK12bdByteBuffer10getReadPtrEv
