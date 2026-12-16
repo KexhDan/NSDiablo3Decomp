@@ -190,12 +190,12 @@ static D3::Profile::ClassInfo* sGetPlayerClassInfo(
         return tAccountProfile.mutable_class_necromancer();
 
     default:
-        // The fatal's row and its line argument (0xc2) are both line 194.
+        // The 2.7.7 fatal diagnostic reports line 195.
+
         DisplayInternalError(NULL, "", __LINE__, ERROR_INTERNAL_FATAL); ExitProgram(ERROR_INTERNAL_FATAL);
         return NULL;
     }
 }
-
 
 // Declarations this file needs from headers not yet in src/ (named per declaration).
 
@@ -2294,10 +2294,10 @@ void CHero::Synchronize(
 
     BOOL bIsHardcore = ptPlayer->tHeroStateData.uPlayerFlags & (1u << PLAYERFLAG_HARDCORE);
     BOOL bIsSeasonal = GameIsSeasonal();
-
+    const BOOL bUseSeasonPartition = sub_71004c8e20();
     D3::Account::SavedDefinition& tAccountDefinition = Console::GamerProfile::GetAccount(ptPlayer->nControllerIndex);
     D3::Account::Digest& tAccountDigest = *tAccountDefinition.mutable_digest();
-    D3::Account::AccountPartition& tPartition = sGetAccountPartitionForHero(tAccountDefinition, bIsHardcore, bIsSeasonal, sub_71004c8e20());
+    D3::Account::AccountPartition& tPartition = sGetAccountPartitionForHero(tAccountDefinition, bIsHardcore, bIsSeasonal, bUseSeasonPartition);
 
     D3::Hero::SavedDefinition& tHeroDefinition = Console::GamerProfile::GetHero(ptPlayer->nControllerIndex);
     D3::Hero::Digest& tHeroDigest = *tHeroDefinition.mutable_digest();
@@ -2477,11 +2477,11 @@ void CHero::Synchronize(
 
     tEquipmentManagerSavedData.clear_loadouts();
 
-    for (int32 nLoadout = 0; nLoadout < 5; ++nLoadout)
+    const int32 nLoadoutCount = sizeof(ptPlayer->tLoadouts) / sizeof(ptPlayer->tLoadouts[0]);
+    for (int32 nLoadout = 0; nLoadout < nLoadoutCount; ++nLoadout)
     {
         D3::Hero::Loadout& tSavedLoadout = *tEquipmentManagerSavedData.add_loadouts();
         const LoadoutSavedData& tPlayerLoadout = ptPlayer->tLoadouts[nLoadout];
-
         tPlayerLoadout.Export(tSavedLoadout, ptPlayer->idPlayerACD);
     }
 
