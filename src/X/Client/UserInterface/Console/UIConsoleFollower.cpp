@@ -2,6 +2,7 @@
 // The console follower screen: the follower's equipment ring, their inventory and skill rows.
 
 #include "../../../../BlizzardCore/Include/Blizzard/Types.h"
+#include "../../../../Contrib/Contrib/blz/include/blz/set.h"
 #include "../../Console/ControllerUtils.h"
 #include "ConsoleScreenManager.h"
 #include "ConsoleUIRActorManager.h"
@@ -60,7 +61,7 @@ HirelingClass HirelingGetClass(const ActorCommonData & tACDHireling);
 HirelingTrainReason HirelingCanTrainSkillReason(const ActorCommonData & tACDHireling, const SNO snoPower);
 SNO HirelingGetPower(const ActorCommonData & tACDHireling, const int32 nRow, const int32 nColumn);
 BOOL HirelingDoesLevelGrantNewSkillRow(const ActorCommonData & tACDHireling, int32 nLevel);
-int32 HirelingGetUnlockLevelBase(const SkillKitDefinition * pdefSkillKit);
+void HirelingGetUnlockLevels(blz::set<uint32> & setLevels, const SkillKitDefinition * pdefSkillKit);
 // X/Common/VisualInventory.cpp
 VisualInventory * VisualInventoryGet(ACDID idACD);
 // X/Client/Lights.cpp
@@ -892,9 +893,10 @@ inline void PlayerFollowerScreen::ShowSkillsUI(const BOOL bShow)
 static int32 sGetUnlockLevelForSkillSlot(ActorCommonData & tACDHireling, int32 nSlot)
 {
     SNO snoSkillKit = tACDHireling.GetSkillKit();
-    // DWARF lists no lock local (ScopedDefinitionLockR ctor inlined at line 1067): a temporary
-    int32 nUnlockLevelBase = HirelingGetUnlockLevelBase(ScopedSkillKitDefinitionLockR(snoSkillKit));
-    return nUnlockLevelBase + nSlot * 5;
+    ScopedSkillKitDefinitionLockR pdefSkillKit(snoSkillKit);
+    blz::set<uint32> setLevels;
+    HirelingGetUnlockLevels(setLevels, pdefSkillKit);
+    return *blz::next(setLevels.begin(), nSlot);
 }
 void PlayerFollowerScreen::UpdateSkillsForFilter()
 {

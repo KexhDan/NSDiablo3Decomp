@@ -586,23 +586,6 @@ void HirelingGetUnlockLevels(blz::set<uint32> & setLevels, const SkillKitDefinit
     }
 }
 
-// Existing callers still approximate rows with a fixed interval. This
-// scalar helper is not the set-building routine above.
-int32 HirelingGetUnlockLevelBase(const SkillKitDefinition * pdefSkillKit)
-{
-    int32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
-    if (nCount == 0)
-        return 0;
-
-    int32 nLevelBase = 70;
-    for (int32 i = 0; i < nCount; i++)
-    {
-        const ActiveSkillEntry & tEntry = pdefSkillKit->arActiveSkillEntries[i];
-        nLevelBase = Math::Min(nLevelBase, tEntry.nMasteryReq);
-    }
-    return nLevelBase;
-}
-
 
 
 
@@ -621,16 +604,20 @@ SNO HirelingGetPower(const ActorCommonData & tACDHireling, const int32 nRow, con
     int32 nCurColumn = 0;
     ScopedSkillKitDefinitionLockR pdefSkillKit(snoSkillKit);
     int32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
-    int32 nUnlockLevelBase = HirelingGetUnlockLevelBase(pdefSkillKit);
-    int32 nMasteryReq = nUnlockLevelBase + nRow * 5;
-    for (int32 i = 0; i < nCount; i++)
+    blz::set<uint32> setLevels;
+    HirelingGetUnlockLevels(setLevels, pdefSkillKit);
+    if ((uint32)nRow < setLevels.size())
     {
-        const ActiveSkillEntry & tEntry = pdefSkillKit->arActiveSkillEntries[i];
-        if (tEntry.snoPower != SNO_NONE && tEntry.nMasteryReq == nMasteryReq)
+        int32 nMasteryReq = *blz::next(setLevels.begin(), (uint32)nRow);
+        for (int32 i = 0; i < nCount; i++)
         {
-            if (nCurColumn == nColumn)
-                snoPower = tEntry.snoPower;
-            nCurColumn++;
+            const ActiveSkillEntry & tEntry = pdefSkillKit->arActiveSkillEntries[i];
+            if (tEntry.snoPower != SNO_NONE && tEntry.nMasteryReq == nMasteryReq)
+            {
+                if (nCurColumn == nColumn)
+                    snoPower = tEntry.snoPower;
+                nCurColumn++;
+            }
         }
     }
     return snoPower;
@@ -664,17 +651,17 @@ BOOL HirelingPowerGetRowColumn(const ActorCommonData & tACDHireling, SNO snoPowe
         return FALSE;
 
     SNO snoSkillKit = tACDHireling.GetSkillKit();
-    if (snoSkillKit == SNO_NONE)
-        return FALSE;
-
+    if (snoSkillKit != SNO_NONE)
     {
         ScopedSkillKitDefinitionLockR pdefSkillKit(snoSkillKit);
-        int32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
-        int32 nUnlockLevelBase = HirelingGetUnlockLevelBase(pdefSkillKit);
-        for (int32 i = 0; i < nCount; i++)
+        uint32 nCount = pdefSkillKit->serActiveSkillEntries.dwSize / sizeof(ActiveSkillEntry);
+        blz::set<uint32> setLevels;
+        HirelingGetUnlockLevels(setLevels, pdefSkillKit);
+        for (size_t i = 0; i < nCount; i++)
         {
             ActiveSkillEntry & tEntry = pdefSkillKit->arActiveSkillEntries[i];
-            int32 nCurrentRow = (tEntry.nMasteryReq - nUnlockLevelBase) / 5;
+            blz::set<uint32>::iterator itLevel = setLevels.find(tEntry.nMasteryReq);
+            int32 nCurrentRow = blz::distance(setLevels.begin(), itLevel);
             if (tEntry.snoPower == snoPower)
             {
                 nRow = nCurrentRow;

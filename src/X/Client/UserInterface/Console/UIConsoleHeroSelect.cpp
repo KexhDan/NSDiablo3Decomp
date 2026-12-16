@@ -50,6 +50,9 @@ static_assert(__builtin_offsetof(HeroInfo, tEquipment) == 0xc8, "HeroInfo equipm
  } }
 namespace Console { namespace UIOnlineActions { bool IsActiveSeason(uint32 uSeason, const D3::Account::Digest & tAccountDigest); void ClearLocalJoinFlag(); } }  // OnlineActions.h
 namespace Console { namespace GamerProfile { void SignOut(int32 nUserIdx); struct HeroInfo; typedef OnlineService::Callback<void (unsigned int)> FindHeroesCallback; void FindHeroes(int32 nUserIdx, HeroInfo * ptHeroInfoList, uint32 uMaxHeroes, FindHeroesCallback pfnCallback); enum LoadHeroResult { LOAD_HERO_FAILED = 0, LOAD_HERO_FAILED_HERO_IN_USE = 1, LOAD_HERO_FAILED_NO_HEROES = 2, LOAD_HERO_FAILED_CORRUPT = 3, LOAD_HERO_FAILED_CONTENT_MISSING = 4, LOAD_HERO_SUCCESS = 5 }; } }  // GamerProfile.h
+extern UIID unk_710185fa68;  // solo season badge
+extern UIID unk_710185fa70;  // solo hardcore season badge
+namespace Console { namespace GamerProfile { nn::account::Nickname GetUserNickName(int32 nUserIndex); } }
 namespace Console { namespace GamerProfile { typedef OnlineService::Callback<void (LoadHeroResult)> LoadHeroCallback; enum DeleteHeroResult { DELETE_HERO_FAILED = 0, DELETE_HERO_FAILED_NOT_FOUND = 1, DELETE_HERO_FAILED_CONTENT_MISSING = 2, DELETE_HERO_FAILED_NOT_OWNER = 3, DELETE_HERO_FAILED_IN_USE = 4, DELETE_HERO_SUCCESS = 5 }; typedef OnlineService::Callback<void (DeleteHeroResult)> DeleteHeroCallback; void LoadHero(int32 nUserIdx, OnlineService::HeroId idHero, LoadHeroCallback pfnCallback); void DeleteHero(int32 nUserIdx, OnlineService::HeroId idHero, DeleteHeroCallback pfnCallback); D3::Console::Profile & GetProfile(int32 nUserIdx); uint32 GetNumAvailableHeroes(int32 nUserIdx); } }
 namespace Console { namespace UIOnlineActions { void CreatePartyIfNeeded(int32 nControllerIndex); void FinalizeLocalPlayerJoin(int32 nControllerIndex, OnlineService::Callback<void (int)> pfnCallback); } }  // OnlineActions.h
 namespace Console { namespace Online { void PartyStartGame(); BOOL IsSeasonsInitialized(); void IsSeasonInProgress(int32 nUserIndex, IsSeasonInProgressCallback pfnCallback); } namespace DLCManager { uint32 GetLicenses(); } }  // Online.h, DLCManager.h
@@ -122,6 +125,16 @@ struct Timer {
 
 
 
+
+struct PodNameView {
+    const char * pText;
+    size_t nLength;
+
+    explicit PodNameView(const char * pName)
+        : pText(pName), nLength(*pName ? strlen(pName) : 0) {}
+};
+
+extern "C" int32 sub_7100357380(const PodNameView & tName);  // pod number in a party name, -1 if none
 
 struct BlizzconGame {
     Timer lastJoinCheckTimer;
@@ -246,6 +259,20 @@ inline BOOL IsSeasonalMismatchInGameOnly(const ::Console::GamerProfile::HeroInfo
 
 extern "C" BOOL sub_710072e0b0(uint32 uSeasonCreated, uint32 uFlags);  // OnlineService.cpp region (after GetSeasonState)
 
+// 2.7.7: a solo hero only fits a solo game (create flag bit 20) and the reverse, and a solo game takes no second local player.
+inline BOOL IsSoloAllowedInGame(const ::Console::GamerProfile::HeroInfo & tHeroInfo)
+{
+    if (GameIsStartUp() || GameIsWeeklyChallenge())
+        return TRUE;
+    uint32 dwFlags = sgtAppGlobals.dwGameCreateParamFlags;
+    BOOL bSoloHero = sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);
+    if (((dwFlags & (1 << 20)) && !bSoloHero) || (!(dwFlags & (1 << 20)) && bSoloHero))
+        return FALSE;
+    if ((dwFlags & (1 << 20)) && PlayerGetLocalPlayerCount() != 0)
+        return FALSE;
+    return TRUE;
+}
+
 BOOL IsHeroSelectable(const ::Console::GamerProfile::HeroInfo & tHeroInfo, const D3::Account::SavedDefinition & tAccountDefinition)
 {
     // a necromancer hero needs the necromancer pack
@@ -258,21 +285,9 @@ BOOL IsHeroSelectable(const ::Console::GamerProfile::HeroInfo & tHeroInfo, const
     BOOL bIsDeceased = tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_DECEASED);
     BOOL bHardcoreMismatch = IsHardcoreMismatchInGameOnly(tHeroInfo);
     BOOL bSeasonalMismatch = IsSeasonalMismatchInGameOnly(tHeroInfo, tAccountDefinition);
-    // 2.7.7: game-create param bit 20 (no enumerator in Game.h) against the hero's flag from sub_710072e0b0
-    // NON_MATCHING: 2.7.7 solo (bit 20) mismatch check reproduced; 376 vs 352 bytes, target folds the
-    // check into a single cset/cmp chain ending in csel (block layout/register allocation differ)
-    BOOL bUnkMismatch = FALSE;
-    if (!GameIsStartUp() && !GameIsWeeklyChallenge())
-    {
-        uint32 dwFlags = sgtAppGlobals.dwGameCreateParamFlags;
-        BOOL bHeroFlag = sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);
-        if (((dwFlags & (1 << 20)) != 0) != (bHeroFlag != FALSE))
-            bUnkMismatch = TRUE;
-        else if ((dwFlags & (1 << 20)) && PlayerGetLocalPlayerCount() != 0)
-            bUnkMismatch = TRUE;
-    }
+    BOOL bSoloAllowed = IsSoloAllowedInGame(tHeroInfo);
 
-    return !bIsDeceased && !bHardcoreMismatch && !bSeasonalMismatch && !bUnkMismatch;
+    return !bIsDeceased && !bHardcoreMismatch && !bSeasonalMismatch && bSoloAllowed;
 }
 
 class HeroListDataSource : public ConsoleListBoxDataSource {
@@ -335,14 +350,19 @@ public:
 
         BOOL bIsHardcore = tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_HARDCORE);
         BOOL bIsSeasonal = ::Console::UIOnlineActions::IsActiveSeason(tHeroInfo.uSeasonCreated, tAccountDefinition.digest());
+        BOOL bIsSolo = sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);  // 2.7.7
 
         UIID idHardcoreIcon = UIIDCreateFromParent(idItemUI, ".HeroTypeIcon.HeroTypeHardcore");
         UIID idSeasonalIcon = UIIDCreateFromParent(idItemUI, ".HeroTypeIcon.HeroTypeSeasonal");
         UIID idSeasonalHardcoreIcon = UIIDCreateFromParent(idItemUI, ".HeroTypeIcon.HeroTypeHardcoreSeasonal");
+        UIID idSoloIcon = UIIDCreateFromParent(idItemUI, ".HeroTypeIcon.SoloHeroTypeSeasonal");
+        UIID idSoloHardcoreIcon = UIIDCreateFromParent(idItemUI, ".HeroTypeIcon.SoloHeroTypeHardcoreSeasonal");
 
-        UI_GetWindowFromID(idHardcoreIcon).SetActive(bIsHardcore && !bIsSeasonal);
-        UI_GetWindowFromID(idSeasonalIcon).SetActive(bIsSeasonal && !bIsHardcore);
-        UI_GetWindowFromID(idSeasonalHardcoreIcon).SetActive(bIsHardcore && bIsSeasonal);
+        UI_GetWindowFromID(idHardcoreIcon).SetActive(bIsHardcore && !bIsSeasonal && !bIsSolo);
+        UI_GetWindowFromID(idSeasonalIcon).SetActive(!bIsHardcore && bIsSeasonal && !bIsSolo);
+        UI_GetWindowFromID(idSeasonalHardcoreIcon).SetActive(bIsHardcore && bIsSeasonal && !bIsSolo);
+        UI_GetWindowFromID(idSoloIcon).SetActive(!bIsHardcore && bIsSeasonal && bIsSolo);
+        UI_GetWindowFromID(idSoloHardcoreIcon).SetActive(bIsHardcore && bIsSeasonal && bIsSolo);
 
         BOOL bIsSelected = tListBox.GetSelectedIndex() == nIndex;
 
@@ -510,16 +530,18 @@ inline void EnableInput(BOOL bEnabled)
 }
 
 
-inline void UpdateStatsPane(const ::Console::GamerProfile::HeroInfo & tHeroInfo)
+void UpdateStatsPane(const ::Console::GamerProfile::HeroInfo & tHeroInfo)
 {
-
     BOOL bIsHardcore = tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_HARDCORE);
     D3::Account::SavedDefinition & tAccountDefinition = ::Console::GamerProfile::GetAccount(sgtHeroSelectionGlobals.tHeroListDataSource.nControllerIndex);
     BOOL bIsSeasonal = ::Console::UIOnlineActions::IsActiveSeason(tHeroInfo.uSeasonCreated, tAccountDefinition.digest());
+    BOOL bIsSolo = sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);
 
     UI_GetWindowFromID(UIWND_CONSOLE_HERO_SELECT_HARDCORE).SetActive(bIsHardcore && !bIsSeasonal);
-    UI_GetWindowFromID(UIWND_CONSOLE_HERO_SELECT_SEASONAL).SetActive(bIsSeasonal && !bIsHardcore);
-    UI_GetWindowFromID(UIWND_CONSOLE_HERO_SELECT_SEASONAL_HARDCORE).SetActive(bIsHardcore && bIsSeasonal);
+    UI_GetWindowFromID(UIWND_CONSOLE_HERO_SELECT_SEASONAL).SetActive(!bIsHardcore && bIsSeasonal && !bIsSolo);
+    UI_GetWindowFromID(unk_710185fa68).SetActive(!bIsHardcore && bIsSeasonal && bIsSolo);
+    UI_GetWindowFromID(UIWND_CONSOLE_HERO_SELECT_SEASONAL_HARDCORE).SetActive(bIsHardcore && bIsSeasonal && !bIsSolo);
+    UI_GetWindowFromID(unk_710185fa70).SetActive(bIsHardcore && bIsSeasonal && bIsSolo);
 }
 
 
@@ -579,6 +601,7 @@ void UpdateCharacterModel()
     BOOL bIsFemale = (tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_FEMALE)) != 0;
     BOOL bIsHardcore = (tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_HARDCORE)) != 0;
     BOOL bIsDeceased = (tHeroInfo.uPlayerFlags & (1 << PLAYERFLAG_DECEASED)) != 0;
+    sub_710072e0b0(tHeroInfo.uSeasonCreated, tHeroInfo.unk_70);  // 2.7.7: result unused here
 
     if (GameIsStartUp())
     {
@@ -702,6 +725,9 @@ void OpenForController(int32 nControllerIndex)
     if (CmdLineGetParams()->tBitArray.Get(CMDLINE_BLIZZCON_BIT))
     {
         tBlizzconGame.Clear();
+        tBlizzconGame.unk_46c = -1;  // 2.7.7: the pod number in this console's nickname
+        nn::account::Nickname tNickname = ::Console::GamerProfile::GetUserNickName(::Console::GamerProfile::GetPrimaryProfileUserIndex());
+        tBlizzconGame.unk_46c = sub_7100357380(PodNameView(tNickname.name));
     }
 
     if (::Console::GamerProfile::GetPrimaryProfileUserIndex() != nControllerIndex)
@@ -1604,6 +1630,18 @@ void OnPlayHero(const UIID &, const int32 nControllerIndex)
         return;
     }
 
+    if (!IsSoloAllowedInGame(tHeroInfo))  // 2.7.7
+    {
+        CRefString sMsg;
+        sMsg = "ConsoleErrors:HeroValidationSoloHeroMustBeSoloDetail";
+
+        NotificationCreationParams tParams;
+        tParams.nControllerIndex = nControllerIndex;
+        tParams.uszMessage = StringListFetch(sMsg.str());
+        ::Console::Screens::GetModalNotificationManager().SetOkNotification(tParams);
+        return;
+    }
+
     if (IsHardcoreMismatchInGameOnly(tHeroInfo))
     {
         CRefString sMsg;
@@ -2369,9 +2407,6 @@ BOOL PartyIsGameStarted();
 void PartySwitchOnlineState(PartyOnlineState eOnlineState);
 void PartyFindAdHoc(blz::list<PartyInfo> & tFindResult, uint32 uMaxParties);  // Online.cpp:3199
 }
-namespace GamerProfile {
-nn::account::Nickname GetUserNickName(int32 nUserIndex);
-}
 namespace UIOnlineActions {
 void ClearJoinAdHocNetworkInProgress();
 BOOL IsJoinPartyInProgress();
@@ -2385,7 +2420,6 @@ namespace Console {
 // of the range expression fixes an 11-character declarator).
 // Inference: limit 4 is the literal compared in the original (orr w1, wzr, #0x4); the
 // predicate's == 4 is the literal at 0x270988. No named constant found.
-// NON_MATCHING: 768 vs 768 bytes; 19/192 insns differ, register allocation only (end-of-list address held in x19/x23 vs x23/x25, one extra callee-saved x26).
 #line 836 "X/Client/UserInterface/Console/UIConsoleHeroSelect.cpp"
 void RefreshAdHocList()
 {
@@ -2411,6 +2445,7 @@ void RefreshAdHocList()
 
 
             bool remove = info.m_UniqueID.Empty() || info.m_tGameInfo.m_uNumPlayers == 4;
+            remove |= sub_7100357380(PodNameView(info.m_szName)) != tBlizzconGame.unk_46c;  // 2.7.7
             return remove;
         }), tBlizzconGame.tFindResult.end());
 
@@ -2671,14 +2706,6 @@ void Update(const UIID & id)
 }
 
 namespace UIHeroSelect { namespace Console {
-
-struct PodNameView {
-    const char * pText;
-    size_t nLength;
-
-    explicit PodNameView(const char * pName)
-        : pText(pName), nLength(*pName ? strlen(pName) : 0) {}
-};
 
 extern "C" int32 sub_7100357380(const PodNameView & tName)
 {

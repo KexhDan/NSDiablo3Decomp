@@ -10,6 +10,7 @@
 #include "HirelingSwig.h"
 #include "ItemsSwig.h"
 #include "Definitions/HeroDefinition.h"
+#include "../../Contrib/Contrib/blz/include/blz/set.h"
 
 class ActorCommonData;
 struct SkillKitDefinition;
@@ -50,7 +51,7 @@ void HirelingStableInit(HirelingStable & tStable);
 void HirelingStableDispose(HirelingStable & tStable);
 GBID HirelingGetGBID(HirelingClass eClass);
 HirelingClass HirelingGetClass(const ActorCommonData & tACDHireling);
-int32 HirelingGetUnlockLevelBase(const SkillKitDefinition * pdefSkillKit);
+void HirelingGetUnlockLevels(blz::set<uint32> & setLevels, const SkillKitDefinition * pdefSkillKit);
 BOOL HirelingTestValid(ACDID idACDPlayer, HirelingClass eClass);
 void HirelingSetTypeToCreate(ACDID idACDPlayer, HirelingClass eClass);
 HirelingClass HirelingGetTypeToCreate(ACDID idACDPlayer);
