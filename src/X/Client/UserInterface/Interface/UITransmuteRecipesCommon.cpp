@@ -14,6 +14,8 @@
 #include "../../../Common/Items.h"
 #include "../../../Common/ItemsSwig.h"
 #include "../../../Sigma/UnicodeText.h"
+#include "../../../Sigma/LanguageRules.h"
+#include <string.h>
 #include "../../../Sigma/TypeDescriptor/SymbolicValue.h"
 
 UIStackPanel& UI_GetStackPanelFromID(const UIID&);
@@ -118,7 +120,10 @@ static void sSpecialAugmentRecipeLegendaryGem(
     const UIControlSourceKey INGREDIENT_LIST_SOURCE_KEY = UIControlSourceKey::Parse(sTemplate, SNO_NONE, NULL, NULL);
 
 
-    LegendaryPowerSlotType arSlots[3] = {LPST_WEAPON, LPST_JEWELRY, LPST_ARMOR};
+    // The original copies the three slot IDs at 0xeb5ce8 onto the stack before iterating.
+    static const LegendaryPowerSlotType arSlotOrder[3] = {LPST_WEAPON, LPST_JEWELRY, LPST_ARMOR};
+    LegendaryPowerSlotType arSlots[3];
+    memcpy(arSlots, arSlotOrder, sizeof(arSlots));
     for (int eSlot: arSlots)
     {
         UIWindow* pControl = static_cast<UIWindow*>(
@@ -188,11 +193,11 @@ static void sSpecialAugmentRecipeNormalGem(
 
 
 
-    for (int32 eGem = GLOBALGBID_ITEM_AMETHYST_MAX_RANK; eGem <= GLOBALGBID_ITEM_TOPAZ_MAX_RANK; ++eGem)
+    for (int32 eGem = 1; eGem <= 4; ++eGem)
     {
         UIWindow* pControl = static_cast<UIWindow*>(
 
-        UI_CreateControlFromTemplate(INGREDIENT_LIST_SOURCE_KEY, DynamicControlCreationParams(CRefString().Format("Augment%d", eGem - GLOBALGBID_ITEM_AMETHYST_MAX_RANK + 1), idIngredients), NULL));
+        UI_CreateControlFromTemplate(INGREDIENT_LIST_SOURCE_KEY, DynamicControlCreationParams(CRefString().Format("Augment%d", eGem), idIngredients), NULL));
 
 
         pControl->SetActive(TRUE);
@@ -207,21 +212,21 @@ static void sSpecialAugmentRecipeNormalGem(
 
         CRefString sIngredientDescription;
 
-        // if/else-if chain below: rows 251:13 (condition) and 257:23 (second assignment), no switch row at col 9.
+        // 2.7.7 uses the same 1-based index for the control name and the gem selection.
         GBID gbidGem = GlobalGBIDGet(GLOBALGBID_ITEM_AMETHYST_MAX_RANK);
-        if (eGem == GLOBALGBID_ITEM_AMETHYST_MAX_RANK)
+        if (eGem == 1)
         {
             gbidGem = GlobalGBIDGet(GLOBALGBID_ITEM_AMETHYST_MAX_RANK);
         }
-        else if (eGem == GLOBALGBID_ITEM_EMERALD_MAX_RANK)
+        else if (eGem == 2)
         {
             gbidGem = GlobalGBIDGet(GLOBALGBID_ITEM_EMERALD_MAX_RANK);
         }
-        else if (eGem == GLOBALGBID_ITEM_RUBY_MAX_RANK)
+        else if (eGem == 3)
         {
             gbidGem = GlobalGBIDGet(GLOBALGBID_ITEM_RUBY_MAX_RANK);
         }
-        else if (eGem == GLOBALGBID_ITEM_TOPAZ_MAX_RANK)
+        else if (eGem == 4)
         {
             gbidGem = GlobalGBIDGet(GLOBALGBID_ITEM_TOPAZ_MAX_RANK);
         }
@@ -312,8 +317,7 @@ static void sSpecialCraftingMatRecipe(
     }
 }
 
-#line 355
-// NON_MATCHING: 3840 vs 3848 (frame 0x1a0 matches after the re-lay on DWARF lines 356-534). Ours hoists the 12-byte ingredient stride into a callee-saved register and copies pdefRecipe to x23 for the loop; the original rematerialises `orr w8,#0xc` at each use and keeps pdefRecipe in x26. NormalGem helper: original IV stays eGem (43..46), ours 0-based; a switch or one combined condition fold the range check and grow the frame to 0x1b0.
+#line 356
 void UITransmuteRecipes::DisplayIngredients(
     const TransmuteRecipe* pdefRecipe,
     const UIID& idFlavorTitle,
@@ -420,7 +424,30 @@ void UITransmuteRecipes::DisplayIngredients(
         {
 
             GBID gbidItem = (GBID)tIngredient.nTypeValue;
-            sIngredientDescription = ItemGetDisplayName(gbidItem);
+            // Inference: the two rank fields qualify the item name. The first takes
+            // precedence above rank 1, while a second value of 2 also selects Primal.
+            if (tIngredient.unk_0c > 0 || tIngredient.unk_10 > 0)
+            {
+                AncientRank eRank = tIngredient.unk_0c > 1 || tIngredient.unk_10 == 2
+                    ? ANCIENT_RANK_PRIMAL_ANCIENT : ANCIENT_RANK_ANCIENT;
+                CRefString sQuality = ItemGetItemQualityDescription(IQL_INVALID, eRank, FALSE, FALSE);
+                CRefString sItem = ItemGetDisplayName(gbidItem);
+                CRefString sName, sName2Ignored;
+                uint32 dwForm;
+                LanguageRules::ExtractGrammaticalForm(sItem, sName, sName2Ignored, dwForm);
+                if (sQuality.Length())
+                {
+                    uint32 dwFlags;
+                    LanguageRules::ExtractMatchingGrammaticalForm(sQuality, dwForm, dwFlags);
+                    if ((dwForm & (1 << GF_CONCATENATE_BIT)) && (dwFlags & (1 << GFE_CAN_CONCATENATE_BIT)))
+                        LanguageRules::HandleConcatenation(sQuality, sItem);
+                }
+                sIngredientDescription = LanguageRules::BuildItemName(sQuality, sName, "", INC_ITEM_TYPE, FALSE);
+            }
+            else
+            {
+                sIngredientDescription = ItemGetDisplayName(gbidItem);
+            }
 
             if (AppDrawFlagIsSet(APP_DRAW_KANAIS_RECIPES_DEBUG_BIT))
             {

@@ -758,7 +758,7 @@ static BOOL sParseItemBaseAffixes(
 
 
 
-// NON_MATCHING: 3024 bytes both; only block placement of the 919/925/929 validation returns and the final hash-compare tail differ (original keeps the shared FALSE tail after line 925). Tried: combined hash condition (worse).
+
 static BOOL sPopulateItemGeneratorStructs(
     const char *& pszItemString,
     const BOOL fSocketedItem,
@@ -926,7 +926,7 @@ static BOOL sPopulateItemGeneratorStructs(
     {
         return FALSE;
     }
-    if (dwItemQualityLevel >= IQL_NUM_ITEM_QUALITY_LEVELS || dwDurability > dwMaxDurability || dwSavedDyeType >= MAX_SAVED_DYE_VALUE || nNumSocketedItems < 0)
+    if (dwDurability > dwMaxDurability || dwItemQualityLevel >= IQL_NUM_ITEM_QUALITY_LEVELS || dwSavedDyeType >= MAX_SAVED_DYE_VALUE || nNumSocketedItems < 0)
     {
         return FALSE;
     }

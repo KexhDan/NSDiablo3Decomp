@@ -1251,7 +1251,7 @@ void UITieredRiftReward::ConsoleOpenLeaderboards( const UIID & id, const int32 n
 // Declared here because their headers are not adopted yet; each comment names the defining file.
 extern UIID UIWND_TIEREDRIFTREWARD_LEADERBOARD_PROMPT, UIWND_TIEREDRIFTREWARD_NORMAL_PROMPT;  // UIGlobals.cpp:15
 
-// NON_MATCHING: 565 vs 564 insns; regalloc only: original spills nGold (ldrsw+str [sp,#0x10]) and keeps nNewBloodShardCap in w20, ours spills nNewBloodShardCap; calls, constants and control flow identical
+
 void UITieredRiftReward::Show(
     const D3::Quests::QuestReward * ptReward,
     const int32 nNewBloodShardCap)
@@ -1394,7 +1394,7 @@ void UITieredRiftReward::Show(
         tBtnItem.SetActive( TRUE );
         tBtnItem.SetDrawStackCount( FALSE );
     }
-    else if (nIndexNonCurrencyItemReward != -1 && m_tQuestReward.items_size() > 0)
+    else if (m_tQuestReward.items_size() > 0 && nIndexNonCurrencyItemReward != -1)
     {
         ptGenerator = &m_tQuestReward.items( nIndexNonCurrencyItemReward );
 

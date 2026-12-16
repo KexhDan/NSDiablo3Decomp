@@ -9464,7 +9464,7 @@ ActorIDArray * GameGetOpenWorldBossSpawnMarkerLocationsNearActor(
 }
 
 #line 8714 "X/Server/LuaScript/ScriptUtil.cpp"
-// NON_MATCHING: 384/388 bytes; failure return shares the earlier tail and epilogue restores are scheduled differently; one faithful spelling.
+
 ACDID ActorSpawnActor(
     LPCSTR szActorName,
     ACDID idACDLocation,
@@ -9513,10 +9513,10 @@ ACDID ActorSpawnActor(
         ActorCommonData * ptACDLocation = ACDTryToGet(idACDLocation);
         if (ptACDLocation)
         {
-            WorldPlace wpLocation = ptACDLocation->GetPlace();
+            WorldPlace wpLocation;
+            wpLocation = ptACDLocation->GetPlace();
             SWorld * ptSWorld = SWorldTryToGet(wpLocation.idSWorld);
             // DWARF records these diagnostic locals; only GetPlace and TLS side effects survive.
-
 
 
 

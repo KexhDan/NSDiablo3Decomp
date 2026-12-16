@@ -1436,7 +1436,7 @@ void PartyPlayer::UpdateAccountAndHero()
     BOOL bIsSeasonal = UIOnlineActions::IsActiveSeason(m_ptHeroDefinition->digest().season_created(), m_ptAccountDefinition->digest());
     // 2.7.7: a Solo Self-Found hero (player_flags2 bit 0) plays from its own seasonal partition
     // (4/5), the one CHero::Synchronize and CHero::SyncRandomCubeSeeds write to.
-    BOOL bIsSolo = bIsSeasonal && (m_ptHeroDefinition->digest().player_flags2() & 1) != 0;
+    BOOL bIsSolo = (m_ptHeroDefinition->digest().player_flags2() & 1) != 0 && bIsSeasonal;
     D3AccountPartition idPartition = GetPartition(bIsHardcore, bIsSeasonal, bIsSolo);
 
     google::protobuf::RepeatedPtrField<D3::Account::AccountPartition> tPartitions;

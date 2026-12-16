@@ -235,10 +235,9 @@ ACDID GetPortalGizmoForObelisk(ACDID idACDObelisk)
     return ACDID_INVALID;
 }
 
+extern "C" uint32 sub_7100774e40(const Player * ptPlayer);
 void PortPlayer(Player * ptPlayer, PlayerWarpReason eReason)
 {
-
-
     NephalemRiftState * pState = GetGameState();
 
 
@@ -325,6 +324,7 @@ void PortPlayer(Player * ptPlayer, PlayerWarpReason eReason)
     {
         SPlayerSetLastWaypointLevelArea(ptPlayer, pState->snoLastWaypointLevelArea);
     }
+    pState->unk_88[ptPlayer->uHeroId] = sub_7100774e40(ptPlayer);
 
     PortalUse(pState->idPortalGizmo, tACDPlayer, eReason);
 }

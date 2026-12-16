@@ -413,37 +413,37 @@ static void sRemoveArchiveFromGlobalList(CPKArchiveReader * ptArchive)
 
             if (stGlobalFileMap.Lookup(info.dwHash, ptGlobalFileInfo))
             {
-                while (ptGlobalFileInfo)
+                while (ptGlobalFileInfo && ptGlobalFileInfo->ptArchive != ptArchive)
                 {
-                    if (ptGlobalFileInfo->ptArchive == ptArchive)
-                    {
-                        if (ptLastInfo)
-                        {
-                            ptLastInfo->ptNextInfo = ptGlobalFileInfo->ptNextInfo;
-                        }
-                        else if (ptGlobalFileInfo->ptNextInfo)
-                        {
-
-
-
-
-
-
-
-
-
-
-                            stGlobalFileMap.SetAt_Tracked(info.dwHash, ptGlobalFileInfo->ptNextInfo);
-                        }
-                        else
-                        {
-                            stGlobalFileMap.RemoveAt(info.dwHash);
-                        }
-                        break;
-                    }
                     ptLastInfo = ptGlobalFileInfo;
                     ptGlobalFileInfo = ptGlobalFileInfo->ptNextInfo;
                 }
+                if (ptGlobalFileInfo)
+                {
+                    if (ptLastInfo)
+                    {
+                        ptLastInfo->ptNextInfo = ptGlobalFileInfo->ptNextInfo;
+                    }
+                    else if (ptGlobalFileInfo->ptNextInfo)
+                    {
+
+
+
+
+
+
+
+
+
+
+                        stGlobalFileMap.SetAt_Tracked(info.dwHash, ptGlobalFileInfo->ptNextInfo);
+                    }
+                    else
+                    {
+                        stGlobalFileMap.RemoveAt(info.dwHash);
+                    }
+                }
+
             }
         }
     }
@@ -471,9 +471,9 @@ static void sAddArchiveToGlobalList(CPKArchiveReader * ptArchive)
     int32 nArchivePriority = ptArchive->GetPriority();
     {
         POS pos = stOpenedArchives.GetHeadPosition();
-        while (pos)
+        POS posLast;
+        while ((posLast = pos) != NULL)
         {
-            POS posLast = pos;
             CPKArchiveReader * ptArchiveItem = stOpenedArchives.GetNext(pos);
 
             int32 nPriorityItem = ptArchiveItem->GetPriority();
@@ -539,38 +539,38 @@ static void sAddArchiveToGlobalList(CPKArchiveReader * ptArchive)
     }
 }
 
-Results OpenArchive(const char * szFilename, int32 nArchivePriority, BOOL fIsHotfix, BOOL fValidateCRC, CPKArchiveReader ** pptArchive, TaskPriorities nTaskPriority)
+// Inference: the helper and its name are ours; the original leaves the lock scope separately on each return.
+static inline CPKArchiveReader * sReopenClosingArchive(const char * szFilename)
 {
-    Results nResult = IORESULT_SUCCESS;
-    CPKArchiveReader * ptArchive = NULL;
-
+    Blizzard::Lock::ScopedMutex scopedMutex(stConsoleIOMutex);
+    POS pos = stOpenedArchives.GetHeadPosition();
+    while (pos)
     {
-
-
-
-
-
-
-
-        Blizzard::Lock::ScopedMutex scopedMutex(stConsoleIOMutex);
+        CPKArchiveReader * ptArchiveItem = stOpenedArchives.GetNext(pos);
+        if (strcasecmp(ptArchiveItem->GetArchiveName(), szFilename) == 0)
         {
-            POS pos = stOpenedArchives.GetHeadPosition();
-            while (pos)
+            if (ptArchiveItem->IsClosing())
             {
-                CPKArchiveReader * ptArchiveItem = stOpenedArchives.GetNext(pos);
-                if (strcasecmp(ptArchiveItem->GetArchiveName(), szFilename) == 0)
-                {
-                    if (ptArchiveItem->IsClosing())
-                    {
-                        ptArchiveItem->SetClosing(FALSE);
-                        sRemoveArchiveFromGlobalList(ptArchiveItem);
-                        ptArchive = ptArchiveItem;
-                        break;
-                    }
-                }
+                ptArchiveItem->SetClosing(FALSE);
+                sRemoveArchiveFromGlobalList(ptArchiveItem);
+                return ptArchiveItem;
             }
         }
     }
+    return NULL;
+}
+
+Results OpenArchive(const char * szFilename, int32 nArchivePriority, BOOL fIsHotfix, BOOL fValidateCRC, CPKArchiveReader ** pptArchive, TaskPriorities nTaskPriority)
+{
+    Results nResult = IORESULT_SUCCESS;
+    CPKArchiveReader * ptArchive = sReopenClosingArchive(szFilename);
+
+
+
+
+
+
+
 
     if (ptArchive == NULL)
     {

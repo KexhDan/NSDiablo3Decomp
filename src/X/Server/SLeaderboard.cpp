@@ -317,6 +317,7 @@ void SLeaderboard::FillInMemberMetadata(D3::Leaderboard::Member * into, const Pl
 #include "PlayerList.h"
 #include "../Common/NephalemRiftCommon.h"
 #include "../Common/Leaderboard.h"
+#include "Powers/PowerAPI.h"
 #include "../Common/OnlineService/OnlineService.h"
 #include "../Common/Networking/GameMessage.h"
 #include "../Sigma/BlzExt/fixed_vector.h"
@@ -340,6 +341,121 @@ blz::string LeaderboardCompressMessage(const google::protobuf::Message &, int);
 
 
 
+
+// 2.7.7: the solo rift categories split by the legendary gem power a hero wears. Reconstructed from
+// 0x7100774be0 and 0x7100774e40; the type and field names are ours. The names are SNO names the game
+// looks up at run time, and the ids are the extra leaderboard category ids (41 to 82).
+static const int32 NUM_RIFT_POWER_CATEGORIES = 5;
+struct RiftPowerCategories
+{
+    uint32 uSoloCategoryId;  // 0x00
+    uint32 uPowerCategoryIds[NUM_RIFT_POWER_CATEGORIES];  // 0x04
+    uint32 uNoPowerCategoryId;  // 0x18
+    const char * pszPowers[NUM_RIFT_POWER_CATEGORIES];  // 0x20
+    SNO snoPowers[NUM_RIFT_POWER_CATEGORIES];  // 0x48
+};
+static_assert(sizeof(RiftPowerCategories) == 0x60, "RiftPowerCategories");
+static RiftPowerCategories s_tRiftPowerCategories[] =
+{
+    { LB_RIFT_SOLO_BARBARIAN, { 41, 42, 43, 44, 45 }, 46,
+      { "P2_ItemPassive_Unique_Ring_026", "P4_ItemPassive_Unique_Ring_001", "P2_ItemPassive_Unique_Ring_003", "P2_ItemPassive_Unique_Ring_048", "P68_ItemPassive_Unique_Ring_014" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_CRUSADER, { 47, 48, 49, 50, 51 }, 52,
+      { "P4_ItemPassive_Unique_Ring_018", "P4_ItemPassive_Unique_Ring_031", "ItemPassive_Unique_Ring_900_x1", "P3_ItemPassive_Unique_Ring_002", "P67_ItemPassive_Unique_Ring_947" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_DEMONHUNTER, { 53, 54, 55, 56, 57 }, 58,
+      { "ItemPassive_Unique_Ring_650_x1", "P4_ItemPassive_Unique_Ring_002", "P2_ItemPassive_Unique_Ring_005", "P2_ItemPassive_Unique_Ring_053", "P69_ItemPassive_Unique_Ring_012" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_MONK, { 59, 60, 61, 62, 63 }, 64,
+      { "P2_ItemPassive_Unique_Ring_033", "P61_ItemPassive_Unique_Ring_021", "P3_ItemPassive_Unique_Ring_020", "P4_ItemPassive_Unique_Ring_080", "P67_ItemPassive_Unique_Ring_952" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_NECROMANCER, { 77, 78, 79, 80, 81 }, 82,
+      { "P6_ItemPassive_Unique_Ring_003", "P6_ItemPassive_Unique_Ring_006", "P6_ItemPassive_Unique_Ring_009", "P6_ItemPassive_Unique_Ring_012", "P69_ItemPassive_Unique_Ring_015" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_WITCHDOCTOR, { 65, 66, 67, 68, 69 }, 70,
+      { "ItemPassive_Unique_Ring_726_x1", "P3_ItemPassive_Unique_Ring_010", "P2_ItemPassive_Unique_Ring_030", "P3_ItemPassive_Unique_Ring_017", "P68_ItemPassive_Unique_Ring_010" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+    { LB_RIFT_SOLO_WIZARD, { 71, 72, 73, 74, 75 }, 76,
+      { "P4_ItemPassive_Unique_Ring_015", "P3_ItemPassive_Unique_Ring_012", "P2_ItemPassive_Unique_Ring_012", "P2_ItemPassive_Unique_Ring_028", "P68_ItemPassive_Unique_Ring_007" },
+      { SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE, SNO_NONE } },
+};
+static bool s_bRiftPowerCategoriesInitialized = false;
+
+extern "C" void sub_7100774be0()
+{
+    for (int32 i = 0; i < (int32)(sizeof(s_tRiftPowerCategories) / sizeof(s_tRiftPowerCategories[0])); ++i)
+    {
+        for (int32 j = 0; j < NUM_RIFT_POWER_CATEGORIES; ++j)
+        {
+            s_tRiftPowerCategories[i].snoPowers[j] = SNOFileLookupGUID(POWER_SNO, s_tRiftPowerCategories[i].pszPowers[j]);
+        }
+    }
+    s_bRiftPowerCategoriesInitialized = true;
+}
+
+static uint32 sGetRiftPowerCategory(const RiftPowerCategories & tCategories, const Player * ptPlayer)
+{
+    for (int32 j = 0; j < NUM_RIFT_POWER_CATEGORIES; ++j)
+    {
+        if (tCategories.snoPowers[j] != SNO_NONE &&
+            PowerAPI_BuffFindOnACD(tCategories.snoPowers[j], -1, ACDGet(ptPlayer->idPlayerACD), ACDID_INVALID, FALSE) != BUFFID_INVALID)
+        {
+            return tCategories.uPowerCategoryIds[j];
+        }
+    }
+    return tCategories.uNoPowerCategoryId;
+}
+
+// Returns the extra leaderboard category for the player's class and worn power, or 0 (LB_NONE).
+extern "C" uint32 sub_7100774e40(const Player * ptPlayer)
+{
+    if (!s_bRiftPowerCategoriesInitialized)
+    {
+        sub_7100774be0();
+    }
+    if (!s_bRiftPowerCategoriesInitialized)
+    {
+        return LB_NONE;
+    }
+
+    uint32 uSoloCategoryId;
+    switch (PlayerClassFromGBID(ACDGet(ptPlayer->idPlayerACD).hGB.gbid))
+    {
+    case PLAYER_CLASS_BARBARIAN:
+        uSoloCategoryId = LB_RIFT_SOLO_BARBARIAN;
+        break;
+    case PLAYER_CLASS_CRUSADER:
+        uSoloCategoryId = LB_RIFT_SOLO_CRUSADER;
+        break;
+    case PLAYER_CLASS_DEMONHUNTER:
+        uSoloCategoryId = LB_RIFT_SOLO_DEMONHUNTER;
+        break;
+    case PLAYER_CLASS_MONK:
+        uSoloCategoryId = LB_RIFT_SOLO_MONK;
+        break;
+    case PLAYER_CLASS_WITCHDOCTOR:
+        uSoloCategoryId = LB_RIFT_SOLO_WITCHDOCTOR;
+        break;
+    case PLAYER_CLASS_WIZARD:
+        uSoloCategoryId = LB_RIFT_SOLO_WIZARD;
+        break;
+    case PLAYER_CLASS_NECROMANCER:
+        uSoloCategoryId = LB_RIFT_SOLO_NECROMANCER;
+        break;
+    default:
+        return LB_NONE;
+    }
+
+    for (int32 i = 0; i < (int32)(sizeof(s_tRiftPowerCategories) / sizeof(s_tRiftPowerCategories[0])); ++i)
+    {
+        const RiftPowerCategories & tCategories = s_tRiftPowerCategories[i];
+        if (tCategories.uSoloCategoryId == uSoloCategoryId)
+        {
+            return sGetRiftPowerCategory(tCategories, ptPlayer);
+        }
+    }
+    return LB_NONE;
+}
 
 // 0x7100775990 (unnamed): the compress-and-send block that 2.6.2 inlined into PostRiftTime; in 2.7.7
 // it has two callers and stays out of line. The message type is 527 (0x20f).

@@ -407,7 +407,7 @@ public:
     bool GetRewardDefinition(OnlineService::RewardId id, OnlineService::RewardDefinition & tReward) const;
     bool GetRewardParentAchievements(OnlineService::RewardId id, OnlineService::AchievementIdList & idList) const;
     void GetAllRewardsByType(OnlineService::RewardType eType, OnlineService::RewardIdList & idList, uint32 nSeasonId) const;
-    void GetAllRewardsOfTypes(uint32 dwTypes, OnlineService::RewardIdList & idList, uint32 nSeasonId, bool bAdvancedGuardianOnly) const;
+    void GetAllRewardsOfTypes(uint32 dwTypes, OnlineService::RewardIdList & idList, uint32 nSeasonId, BOOL bAdvancedGuardianOnly) const;
     BOOL IsSeasonJourneyAchievement(OnlineService::AchievementId achievementId) const;
     BOOL IsSeasonJourneyAchievementObjective(OnlineService::AchievementId achievementId) const;
     BOOL GetAchievementObjectiveParent(OnlineService::AchievementId achievementId, OnlineService::AchievementId & achievementIdParent);

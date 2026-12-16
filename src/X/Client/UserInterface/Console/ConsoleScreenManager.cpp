@@ -1570,9 +1570,11 @@ void CheckForOnlineStateTransitionToast()
         if( s_idStateChangingToast != INVALID_TOAST_ID )
         {
             Console::Screens::GetToastManager().OutroToast( s_idStateChangingToast );
+            s_dwOnlineStateChangingStart = 0;
             s_idStateChangingToast = INVALID_TOAST_ID;
         }
-        s_dwOnlineStateChangingStart = 0;
+        else
+            s_dwOnlineStateChangingStart = 0;
     }
 
     if( s_dwOnlineStateChangingStart != 0 && s_idStateChangingToast == INVALID_TOAST_ID &&
@@ -1583,8 +1585,6 @@ void CheckForOnlineStateTransitionToast()
     }
 }
 }
-
-
 
 
 
@@ -1620,18 +1620,18 @@ void Console::Screens::Update()
         BOOL bInParty = Online::PartyIsInParty( nUserIdx );
         if( bInviteToCurrentParty )
         {
-            if( !bInParty )
-            {
-                if( UIOnlineActions::CanLocalPlayerJoin() )
-                {
-                    UIOnlineActions::LocalPlayerJoin( nUserIdx, !GameIsStartUp() );
-                    Online::ClearOutstandingInvite();
-                }
-            }
-            else
+            if( bInParty )
             {
                 Online::ClearOutstandingInvite();
             }
+            else if( UIOnlineActions::CanLocalPlayerJoin() )
+            {
+                UIOnlineActions::LocalPlayerJoin( nUserIdx, !GameIsStartUp() );
+                Online::ClearOutstandingInvite();
+            }
+
+
+
         }
         else if( !bInParty )
         {

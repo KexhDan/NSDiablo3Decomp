@@ -133,8 +133,30 @@ int32 Achievements::GetSeasonDataPartition(uint32 seasonNum) const {
     if (!seasonNum) return 0;
     return (seasonNum - 1) % seasonCycleLength + 1;
 }
-// NON_MATCHING: 2.7.7 tests the AdvancedGuardian name prefix with only the xpos 0 compare of the inlined find (ours keeps the full find loop); also the cycle-length/partition codegen
-void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, uint32 nSeasonId, bool bAdvancedGuardianOnly) const
+// Inference: both helpers and their names are ours.
+static inline bool sStartsWith(const blz::string & str, const blz::string & strPrefix)
+{
+    size_t nLength = strPrefix.length();
+    if (!nLength)
+        return true;
+    if (str.length() < nLength)
+        return false;
+    const char * sz = str.data();
+    const char * szPrefix = strPrefix.data();
+    for (size_t i = 0; i < nLength; ++i)
+    {
+        if (sz[i] != szPrefix[i])
+            return false;
+    }
+    return true;
+}
+static inline BOOL sIsAdvancedGuardianAchievement(const AchievementDefinition * ptAchievementDef)
+{
+    blz::string strPrefix("Achievements:SeasonJourneyAdvancedGuardian");
+    blz::string strName(ptAchievementDef->m_pszNameKey);
+    return sStartsWith(strName, strPrefix);
+}
+void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, uint32 nSeasonId, BOOL bAdvancedGuardianOnly) const
 {
     AchievementsEngine::AchievementsStaticData * ptStaticData = GetStaticDataFile();
     for (AchievementsEngine::RewardMap::const_iterator it = ptStaticData->GetRewardMap().begin(); it != ptStaticData->GetRewardMap().end(); it++)
@@ -145,13 +167,14 @@ void Achievements::GetAllRewardsOfTypes(uint32 dwTypes, RewardIdList & idList, u
         for (uint32 i = 0; i < ptReward->m_parentAchievements.size(); ++i)
         {
             const AchievementDefinition * ptAchievementDef = ptReward->m_parentAchievements[i];
-            if ((nSeasonId != 0) != (ptAchievementDef->m_seasonMask != 0))
+            if ((nSeasonId == 0) != (ptAchievementDef->m_seasonMask == 0))
                 continue;
             if (!IsAchievementValidForSeason(ptAchievementDef, nSeasonId))
                 continue;
             if (nSeasonId <= 3 && IsSeasonJourneyAchievement(ptAchievementDef->m_id))
                 continue;
-            if (bAdvancedGuardianOnly) { blz::string strPrefix("Achievements:SeasonJourneyAdvancedGuardian"); blz::string strName(ptAchievementDef->m_pszNameKey); if (strName.find(strPrefix) != 0) continue; }
+            if (bAdvancedGuardianOnly && !sIsAdvancedGuardianAchievement(ptAchievementDef))
+                continue;
             idList.push_back(it->first);
             break;
         }
@@ -304,10 +327,10 @@ bool Achievements::InsertReward(AchievementsEngine::AchievementsStaticData * sta
     ptNewReward->m_parentAchievements.push_back(achievementIt->second);
     return true;
 }
-// NON_MATCHING: ours 1248 vs 1228 bytes in 2.7.7. Re-laid on DWARF lines 813-947 (`if (CreateItemRewardCurrency(...))`, `(CurrencyType) atoi`
-// read from columns 891:21 / 893:40). Remaining: the RewardDefinition ctor's m_hIcon/m_currency 64-bit store is sunk into
-// `stp x23, x8, [sp, #0x38]` (with m_pszNameKey) in the original; ours stores it right after the first call in each
-// transmog/cosmetic/item branch. 945:9 is one row in the original (likely a macro; ours is an if/else).
+
+
+
+
 #line 813
 void Achievements::LoadAchievementsRewards(
     AchievementsEngine::AchievementsStaticData * staticData,
@@ -516,6 +539,7 @@ void Achievements::CreateItemTransmogReward(AchievementsEngine::AchievementsStat
     tReward.m_type = REWARD_TYPE_ITEM_TRANSMOG;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 bool Achievements::CreateItemRewardCurrency(AchievementsEngine::AchievementsStaticData * staticData, CurrencyType eCurrencyType, uint32 nQuantity, AchievementId achId, uint32 uRewardFlags)  // line 1076
@@ -529,6 +553,7 @@ bool Achievements::CreateItemRewardCurrency(AchievementsEngine::AchievementsStat
     tReward.m_currency = eCurrencyType;
     tReward.m_type = REWARD_TYPE_ITEM_CURRENCY;
     tReward.m_flags = uRewardFlags;
+    tReward.m_hIcon = 0;
     tReward.m_quantity = nQuantity;
     switch (tReward.m_currency)  // on the member, not the parameter: out-of-line size 0xbc as in the DWARF (0xc8 on eCurrencyType)
     {
@@ -566,6 +591,7 @@ void Achievements::CreateCosmeticReward(AchievementsEngine::AchievementsStaticDa
     tReward.m_type = REWARD_TYPE_COSMETIC;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 void Achievements::CreateItemReward(AchievementsEngine::AchievementsStaticData * staticData, const char * pszItemName, AchievementId achId, uint32 uRewardFlags)  // line 1190
@@ -576,6 +602,7 @@ void Achievements::CreateItemReward(AchievementsEngine::AchievementsStaticData *
     tReward.m_type = REWARD_TYPE_ITEM;
     tReward.m_flags = uRewardFlags;
     tReward.m_pszNameKey = pszItemName;
+    tReward.m_hIcon = 0;
     InsertReward(staticData, tReward, achId);
 }
 bool Achievements::LoadAchievementsDataRaw(const uint8 * pData, size_t dwDataSize, const blz::string & contentHandleHash)

@@ -358,9 +358,9 @@ void UIInventoryDetailsView::OnSelectedItemChanged()
 }
 
 #line 405
-// NON_MATCHING: the original branches on `if (fNoItems)` as two tests (selection part, then the
-// item count) while keeping the combined value for SetActive; ours tests the combined value once,
-// which frees x26 and shifts every stack slot by 8.
+
+
+
 
 void UIInventoryDetailsView::UpdateUI()
 
@@ -382,12 +382,12 @@ void UIInventoryDetailsView::UpdateUI()
     UIID idNoItems = GetUIIDNone();
     idNoItems.SetFromParent(idRoot, "LayoutRoot.ItemDetails.NoItem");
 
-    BOOL fNoItems = (m_tDataSource.GetNumItems() == 0);
-
-    if (!(m_dwFlags & (1 << IDV_CAN_ACCEPT_FOCUS_BIT)) && !ptACDItem)
-    {
+    BOOL fNoItems = FALSE;
+    if (m_tDataSource.GetNumItems() == 0)
         fNoItems = TRUE;
-    }
+    if (!(m_dwFlags & (1 << IDV_CAN_ACCEPT_FOCUS_BIT)) && !ptACDItem)
+        fNoItems = TRUE;
+
 
     UI_GetWindowFromID(idNoItems).SetActive(fNoItems);
 

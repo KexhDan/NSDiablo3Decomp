@@ -1194,7 +1194,7 @@ static const GameMessageType gLegalMessagesWhileSoftPaused[] =
     CMSG_ITEM_JUNK_FLAG_CHANGED,
     CMSG_PARAGON_POINT_SPEND,
     CMSG_PARAGON_POINTS_RESET,
-    CMSG_PARAGON_PURCHASE_RESET_CATEGORY,
+    CMSG_PARAGON_PURCHASE_RESET_CATEGORY, CMSG_DARK_ALCHEMY_ACTIVATE_NODE,
     CMSG_TELEPORT_TO_WAYPOINT,
     CMSG_SEND_SEASONAL_ITEM_TO_STASH,
     CMSG_SEND_SEASONAL_ITEM_TO_INVENTORY,
@@ -1337,8 +1337,8 @@ BOOL sMessageIsPlayerInitiated(GameMessageType eType)
 // predecessors differently (tail merging looks at 150 at a time). CMSG_PLAYER_CHANGE_POTION_BUTTON and
 // CMSG_TELEPORT_TO_WAYPOINT use `return`, as the original line table shows for their last conditions.
 // Dark Alchemy (the Altar of Rites), added in 2.7.7; defined after ServerMessageReceive.
-extern "C" BOOL sub_710096be00(uint32 nNode, Player & tPlayer, int32 annItem);
-
+extern "C" BOOL sub_710096be00(uint32 nNode, Player & tPlayer, int32 annItem); extern "C" void sub_710096c010(Player & tPlayer);
+extern "C" BOOL sub_710077c8b0();  // SNephalemRift.cpp
 void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
 {
     Player & tPlayerFrom = *PlayerGetByPlayerIndex(nPlayerIndex);
@@ -1485,10 +1485,11 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
                     }
                 }
 
-                if ((uint32)ptACDPlayer->AttributesGetInt(GameIsParamFlagSet(GPF_RESURRECTION_DELAY) ? ATTRIBUTE_RESPAWN_GAMETIME : ATTRIBUTE_CHECKPOINT_RESURRECTION_ALLOWED_GAMETIME) >= dwNow)
-                {
+                BOOL bDelayed = GameIsParamFlagSet(GPF_RESURRECTION_DELAY);
+                if (bDelayed && (uint32)ptACDPlayer->AttributesGetInt(ATTRIBUTE_RESPAWN_GAMETIME) >= dwNow)
                     bResurrectionAllowed = FALSE;
-                }
+                else if (!bDelayed && (uint32)ptACDPlayer->AttributesGetInt(ATTRIBUTE_CHECKPOINT_RESURRECTION_ALLOWED_GAMETIME) >= dwNow)
+                    bResurrectionAllowed = FALSE;
                 else
                 {
                     int32 nCorpseDelay = ptACDPlayer->AttributesGetInt(ATTRIBUTE_CORPSE_RESURRECTION_ALLOWED_GAMETIME);
@@ -1748,7 +1749,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
 
             PowerTemplate eTemplate = PowerGetTemplate(AutoPowerDefinitionR(snoPower), tPlayerFrom.idPlayerACD);
 
-            BOOL bIsAmiiboPower = FALSE;
+            bool bIsAmiiboPower = false;
             ActorCommonData * tACDItemBeingUsed = ACDTryToGet(ACDFromANN(ptTargetMsg->annItemBeingUsed));
             if (tACDItemBeingUsed != NULL)
             {
@@ -3197,7 +3198,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
         {
             AssignLegendaryPowerMessage * ptMessage = (AssignLegendaryPowerMessage *)pMessage;
 
-            if ((uint32)ptMessage->nSlot > 2)
+            if ((uint32)ptMessage->nSlot > 3)
             {
                 break;
             }
@@ -3313,7 +3314,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
 
             if (!SACDInventoryProcessDropRequest(tPlayerFrom.idPlayerACD, idACDItem, TRUE))
             {
-                PlayerDisplayErrorMessage(tACDPlayer.id, 130 /* GAMEERROR_CANNOT_DO_THAT_RIGHT_NOW */);
+                PlayerDisplayErrorMessage(tACDPlayer.id, GAMEERROR_CANNOT_DO_THAT_RIGHT_NOW);
             }
         }
         break;
@@ -4151,12 +4152,12 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
             // (issue 455).
             const RiftStartAcceptedMessage * ptRiftMessage = (const RiftStartAcceptedMessage *)pMessage;
             int32 nRiftLevel = ptRiftMessage->nRiftLevel;
-            BOOL bEmpowered = ptRiftMessage->bEmpowered && nRiftLevel >= 0;
-
-            if (nRiftLevel >= 0 &&
-                ptACDPlayer->AttributesGetInt(ATTRIBUTE_LEVEL) != 70)
+            BOOL bEmpowered = FALSE;
+            if (nRiftLevel >= 0)
             {
-                break;
+                bEmpowered = ptRiftMessage->bEmpowered;
+                if (ptACDPlayer->AttributesGetInt(ATTRIBUTE_LEVEL) != 70)
+                    break;
             }
 
             GameCommonData & tGCD = GameGetActiveGameCommonData();
@@ -4229,6 +4230,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
         }
         break;
 
+    case CMSG_TIERED_RIFT_CLOSE_REQUESTED: sub_710077c8b0(); break;
     case CMSG_SET_DUNGEON_ACCEPT:
         SetEncounterManager::PlayerAcceptStart(&tPlayerFrom);
         break;
@@ -4894,7 +4896,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
                 break;
             }
 
-            if (tGCD.tGameSyncedData.bSetDungeonActive)
+            if (tGCD.tGameSyncedData.bSetDungeonActive || tGCD.tGameSyncedData.unk_4c)
             {
                 break;
             }
@@ -4937,7 +4939,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
                 break;
             }
 
-            if (tGCD.tGameSyncedData.bSetDungeonActive)
+            if (tGCD.tGameSyncedData.bSetDungeonActive || tGCD.tGameSyncedData.unk_4c)
             {
                 break;
             }
@@ -5048,7 +5050,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
                 break;
             }
 
-            if (!PlayerCanChangeParagon(*ptACDPlayer))
+            if (!PlayerCanChangeParagon(*ptACDPlayer) || ACDIsParticipatingInTieredLootRun(*ptACDPlayer))
             {
                 break;
             }
@@ -5060,7 +5062,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
     case CMSG_PARAGON_PURCHASE_RESET_CATEGORY:
         {
             IntDataMessage * ptMessage = (IntDataMessage *)pMessage;
-            if ((uint32)ptMessage->nData <= 3)
+            if ((uint32)ptMessage->nData <= 3 && PlayerCanChangeParagon(*ptACDPlayer) && !ACDIsParticipatingInTieredLootRun(*ptACDPlayer))
             {
                 SPlayerPurchaseParagonPointsReset(tPlayerFrom, ptMessage->nData);
             }
@@ -5391,7 +5393,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
             }
 
             int32 nLoadoutIndex = ptMessage->nLoadoutIndex;
-            if (nLoadoutIndex < 0 || nLoadoutIndex >= 5)
+            if (nLoadoutIndex < 0 || nLoadoutIndex >= 10)
             {
                 break;
             }
@@ -5412,7 +5414,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
             }
 
             int32 nLoadoutIndex = ptMessage->nLoadoutIndex;
-            if (nLoadoutIndex < 0 || nLoadoutIndex >= 5)
+            if (nLoadoutIndex < 0 || nLoadoutIndex >= 10)
             {
                 break;
             }
@@ -5484,6 +5486,7 @@ void ServerMessageReceive(int32 nPlayerIndex, void * pMessage)
             ActivateNodeMessage * ptMsg = (ActivateNodeMessage *)pMessage;
             sub_710096be00(ptMsg->unk_08, tPlayerFrom, ptMsg->unk_0c);
         }
+        sub_710096c010(tPlayerFrom);
         break;
 
     default:

@@ -470,8 +470,8 @@ static bool sRefreshBuff(
     return false;
 }
 
-// NON_MATCHING: 1356 vs 1360 bytes; the create-controls boolean lowers to
-// bic instead of the original eor/and pair. List, ownership and event flow agree.
+
+
 #line 1821
 void AddBuff(
     SNO snoPower,
@@ -551,7 +551,7 @@ void AddBuff(
 
 
     SortedBuff tBuff;
-    tBuff.Initialize(snoPower, nBuffIndex, bHarmful, bHiddenInStack, 0, nStackCount, ptPlayer, !bMergesTooltips && bShowInBeneficialBuffArea);
+    tBuff.Initialize(snoPower, nBuffIndex, bHarmful, bHiddenInStack, 0, nStackCount, ptPlayer, bShowInBeneficialBuffArea && (bMergesTooltips == FALSE));
 
 
     if (nStackCount == 1 && PlayerIsLocal(ptPlayer))

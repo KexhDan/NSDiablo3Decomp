@@ -50,7 +50,7 @@ public:
     static void Create(uint32 idTitle);
     static Console::Online::LobbyService * Get(int32 nUserIdx);
     static void Idle();
-    static void ConnectAll();
+
     static void DisconnectAll();
     static void AttemptConnectOnUser(int32 nUserIndex);
     static BOOL IsUserActive(int32 nUserIndex);

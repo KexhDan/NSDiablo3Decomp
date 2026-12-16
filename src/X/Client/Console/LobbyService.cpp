@@ -940,12 +940,12 @@ void LobbyService::Idle()
     }
 }
 
-void LobbyService::ConnectAll()
-{
-    // (948-951)
-    for (int32 i = 0; i < 4; ++i)
-        sptLobby[i]->Connect();
-}
+
+
+
+
+
+
 
 
 

@@ -1036,7 +1036,7 @@ void Close()
 
 
 
-// NON_MATCHING: the compiled update is 20 bytes shorter with different basic-block placement.
+
 void OnUpdate(const UIID & id)
 {
     UI_GetWindowFromID(UIRACTOR_CONSOLE_CENTERED).SetActive(!UISeasonJourney::Console::IsActive());
@@ -1113,7 +1113,7 @@ void OnUpdate(const UIID & id)
 
         GameCommonData & tGCD = CGameGetGameCommonData();
         BOOL bTieredRiftIsOpen = tGCD.tGameSyncedData.nOpenLootRunLevel >= 0;
-        BOOL bSoloGame = FALSE;
+        bool bSoloGame = FALSE;
         if (::Console::Online::PartyIsInGame())
         {
             ::Console::Online::GameParams tParams;
@@ -1387,10 +1387,10 @@ void Select(const UIID & id, const int32 nControllerIndex)
 
 
 
-
             GameCommonData & tGCD = CGameGetGameCommonData();
             BOOL bTieredRiftIsOpen = tGCD.tGameSyncedData.nOpenLootRunLevel >= 0;
             BOOL bSetDungeonIsActive = tGCD.tGameSyncedData.bSetDungeonActive;
+            BOOL bSwarmRiftIsActive = tGCD.tGameSyncedData.unk_4c; // Inference: the message below names this field.
             if (bTieredRiftIsOpen)
             {
 
@@ -1422,6 +1422,14 @@ void Select(const UIID & id, const int32 nControllerIndex)
                 tParams.nControllerIndex = nControllerIndex;
                 ::Console::Screens::GetModalNotificationManager().SetOkNotification(tParams);
             }
+            else if (bSwarmRiftIsActive)
+            {
+
+                NotificationCreationParams tParams;
+                tParams.uszMessage = StringListFetch("ConsolePause:ErrorCannotChangeDifficultyInSwarmRift").str();
+                tParams.nControllerIndex = nControllerIndex;
+                ::Console::Screens::GetModalNotificationManager().SetOkNotification(tParams);
+            }
             else
             {
                 UIGameSettings::Console::OpenForDifficultySelect(nControllerIndex, UIGameSettings::Console::ScreenClosedCallback());
@@ -1444,14 +1452,6 @@ void Select(const UIID & id, const int32 nControllerIndex)
         }
     }
 }
-
-
-
-
-
-
-
-
 
 
 

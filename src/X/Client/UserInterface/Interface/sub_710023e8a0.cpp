@@ -62,47 +62,47 @@ static blz::vector<uint32> unk_71017ff458 = {
 };
 extern UIID unk_7101862568;
 
+// The lines that the altar's layout has a control for.
+static __attribute__((always_inline)) BOOL sIsAltarLine(const CRefString & label)
+{
+    return label == "line_1_2" || label == "line_1_3" || label == "line_2_4" || label == "line_2_5" ||
+           label == "line_3_6" || label == "line_3_7" || label == "line_4_8" || label == "line_5_8" ||
+           label == "line_6_8" || label == "line_7_8" || label == "line_8_9" || label == "line_8_10" ||
+           label == "line_8_11" || label == "line_9_12" || label == "line_9_13" || label == "line_12_18" ||
+           label == "line_13_18" || label == "line_18_21" || label == "line_18_22" || label == "line_21_27" ||
+           label == "line_22_27" || label == "line_10_14" || label == "line_10_15" || label == "line_14_19" ||
+           label == "line_15_19" || label == "line_19_23" || label == "line_19_24" || label == "line_23_28" ||
+           label == "line_24_28" || label == "line_11_16" || label == "line_11_17" || label == "line_16_20" ||
+           label == "line_17_20" || label == "line_20_25" || label == "line_20_26" || label == "line_25_29" ||
+           label == "line_26_29" || label == "line_18_19" || label == "line_19_20";
+}
+
 // Probably: find or cache the three controls for a line between two altar nodes.
-// NON_MATCHING: The 39 accepted line names are scanned in a loop. The target uses two chains of literal comparisons.
 extern "C" BOOL sub_710023dcb0(uint32 a, uint32 b, UIID & line, UIID & on, UIID & enabled)
 {
     uint64 key = (uint64(a) << 32) | b;
     auto it = unk_71017ff490.find(key);
     if (it == unk_71017ff490.end())
     {
-        static const char * const names[] = {
-            "line_1_2", "line_1_3", "line_2_4", "line_2_5", "line_3_6",
-            "line_3_7", "line_4_8", "line_5_8", "line_6_8", "line_7_8",
-            "line_8_9", "line_8_10", "line_8_11", "line_9_12", "line_9_13",
-            "line_12_18", "line_13_18", "line_18_21", "line_18_22", "line_21_27",
-            "line_22_27", "line_10_14", "line_10_15", "line_14_19", "line_15_19",
-            "line_19_23", "line_19_24", "line_23_28", "line_24_28", "line_11_16",
-            "line_11_17", "line_16_20", "line_17_20", "line_20_25", "line_20_26",
-            "line_25_29", "line_26_29", "line_18_19", "line_19_20"
-        };
         CRefString label;
         label.Format("line_%d_%d", a, b);
-        auto valid = [&]() {
-            for (const char * name : names)
-                if (label == name)
-                    return true;
-            return false;
-        };
-        if (!valid())
+        if (!sIsAltarLine(label))
         {
             label.Format("line_%d_%d", b, a);
-            if (!valid())
+            if (!sIsAltarLine(label))
                 return FALSE;
         }
-        CRefString base, lit, active;
+        CRefString base;
         base.Format(".Lines.%s", label.str());
+        CRefString lit;
         lit.Format(".Lines.%s.%s_on", label.str(), label.str());
+        CRefString active;
         active.Format(".Lines.%s.%s_enabled", label.str(), label.str());
         UIID root = UIIDCreateFromParent(unk_7101862568, ".LayoutRoot");
-        Unk23e590 ids = {UIIDCreateFromParent(root, base.str()), UIIDCreateFromParent(root, lit.str()),
-                         UIIDCreateFromParent(root, active.str())};
-        it = unk_71017ff490.insert(blz::make_pair(key, ids)).first;
-        unk_71017ff490.insert(blz::make_pair((uint64(b) << 32) | a, it->second));
+        auto added = unk_71017ff490.emplace((uint64(a) << 32) | b, Unk23e590{UIIDCreateFromParent(root, base.str()), UIIDCreateFromParent(root, lit.str()),
+                                                   UIIDCreateFromParent(root, active.str())});
+        it = added.first;
+        unk_71017ff490.emplace((uint64(b) << 32) | a, it->second);
     }
     line = it->second.unk_00;
     on = it->second.unk_08;

@@ -229,6 +229,9 @@ extern UIID UITEXT_GAMETEXT_LINE0, UITEXT_GAMETEXT_LINE1, UITEXT_GAMEERROR, UITE
 extern UIID UIDLG_ACT, UITEXT_ACT_TITLE, UITEXT_ACT_SUBTITLE; // X/Client/UserInterface/UIGlobals.cpp
 #include "../Console/ConsoleScreenManager.h"
 namespace UIFloatingMessage { void Update(); }
+#include "../../ImageCollection.h"
+// UIGlobals.cpp initializes the darkalchemy_powergain controls and storyboard.
+extern UIID unk_7101862050, unk_7101862058, unk_7101862060, unk_7101862068, unk_7101862070;
 // Indexed by GameError; values copied from the binary (tools/data.py sarnErrorSoundTag).
 static uint32 sarnErrorSoundTag[] = {
 #include "../../../Common/generated-game-data/error_sounds.inc"
@@ -1564,34 +1567,34 @@ static void sHandleExtractedPowerNotification(
     }
 }
 
+static void sHandleDarkAlchemyNotification(SNO snoPower)
+{
+    if (sgptUIGameGlobals->dwSplashTextTurnOffTime) {
+        if (CGameGetClientTicks() > sgptUIGameGlobals->dwSplashTextTurnOffTime) {
+            UI_GetWindowFromID(unk_7101862050).SetActive(FALSE);
+            sgptUIGameGlobals->dwSplashTextTurnOffTime = 0;
+            sgptUIGameGlobals->listNotifications.RemoveHead();
+        }
+    } else {
+        UI_GetWindowFromID(unk_7101862050).SetActive(TRUE);
 
+        ImageTextureFrame tImageTexFrame;
+        ImageHandle hImage = PowerGeneralTagGetInt(snoPower, TAG_POWER_ICON_PUSHED);
+        ImageCollectionGetImageInfo(IMAGE_COLLECTION_UI, hImage, tImageTexFrame);
+        UI_GetWindowFromID(unk_7101862068).SetTextureFrame(tImageTexFrame);
 
+        CRefString sTitle = StringListFetch(GlobalSNOGet(GLOBALSNO_UNK_912), "PopUpHeader");
+        UI_GetTextFromID(unk_7101862058).SetText(sTitle, FALSE);
+        CRefString sPowerName;
+        UISkills::GetName(snoPower, sPowerName);
+        UI_GetTextFromID(unk_7101862060).SetText(sPowerName, FALSE);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        UIStoryboard & tStoryboard = UI_GetStoryboardFromID(unk_7101862070);
+        tStoryboard.Play(FALSE, 0.0f);
+        sgptUIGameGlobals->dwSplashTextTurnOffTime = CGameGetClientTicks() + (uint32)(tStoryboard.GetDuration() * TICKS_PER_SECOND);
+        SoundManager::PlaySound(GlobalSNOGet(GLOBALSNO_SOUND_ACHIEVEMENT_FANFARE), cgtPSODefaults);
+    }
+}
 
 
 
@@ -2155,12 +2158,12 @@ void sUpdateNotificationQueue()
         }
         break;
 
-
-
-
-
-
-
+    case NT_UNK_0F:
+        if (PlayerGetLocalPlayerCount() == 1) {
+            sConsoleProcessPlayerNotification(tData);
+        }
+        sHandleDarkAlchemyNotification(tData.snoPower);
+        break;
 
 
 
@@ -8443,7 +8446,7 @@ void UIFloatingMessage::Update()
 }
 #line 8432 "X/Client/UserInterface/Interface/UIGame.cpp"
 
-// Probably: enqueue the Dark Alchemy power-unlock notification for this player.
+// Inference: a newly unlocked Dark Alchemy node queues its power for this player.
 extern "C" void sub_71003d0b70(ACDID idACDPlayer, SNO snoPower)
 {
     NotificationData tData;

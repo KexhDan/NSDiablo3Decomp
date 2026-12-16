@@ -467,20 +467,20 @@ void OnGameInviteAccepted(int32 nUserIdx)
 
     sDoSignIn(TRUE, nUserIdx);
 }
-// NON_MATCHING: the original tests (bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) before the UIEULA result (tbz then cbnz); ours tests them in the other order. The bitwise form below is the closest of 16 variants, not the original spelling.
+
 void OnUpdate(
     const UIID &)
 {
-    BOOL bCutsceneTimerElapsed;  // DWARF decl 473; its value is computed on 476
+    BOOL bCutsceneTimerElapsed = Blizzard::Time::GetTimeElapsed(s_nCutsceneTimerStart, Blizzard::Time::Milliseconds()) > CUTSCENE_INTERVAL;
 
 
-    bCutsceneTimerElapsed = Blizzard::Time::GetTimeElapsed(s_nCutsceneTimerStart, Blizzard::Time::Milliseconds()) > CUTSCENE_INTERVAL;
 
+    if (UIFirstTimeFlow::Console::IsActive() || UIWhatsNew::Console::IsVisible())
+        return;
 
-    if (!UIFirstTimeFlow::Console::IsActive()
-        && !UIWhatsNew::Console::IsVisible()
-        && (!UIEULA::Console::IsVisible() & (bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow))
-        && s_bCutscenePlaying == FALSE && s_bSigningIn == FALSE)
+    // Inference: the name is ours.
+    const BOOL bEULAIsVisible = UIEULA::Console::IsVisible();
+    if ((bCutsceneTimerElapsed | s_bForcePlayMovieForFirstTimeFlow) & (!bEULAIsVisible & !s_bCutscenePlaying) & !s_bSigningIn)
     {
 
 

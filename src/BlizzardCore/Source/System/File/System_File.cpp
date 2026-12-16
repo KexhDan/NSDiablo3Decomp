@@ -20,10 +20,10 @@
 #include <stdio.h>
 #include <string.h>
 
-// ---- File_NX64.cpp (lines 22-46) ----
+// ---- File_NX64.cpp (lines 22-46) ---- Inference: the original has a real 4-byte gap before g_uDataMountLength; its cause is unknown, so alignas is a stand-in.
 static bool g_bMountedROM;
 static char g_szDataMount[4096];
-static uint32_t g_uDataMountLength;
+alignas(8) static uint32_t g_uDataMountLength;
 static char g_szCurrentDirectory[4096];
 
 void InitializeFilesNX64(const char * mountName, const bool bIsROM)
