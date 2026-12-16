@@ -2755,16 +2755,16 @@ static void sDecompressConvDisplayTimes(
     int32 nCount,
     XLocale eActualLocale)
 {
+    // The data still uses 19 for "every language" (see below), so ztCN reads the zhCN times.
+    if (eActualLocale == XLOCALE_UNK_19) eActualLocale = XLOCALE_CHINESE_CHINA;
     for (int32 i = 0; i < nCount; i++)
     {
         CompressedConvLocaleDisplayTimes & info = ptCompTimes[i];
 
-        if ((info.eLocale != eActualLocale) && info.eLocale != NUM_XLOCALES)
+        if ((info.eLocale != eActualLocale) && info.eLocale != XLOCALE_UNK_19)
         {
             continue;
         }
-
-
         if (info.eClass == NUM_PLAYER_CLASSES)
         {
             for (int32 eClass = 0; eClass < NUM_PLAYER_CLASSES; eClass++)

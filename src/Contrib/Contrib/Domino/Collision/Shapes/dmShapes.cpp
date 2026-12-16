@@ -868,7 +868,7 @@ inline dm_vec4 dmQuatFromUnitVectors(dm_vec4Arg a, dm_vec4Arg b)  // inline: DWA
 }
 #define dm_epsilon 1.1920928955078125e-7f
 #line 552 "D:/BuildServer/1/work/code/branches/2_7_7/Contrib/Contrib/Domino/Collision/Shapes/dmShapes.cpp"
-// NON_MATCHING: equal size; scalar scheduling near lines 575-583 and the assertion trap encoding differ.
+
 void dmCapsule::ComputeMass(dmMassData* pMassData, dm_float32 density) const
 {
     dm_vec4 d = m_p2 - m_p1;
@@ -893,7 +893,7 @@ void dmCapsule::ComputeMass(dmMassData* pMassData, dm_float32 density) const
 
     dm_float32 hemisphereCenterY = 0.5f * length + (3.0f / 8.0f) * m_radius;
 
-    dm_float32 cylinderIxx = (ll * (1.0f / 12.0f) + rr * 0.25f) * cylinderMass;
+    dm_float32 cylinderIxx = (rr * 0.25f + ll * (1.0f / 12.0f)) * cylinderMass;
     dm_float32 cylinderIyy = rr * (cylinderMass * 0.5f);
 
 

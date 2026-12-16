@@ -4414,8 +4414,8 @@ static void sUpdateRealClock(const uint32 dwGameClockTicks, uint32 & dwRealGameT
     if (dwRealGameTicksElapsed > 60) {
         bResetMachineTime = TRUE;
 
-        dwRealClockTicksElapsed = 50;
         dwRealGameTicksElapsed = 1;
+        dwRealClockTicksElapsed = 50;
     }
 
 
@@ -4442,9 +4442,9 @@ static BOOL sSlipTheClock(CGame & tCGame, const uint32 dwClientUpdateCount, cons
 
 
 
-    const int32 CLIENT_SLIP_TIME = 2;
-
-    if (dwClientUpdateCount > dwTicksPerSec || tCGame.dwClientTicks < CLIENT_SLIP_TIME)
+    const uint32 CLIENT_SLIP_TIME = 2;
+    const uint32 dwClientTicks = tCGame.dwClientTicks;
+    if (dwClientUpdateCount > dwTicksPerSec || dwClientTicks < CLIENT_SLIP_TIME)
         return TRUE;
 
 
@@ -4483,9 +4483,9 @@ static void sUpdateClientClock(const uint32 dwAppClockTicks, uint32 & dwGameTick
 
 
     CGame & tCGame = CGameGet();
-    GameClock & tClientClock = tCGame.tClientClock;
-
     AppGlobals & tAppGlobals = sgtAppGlobals;
+    s_fSlippedClock = FALSE;
+    GameClock & tClientClock = tCGame.tClientClock;
     uint32 dwTicksPerSec = tAppGlobals.GetTicksPerSec();
     BOOL bResetMachineTime = FALSE;
     s_fSlippedClock = FALSE;
@@ -4506,7 +4506,7 @@ static void sUpdateClientClock(const uint32 dwAppClockTicks, uint32 & dwGameTick
 
     if (sSlipTheClock(tCGame, dwGameTicksElapsed, dwTicksPerSec)) {
 
-        dwGameTicksElapsed = (dwTicksPerSec > 0) ? 1 : 0;
+        dwGameTicksElapsed = (dwTicksPerSec == 0) ? 0 : 1;
         dwGameClockTicksElapsed = dwGameTicksElapsed * 50;
         bResetMachineTime = TRUE;
         s_fSlippedClock = TRUE;
@@ -4515,7 +4515,6 @@ static void sUpdateClientClock(const uint32 dwAppClockTicks, uint32 & dwGameTick
 
 
 
-        if (!s_fWasActive) {
 
 
 
@@ -4549,21 +4548,22 @@ static void sUpdateClientClock(const uint32 dwAppClockTicks, uint32 & dwGameTick
 
 
 
-
-
-            dwGameTicksElapsed = (dwTicksPerSec > 0) ? 1 : 0;
+        if (s_fWasActive) {
+            if (!(tCGameGlobals.dwFlags & (1 << CGAMEGLOBALS_CLOCK_SLIP_DISABLED_BIT))) {
+                uint32 dwMaxUpdates = 2;
+                if (dwGameTicksElapsed > dwMaxUpdates) {
+                    s_fSlippedClock = TRUE;
+                    uint32 dwScaledClockTicksToRemove = (dwGameTicksElapsed - dwMaxUpdates) * GAME_CLOCK_TICKS_PER_SECOND / dwTicksPerSec * dwTicksPerSec / 60;
+                    dwGameClockTicksElapsed -= dwScaledClockTicksToRemove;
+                    dwGameTicksElapsed = dwMaxUpdates;
+                }
+            }
+        } else {
+            dwGameTicksElapsed = (dwTicksPerSec == 0) ? 0 : 1;
             dwGameClockTicksElapsed = dwGameTicksElapsed * 50;
             bResetMachineTime = TRUE;
             s_fSlippedClock = TRUE;
             s_fWasActive = TRUE;
-        } else if (!(tCGameGlobals.dwFlags & (1 << CGAMEGLOBALS_CLOCK_SLIP_DISABLED_BIT))) {
-            uint32 dwMaxUpdates = 2;
-            if (dwGameTicksElapsed > dwMaxUpdates) {
-                s_fSlippedClock = TRUE;
-                uint32 dwScaledClockTicksToRemove = (dwGameTicksElapsed - dwMaxUpdates) * GAME_CLOCK_TICKS_PER_SECOND / dwTicksPerSec * dwTicksPerSec / 60;
-                dwGameClockTicksElapsed -= dwScaledClockTicksToRemove;
-                dwGameTicksElapsed = dwMaxUpdates;
-            }
         }
     }
 
@@ -4572,7 +4572,7 @@ static void sUpdateClientClock(const uint32 dwAppClockTicks, uint32 & dwGameTick
     if (SNOManager::HasBlockedLastFrame()) {
 
 
-        dwGameTicksElapsed = (dwTicksPerSec > 0) ? 1 : 0;
+        dwGameTicksElapsed = (dwTicksPerSec == 0) ? 0 : 1;
         dwGameClockTicksElapsed = dwGameTicksElapsed * 50;
         bResetMachineTime = TRUE;
         s_fSlippedClock = TRUE;
@@ -4966,7 +4966,7 @@ static void sRenderFrameUpdate(CGame & tClientData, uint32 dwRealUpdateCount, ui
 
         if (GameIsPaused() || GameIsSoftPaused()) {
 
-            float flSafeRealDeltaTime = Math::Min(flRealDeltaTime, 0.05f);
+            float flSafeRealDeltaTime = Math::Min(flRealDeltaTime, 3.0f * (1.0f / 60.0f)); // 0x3D4CCCCE, one step above 0.05f
 
             gptPhysicsAPIImpl->UpdateAsyncWait();
             gptPhysicsAPIImpl->UpdateAsyncKick(flSafeRealDeltaTime);
@@ -5649,8 +5649,8 @@ static void sUpdateSimulation(uint32 dwClientGameUpdateCount, uint32 dwClientClo
 
 
     uint32 dwRemainingClientTicks = dwClientGameUpdateCount;
-    uint32 dwRemainingClientClockTicks = dwClientClockUpdateCount;
     float flRemainingClientDeltaTime = flClientDeltaTime;
+    uint32 dwRemainingClientClockTicks = dwClientClockUpdateCount;
     const uint32 dwMaxClockTimeStep = 100;
     const uint32 dwDefaultClockTimeStep = 50;
     BOOL fUpdated;
@@ -5693,33 +5693,33 @@ static void sUpdateSimulation(uint32 dwClientGameUpdateCount, uint32 dwClientClo
             fUpdated = TRUE;
         }
 
-        if (dwRemainingClientClockTicks > dwMaxClockTimeStep || (dwRemainingClientClockTicks && dwRemainingClientTicks == 0)) {
+        const BOOL bFlushClockTicks = dwRemainingClientClockTicks && dwRemainingClientTicks == 0;
+        if (dwRemainingClientClockTicks > dwMaxClockTimeStep || bFlushClockTicks) {
 
-
-
-
-
-            uint32 dwTimeStep = (dwRemainingClientClockTicks >= dwMaxClockTimeStep) ? dwDefaultClockTimeStep : dwRemainingClientClockTicks;
-
-
-
+            uint32 dwTimeStep = (dwRemainingClientClockTicks < dwMaxClockTimeStep) ? dwRemainingClientClockTicks : dwDefaultClockTimeStep;
+            const BOOL bLastClientUpdate = (dwTimeStep == dwRemainingClientClockTicks);
             dwRemainingClientClockTicks -= dwTimeStep;
-            tClientData.bLastClientUpdate = (dwRemainingClientClockTicks == 0);
+            tClientData.bLastClientUpdate = bLastClientUpdate;
 
-            float flTimeStep = dwRemainingClientClockTicks ? Math::Min(flRemainingClientDeltaTime, dwTimeStep / 3000.0f) : flRemainingClientDeltaTime;
-
-
+            float flTimeStep = bLastClientUpdate ? flRemainingClientDeltaTime : Math::Min(flRemainingClientDeltaTime, dwTimeStep / 3000.0f);
             flTimeStep = Math::Max(flTimeStep, 1.0f / 6000.0f);
 
             tClientData.dwClientClockTicksElapsed = dwTimeStep;
             tClientData.flClientDeltaTime = flTimeStep;
 
-
-            tClientData.bUpdateRigidBodyPhysics = (dwRemainingClientClockTicks == 0);
-            if (tClientData.bUpdateRigidBodyPhysics) {
-
+            if (bLastClientUpdate) {
                 gptPhysicsAPIImpl->Update(flClientDeltaTime);
+                tClientData.bUpdateRigidBodyPhysics = TRUE;
+            } else {
+                tClientData.bUpdateRigidBodyPhysics = FALSE;
             }
+
+
+
+
+
+
+
 
 
 
@@ -5740,15 +5740,15 @@ static void sUpdateSimulation(uint32 dwClientGameUpdateCount, uint32 dwClientClo
             fUpdated = TRUE;
         }
     } while (fUpdated);
+    const float flPhysicsDeltaTime = Math::Min(flClientDeltaTime, 0.05f);
     tClientData.dwClientClockTicksElapsed = dwClientClockUpdateCount;
     tClientData.flClientDeltaTime = flClientDeltaTime;
 
-
-
-
     sClientFrameUpdate();
+    gptPhysicsAPIImpl->UpdateAsyncKick(flPhysicsDeltaTime);
 
-    gptPhysicsAPIImpl->UpdateAsyncKick(Math::Min(flClientDeltaTime, 0.05f));
+
+
 }
 
 
@@ -5786,8 +5786,8 @@ static void sRetrieveUpdateCount(uint32 dwAppClockTicks, uint32 & dwRealGameUpda
     }
 }
 
-// NON_MATCHING: 24 bytes long; register allocation differs and the inlined sSlipTheClock
-// uses a branch where the original uses a select.
+
+
 
 BOOL ClientIdle(uint32 dwGameClockTicks) {
 
@@ -5979,7 +5979,7 @@ BOOL ClientIdle(uint32 dwGameClockTicks) {
     }
 
 
-    if (tClientData.dwClientTicks && (tCGameGlobals.dwFlags & (1 << CGAMEGLOBALS_GAME_SOFT_PAUSED_BIT))) {
+    if ((tCGameGlobals.dwFlags & (1 << CGAMEGLOBALS_GAME_SOFT_PAUSED_BIT)) && tClientData.dwClientTicks) {
 
 
 

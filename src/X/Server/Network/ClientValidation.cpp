@@ -258,7 +258,7 @@ void ClientValidationDisposeForGame()
 
 
 
-// NON_MATCHING: 528/528 bytes. The compiler places the target-message block before the shared tail. The original places it after the return.
+
 BOOL CValidateSpamCheck(
     Player & tPlayer,
     const GameMessageType eMessageType,
@@ -317,6 +317,9 @@ BOOL CValidateSpamCheck(
     case CMSG_SEND_PLAYER_PREFS:
     case CMSG_TRIED_SALVAGE:
     case CMSG_TRY_REDEEM_PVP_TOKENS:
+        nCost = 3;
+        break;
+
     case CMSG_DARK_ALCHEMY_ACTIVATE_NODE:
         nCost = 3;
         break;
@@ -367,6 +370,18 @@ BOOL CValidateSpamCheck(
 
 
 
+
+    // Inference: the block order shows that the original names 3 to about 12 messages with the default cost.
+    // Which ones can't be told from the code; these are a guess and change nothing.
+    case CMSG_TRY_INVENTORY_MOVE:
+    case CMSG_TRY_INVENTORY_QUICK_MOVE:
+    case CMSG_TRY_INVENTORY_SOCKET:
+    case CMSG_TRY_INVENTORY_STACK:
+    case CMSG_TRY_INVENTORY_SPLIT_STACK:
+    case CMSG_TRY_INVENTORY_DROP_STACK_PORTION:
+    case CMSG_TRY_INVENTORY_STACK_TRANSFER:
+        nCost = 10;
+        break;
 
     default:
         nCost = 10;

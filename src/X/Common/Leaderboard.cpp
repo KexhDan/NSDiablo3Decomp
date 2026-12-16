@@ -256,7 +256,8 @@ uint32 LeaderboardToDemonwareLeaderboardId(uint64 leaderboardId, LeaderboardScop
         dwLeaderboardId += 10000;
 #line 914
     uint32 uWrappedPartition = 0;
-    if (leaderboardId > LB_LAST_STATIC || (leaderboardId > LB_NONE && leaderboardId <= LB_RIFT_LAST) || (leaderboardId >= 41 && leaderboardId <= 82) || leaderboardId == LB_ACHIEVEMENT_POINTS)
+    const bool bStaticBoard = leaderboardId == LB_ACHIEVEMENT_POINTS || (leaderboardId > LB_NONE && leaderboardId <= LB_RIFT_LAST);
+    if (leaderboardId > LB_LAST_STATIC || (leaderboardId >= 41 && leaderboardId <= 82) || bStaticBoard)
         uWrappedPartition = uPartition % 2;
     else if (LeaderboardIsChallengeRift(leaderboardId))
         uWrappedPartition = uPartition % 2;

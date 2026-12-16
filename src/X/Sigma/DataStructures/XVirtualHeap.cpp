@@ -845,8 +845,8 @@ void XVirtualHeap::MemFree(void* pMem) {
 
 inline XVirtualNodeTable* XVirtualHeap::FindNextNode(XVirtualNodeTable* ptCurrentParent, XVirtualNodeTable* ptStartNode, uint32 dwWantedTableInfo, XVirtualNodeTable*& ptFoundPrev, uint32& dwFoundTableInfo) {
     uint32 dwNodeInfo = 0;
-    XVirtualNodeTable* ptPrev = NULL;
     XVirtualNodeTable* ptNode = ptStartNode;
+    XVirtualNodeTable* ptPrev = NULL;
 
     while (ptNode != NULL) {
         if (ptNode->eType == XVIRTUAL_NODE_TYPE_TABLE) {

@@ -304,12 +304,12 @@ static void sApplyDamageAttribute(const PowerAPIDamage & tDamage, const DamageAt
 
 
 // PowerAPI.cpp:453
-// NON_MATCHING: 12 bytes long (7772 vs 7760). Every instruction of the original is reproduced; the differences all follow from
-// two register-allocation decisions: (1) the spill slots of tACDTarget and snoPower are swapped (original [sp,#0x30] and
-// [sp,#0x2c]), so the tACDTarget/pflDamageDone spills at line 499 do not pair into one stp, that block is not tail-duplicated
-// and the blocks for lines 493/499-547 and 554-603 are laid out in a different order; (2) inside sApplyOnDoDamageBuffs the
-// original reloads flDamageDone into x27 once before the pet-owner loop (line 10537), ours reloads it at the call (10547).
-// o02: on DWARF lines 453-769 (#line); statements placed from the line rows (columns of 509-603 give the nesting).
+
+
+
+
+
+
 #line 453
 void PowerAPI_DoDamage(
     PowerAPIDamage & tDamage,
@@ -357,7 +357,7 @@ void PowerAPI_DoDamage(
         }
     }
 
-    if (pflDamageDone && !tDamage.bIgnoreDamageBonusAndReduction)
+    if (!tDamage.bIgnoreDamageBonusAndReduction && pflDamageDone)
     {
         sApplyOnDoDamageBuffs(tDamage, pflDamageDone);
 
@@ -1576,12 +1576,12 @@ static void sApplyCrushingBlow(
 
 // PowerAPI.cpp:2707
 // 2.7.7: remembers a hit for sub_71007bd110, which deals the area damage once at the end of the tick. Name invented.
-static inline void sCollectSplashDamage(ACDID idACDAttacker, ACDID idACDTarget, const Vector3D & wpTarget, float flDamage)
+static inline void sCollectSplashDamage(const ActorCommonData & tACDAttacker, const ActorCommonData & tACDTarget, const Vector3D & wpTarget, float flDamage)
 {
     {
         blz::vector<SplashDamageHit> & arHits = SGameGlobalsGet().arSplashDamageHits;
         SplashDamageHit tHit;
-        tHit.idACDAttacker = idACDAttacker;
+        tHit.idACDAttacker = tACDAttacker.id;
         tHit.wpTarget = wpTarget;
         arHits.insert(blz::upper_bound(arHits.begin(), arHits.end(), tHit,
                                        [](const SplashDamageHit & tA, const SplashDamageHit & tB) { return tA.idACDAttacker < tB.idACDAttacker; }),
@@ -1589,22 +1589,22 @@ static inline void sCollectSplashDamage(ACDID idACDAttacker, ACDID idACDTarget, 
     }
     {
         blz::vector<SplashDamageDealt> & arDealt = SGameGlobalsGet().arSplashDamageDealt;
-        SplashDamageDealt tDealt = { idACDAttacker, idACDTarget, flDamage };
+        SplashDamageDealt tDealt = { tACDAttacker.id, tACDTarget.id, flDamage };
         blz::vector<SplashDamageDealt>::iterator iter = blz::lower_bound(arDealt.begin(), arDealt.end(), tDealt,
             [](const SplashDamageDealt & tA, const SplashDamageDealt & tB) {
                 return tA.idACDAttacker < tB.idACDAttacker || (tA.idACDAttacker == tB.idACDAttacker && tA.idACDTarget < tB.idACDTarget);
             });
-        if (iter != arDealt.end() && iter->idACDTarget == idACDTarget)
+        if (iter != arDealt.end() && iter->idACDTarget == tACDTarget.id)
             iter->flDamage += flDamage;
         else
             arDealt.insert(iter, tDealt);
     }
     {
         blz::vector<SplashDamageTotal> & arTotals = SGameGlobalsGet().arSplashDamageTotals;
-        SplashDamageTotal tTotal = { idACDAttacker, flDamage };
+        SplashDamageTotal tTotal = { tACDAttacker.id, flDamage };
         blz::vector<SplashDamageTotal>::iterator iter = blz::lower_bound(arTotals.begin(), arTotals.end(), tTotal,
             [](const SplashDamageTotal & tA, const SplashDamageTotal & tB) { return tA.idACDAttacker < tB.idACDAttacker; });
-        if (iter != arTotals.end() && iter->idACDAttacker == idACDAttacker)
+        if (iter != arTotals.end() && iter->idACDAttacker == tACDAttacker.id)
             iter->flDamage += flDamage;
         else
             arTotals.insert(iter, tTotal);
@@ -1645,7 +1645,7 @@ static void sApplySplashDamage(const PowerAPIDamage & tDamage, const float * pfl
                 WorldPlace placeTarget = tACDTarget.GetPlace();
                 if (nSplashDamageMode == 1)
                 {
-                    sCollectSplashDamage(ptACDOwner->id, tACDTarget.id, placeTarget.wp, flTotalDamage);
+                    sCollectSplashDamage(*ptACDOwner, tACDTarget, placeTarget.wp, flTotalDamage);
                     return;
                 }
                 XPooledDataIDList listTargets(MemoryPoolsGetDATAIDListPool());
@@ -6327,7 +6327,7 @@ void PowerAPI_BuffRefreshDuration(BuffID idBuff)
 // PowerAPI.cpp:11385
 inline DamageShieldPriorityEntry::DamageShieldPriorityEntry()
     : idBuff(-1)
-    , nPriority(-1)
+    , nPriority(0)
     , nTicksLeft(0)
 {
 }

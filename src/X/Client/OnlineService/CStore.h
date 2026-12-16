@@ -101,9 +101,9 @@ struct StoreItemEntitlement
 {
     StoreItemEntitlement()
     // Inline body: abstract-only C2 DIE, no concrete DIE in any CU; its inlined copies in sParseStoreItem store 8 zero bytes at offset 0 on CStore.h:106.
-    // Inferred: the member written (m_platinumAmount is the 8-byte one); m_eType/m_nMaxStackCount defaults, if any, are overwritten by the caller and unknown.
+    // Inferred: the member written (m_platinumAmount is the 8-byte one); the stored 1 next to each m_eType is m_nMaxStackCount's default.
     {
-        m_data.m_platinumAmount = 0;
+        m_data.m_platinumAmount = 0; m_nMaxStackCount = 1;
     }
     void Import(const D3::Store::ProductEntitlement &);
 

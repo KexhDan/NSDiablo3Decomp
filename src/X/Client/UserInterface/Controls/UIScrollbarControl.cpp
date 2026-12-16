@@ -97,14 +97,14 @@ void UIScrollbar::sInit(const ScrollbarCreationParams & tParams, const Vector2D 
     if (eStyleOverride != SVS_NONE)
     {
         m_eVisualStyle = eStyleOverride;
-        m_fIsVertical = !sIsSlider();
+        if (sIsSlider()) m_fIsVertical = FALSE;
+        else m_fIsVertical = TRUE;
     }
     else
     {
         m_eVisualStyle = tParams.eScrollbarStyle;
         m_fIsVertical = tParams.fIsVertical;
     }
-
     m_eScrollbarVisibility = tParams.eScrollbarVisibility;
     m_nMin = 0;
     m_nMax = 0;

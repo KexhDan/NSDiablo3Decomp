@@ -3622,7 +3622,7 @@ void LobbyServiceInternal::onSubscribedRichPresenceUpdate(const bdNChar8 * szCon
 
 void sReceivedPartyInvitation(blz::string szSenderName, PartyConnectionInfo tConnectionInfo, int32 nUserIndex);  // Online.cpp:3321
 
-// NON_MATCHING: 704 vs 708 B; a failed readBits in the inlined readUInt32(uMessageType) is jump-threaded past the uMessageType test (ours: undef when !ok), while the original loads nu unconditionally and keeps bOk in w22; likely bdBitOperations::endianSwap / bdBitBuffer::readUInt32 header bodies (invented) differ, not this function
+static bdBool sReadMessageType(bdBitBufferRef & ptBitBuffer, uint32 & uMessageType) { uint32 uValue; bdBool bOk = ptBitBuffer->readUInt32(uValue); uMessageType = uValue; return bOk; }  // Inference: helper name and form
 void LobbyServiceInternal::onGlobalInstantMessage(
     bdOnlineUserID idSender,
     bdNChar8 * szSenderName,
@@ -3645,7 +3645,7 @@ void LobbyServiceInternal::onGlobalInstantMessage(
     // bOk declared with the uVersion read (DWARF decl 3708) and overwritten by the uMessageType read (3712); uMessageType declared at 3711
 
     uint32 uMessageType;
-    bOk = ptBitBuffer->readUInt32(uMessageType);
+    bOk = sReadMessageType(ptBitBuffer, uMessageType);
 
 
     if (uMessageType == 1)

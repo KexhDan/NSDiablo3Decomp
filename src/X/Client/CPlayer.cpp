@@ -2970,16 +2970,16 @@ static void sPlayerRenderControllerAutoTargetingRange()
 
         Vector3D wp = ptACDPlayer->GetPlace().wp;
         // Inference: original uses crgbaRed/crgbaBlue references, with alpha16/0 and filler blue64/alpha64.
-        RGBAColor tSolid = crgbaRed;
-        tSolid.a = 16;
-
-
         RGBAColor tFiller = crgbaBlue;
         tFiller.b = 64; tFiller.a = 64;
 
-        // Inference: DWARF-only transparent local has no surviving initializer/use, so none is invented.
-        RGBAColor tTransparent;
 
+        RGBAColor tSolid = crgbaRed;
+        tSolid.a = 16;
+
+        // Inference: an unused copy of the filler color; it only shows in where the filler bits are combined.
+        RGBAColor tTransparent = tFiller;
+        tTransparent.a = 0;
 
         RGBAColor tEdge = crgbaBlue;
         tEdge.a = 0;
@@ -3047,7 +3047,7 @@ static void sPlayerRenderControllerAutoTargetingRange()
 
 
 
-// NON_MATCHING: 936 vs 936 bytes, ~8 instructions differ: the tFiller bit insert (0x40400000 | crgbaBlue.rg) sinks below the second Distance, which shifts the color registers (w25/w26/w27).
+
 void CPlayerRenderUpdate()
 {
 

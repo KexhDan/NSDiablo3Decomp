@@ -121,20 +121,6 @@ void UIHotbarButton::sInit(const HotbarButtonCreationParams & tParams, const Vec
         tTextParams.fUseDropShadow = TRUE;
         m_idChargeText = CreateControl<UIText>(tTextParams, Vector2D(INSET, INSET), Vector2D(vecDim.x - INSET * 2.0f, vecDim.y - INSET * 2.0f));
     }
-    {
-
-        TextCreationParams tTextParams(UIT_TEXT, "stackcount", id);
-        tTextParams.eEatsClicks = EC_IGNORE;
-        tTextParams.pfnTooltip = NULL;
-
-        tTextParams.eJustifyHorizontal = 1; tTextParams.eJustifyVertical = 3;
-        tTextParams.snoFont = GlobalSNOGet(GLOBALSNO_FONT_SANS_SERIF);
-        tTextParams.nFontSize = 11;
-        tTextParams.rgbaText = crgbaGreen;
-        tTextParams.rgbaDropShadow = crgbaBlack;
-        tTextParams.fUseDropShadow = TRUE;
-        m_idBuffStackCountText = CreateControl<UIText>(tTextParams, Vector2D(INSET, INSET), Vector2D(vecDim.x - INSET * 2.0f, vecDim.y - INSET * 2.0f));
-    }
 
     TimerCreationParams tTimerParams(UIT_TIMER, "timer", id);
     tTimerParams.eEatsClicks = EC_IGNORE;
@@ -151,6 +137,20 @@ void UIHotbarButton::sInit(const HotbarButtonCreationParams & tParams, const Vec
     tRechargeTimerParams.tImageTexFlash = tParams.tTexFrameFlash;
 
     m_idRechargeTimer = CreateControl<UIRechargeTimer>(tRechargeTimerParams, Vector2D(0.0f, 0.0f), vecDim);
+    {
+
+        TextCreationParams tTextParams(UIT_TEXT, "stackcount", id);
+        tTextParams.eEatsClicks = EC_IGNORE;
+        tTextParams.pfnTooltip = NULL;
+
+        tTextParams.eJustifyHorizontal = 1; tTextParams.eJustifyVertical = 3;
+        tTextParams.snoFont = GlobalSNOGet(GLOBALSNO_FONT_SANS_SERIF);
+        tTextParams.nFontSize = 11;
+        tTextParams.rgbaText = crgbaGreen;
+        tTextParams.rgbaDropShadow = crgbaBlack;
+        tTextParams.fUseDropShadow = TRUE;
+        m_idBuffStackCountText = CreateControl<UIText>(tTextParams, Vector2D(INSET, INSET), Vector2D(vecDim.x - INSET * 2.0f, vecDim.y - INSET * 2.0f));
+    }
 
     m_ptPlayer = NULL;
 

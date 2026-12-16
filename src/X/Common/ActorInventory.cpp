@@ -2177,10 +2177,10 @@ void ACDInventorySlotGetSize(const InventorySlotType eSlot, IVector2D & tSize)
     case SLOT_PLAYER_BACKPACK: tSize.Set(10, 6); break;
     case SLOT_PLAYER_SHARED_STASH: tSize.Set(7, 10 * MAX_STASH_TABS); break;
     case SLOT_PLAYER_BUYBACK: tSize.Set(12, 1); break;
-    case SLOT_MERCHANT_DISPLAY:
-    case SLOT_MERCHANT_SHOPLIST:
-        tSize.Set(48, 1);
-        break;
+    case SLOT_MERCHANT_DISPLAY: tSize.Set(48, 1); break;
+    case SLOT_MERCHANT_SHOPLIST: tSize.Set(48, 1); break;
+
+
     case SLOT_ITEM_SOCKETS: tSize.Set(1, 3); break;
     case SLOT_PLAYER_LEGENDARY_HEALTHPOTION: tSize.Set(1, 1); break;
 

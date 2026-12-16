@@ -669,7 +669,7 @@ bool SimpleHull::SimplifyFaces(dmHullBuilder * pHull, const dmHullBuilder * pBas
     {
         if (aClusters[i].m_faces.GetCount() == 0)
         {
-            while (i < --clusterCount && aClusters[clusterCount].m_faces.GetCount() == 0)
+            for (--clusterCount; i < clusterCount && aClusters[clusterCount].m_faces.GetCount() == 0; --clusterCount)
             {
             }
 

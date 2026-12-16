@@ -1582,7 +1582,7 @@ static inline BOOL sParseURL(const char *& pszURL, CRefString & sURL)
 
 
 
-// NON_MATCHING: 1100 vs 1196 bytes; now emitted standalone (HyperlinkValidate is the second caller). The original unrolls the 6-name search with constant strncasecmp lengths and an attribute state switch; this loop shape does not.
+
 static BOOL sParseStoreItem(
     const char *& pszURLString,
     OnlineService::StoreItem & tItem)
@@ -1611,7 +1611,7 @@ static BOOL sParseStoreItem(
 
         // Inference: false flag/zero index and name-length guard reconstruct the original unrolled search.
         bool bMatchFound = false;
-        for (int32 i = 0; i < 6; ++i)
+        for (int32 i = 0; !bMatchFound && i < 6; ++i)
         {
             if (strlen(cguszStoreProductURLAttributeNames[i]) == static_cast<size_t>(szSeparator - pszLinkAttributes) &&
                 strncasecmp(pszLinkAttributes, cguszStoreProductURLAttributeNames[i], szSeparator - pszLinkAttributes) == 0)
@@ -1630,18 +1630,18 @@ static BOOL sParseStoreItem(
                     }
                     case SPUA_ATTRIBUTE:
                     { // Inference: first attribute has no comma; later entries consume their comma.
-                        bool bFirstParsed = false;
+                        bool bFirstParsed = false; // The original's two formats really are in this order.
                         do
                         {
                             int32 nBytesRead = 0;
                             OnlineService::StoreProductAttributes eProductAttribute = OnlineService::STORE_ATTRIBUTE_INVALID;
                             if (!bFirstParsed)
                             {
-                                sscanf(pszLinkAttributes, "%d%n", &eProductAttribute, &nBytesRead);
+                                sscanf(pszLinkAttributes, ",%d%n", &eProductAttribute, &nBytesRead);
                                 bFirstParsed = true;
                             }
                             else
-                                sscanf(pszLinkAttributes, ",%d%n", &eProductAttribute, &nBytesRead);
+                                sscanf(pszLinkAttributes, "%d%n", &eProductAttribute, &nBytesRead);
 
                             pszLinkAttributes += nBytesRead;
                             if (eProductAttribute != OnlineService::STORE_ATTRIBUTE_INVALID)
@@ -1703,12 +1703,12 @@ static BOOL sParseStoreItem(
                         pszLinkAttributes += nBytesRead;
                         break;
                     }
+                    default:
+                        ++pszLinkAttributes;
+                        break;
                 }
-                break;
             }
         }
-
-
 
 
         // Inference: unmatched attribute bytes advance individually, as in the original shared tail.
