@@ -24,12 +24,12 @@ SNO SWorldGetDungeonFinderWeather(SNO snoWorld); uint32 SWorldGetDungeonFinderWo
 // Raw DWARF records only Marker.cpp:2775; no header declaration was recovered.
 void MarkerFillPotentialSceneLabels(DRLGPlacedScene & tPlacedScene);
 #include <float.h>
+#include <string.h>
 
-
-
-
-
-
+// 2.7.7: FixRepeatTiles +0x198, AddTileForShape +0x884, CmdAddHub +0x48 and
+// CmdAddChokepoint +0x318 all copy four 100s from 0x7100eb1cc0 into local arrays.
+// Inference: name this shared initializer for the exit weights it supplies.
+static const int32 sDefaultExitWeights[DRLG_EXIT_CNT] = { 100, 100, 100, 100 };
 
 
 
@@ -4260,7 +4260,6 @@ DRLGTile * DRLGDungeonGenerator::AddTileByType(
     return ptTile;
 }
 
-// NON_MATCHING: 2248 vs 2224 bytes; organic-neighbor control flow and table hoisting differ, with changed register allocation.
 DRLGTile * DRLGDungeonGenerator::AddTileForShape(
     DRLGCommand * ptCommand,
     DRLGTileType nTileType,
@@ -4273,7 +4272,8 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
 
     if (nShapeType == DRLG_SHAPE_UNDEFINED)
     {
-        int32 arWeights[DRLG_EXIT_CNT] = { 100, 100, 100, 100 };
+        int32 arWeights[DRLG_EXIT_CNT];
+        memcpy(arWeights, sDefaultExitWeights, sizeof(arWeights));
         return AddTile(arWeights, ptCommand, nTileType, nTileSet, NULL);
     }
 
@@ -4322,14 +4322,14 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
 
 
 
-
-
+                    // Inference: repeating the gap test keeps the right and straight
+                    // searches separate through jump threading in the 2.7.7 build.
                     DRLGExitDirection leftDir = sRotateExitDirectionLeft(i);
                     DRLGTile * ptLeftTile = GetTileAtLoc(tx + gAddExitX[leftDir], ty + gAddExitY[leftDir]);
                     if (!ptLeftTile)
                     {
                         DRLGTile * ptNextLeftTile = GetTileAtLoc(tx + 2 * gAddExitX[leftDir], ty + 2 * gAddExitY[leftDir]);
-                        if (ptNextLeftTile)
+                        if (!ptLeftTile && ptNextLeftTile)
                         {
                             flScore = 500.0f;
                             break;
@@ -4341,7 +4341,7 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
                     if (!ptRightTile)
                     {
                         DRLGTile * ptNextRightTile = GetTileAtLoc(tx + 2 * gAddExitX[rightDir], ty + 2 * gAddExitY[rightDir]);
-                        if (ptNextRightTile)
+                        if (!ptRightTile && ptNextRightTile)
                         {
                             flScore = 500.0f;
                             break;
@@ -4352,7 +4352,7 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
                     if (!ptStraightTile)
                     {
                         DRLGTile * ptNextStraightTile = GetTileAtLoc(tx + 2 * gAddExitX[i], ty + 2 * gAddExitY[i]);
-                        if (ptNextStraightTile)
+                        if (!ptStraightTile && ptNextStraightTile)
                         {
                             flScore = 500.0f;
                             break;
@@ -4370,9 +4370,6 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
 
 
 
-
-
-
                         int32 nDiagonalX = nBaseDiagonalX + nLeftOffset * gAddExitX[leftDir];
                         int32 nDiagonalY = nBaseDiagonalY + nLeftOffset * gAddExitY[leftDir];
                         DRLGTile * ptDiagonalTile = GetTileAtLoc(nDiagonalX, nDiagonalY);
@@ -4383,12 +4380,15 @@ DRLGTile * DRLGDungeonGenerator::AddTileForShape(
                             int32 nMaxCheckOffset = nLeftOffset < 0 ? -1 : nLeftOffset;
                             for (int32 nCheckOffset = nStartCheckOffset; nCheckOffset <= nMaxCheckOffset && !bTileFound; ++nCheckOffset)
                             {
-                                for (int32 nForwardOffset = 0; nForwardOffset < 2 && !bTileFound; ++nForwardOffset)
+                                for (int32 nForwardOffset = 0; nForwardOffset < 2; ++nForwardOffset)
                                 {
                                     int32 nCheckX = tx + nCheckOffset * gAddExitX[leftDir] + nForwardOffset * gAddExitX[i];
                                     int32 nCheckY = ty + nCheckOffset * gAddExitY[leftDir] + nForwardOffset * gAddExitY[i];
                                     if (GetTileAtLoc(nCheckX, nCheckY))
+                                    {
                                         bTileFound = TRUE;
+                                        break;
+                                    }
                                 }
                             }
 
@@ -5463,14 +5463,14 @@ int32 DRLGDungeonGenerator::sDetermineOffsetForHub(
 }
 
 
-
 void DRLGDungeonGenerator::CmdAddHub(
     DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
 
     int32 nHubSize, nHubSizeDelta, nHubLength, nHubWidth;
-    int32 arWeights[DRLG_EXIT_CNT] = { 100, 100, 100, 100 };
+    int32 arWeights[DRLG_EXIT_CNT];
+    memcpy(arWeights, sDefaultExitWeights, sizeof(arWeights));
 
     GridDataTileSets nTileSet = TagMapGetInt(ptCommand->hCommandTagMap, TAG_WORLD_DRLG_COMMAND_TILE_SET);
     DRLGTileType nTileType = TagMapGetInt(ptCommand->hCommandTagMap, TAG_WORLD_DRLG_COMMAND_TILE_TYPE);
@@ -8152,7 +8152,7 @@ void DRLGDungeonGenerator::CmdReplaceEntranceExit(DRLGCommand * ptCommand)
     }
 }
 
-// NON_MATCHING: 2748 vs 2780 B; vector push_back size/capacity hoisting and register/spill allocation differ.
+// Inference: spelling out sGetTileDimensions here avoids reference temporaries that reorder vector initialization.
 void DRLGDungeonGenerator::CmdReplaceRandomTile(DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
@@ -8190,8 +8190,13 @@ void DRLGDungeonGenerator::CmdReplaceRandomTile(DRLGCommand * ptCommand)
             }
 
 
-            int32 nSceneSizeX, nSceneSizeY;
-            sGetTileDimensions(tTileInfo, nSceneSizeX, nSceneSizeY);
+            int32 nSceneSizeX = TagMapGetInt(tTileInfo.hTileTagMap, TAG_WORLD_TILE_SCENE_SIZE_X);
+            int32 nSceneSizeY = TagMapGetInt(tTileInfo.hTileTagMap, TAG_WORLD_TILE_SCENE_SIZE_Y);
+            if (tTileInfo.nTileType == DRLG_TILE_CUSTOM)
+            {
+                nSceneSizeX = tTileInfo.tCustomTileInfo.nSizeX;
+                nSceneSizeY = tTileInfo.tCustomTileInfo.nSizeY;
+            }
             if (nSceneSizeX > 1 || nSceneSizeY > 1)
             {
                 bPlaceNow = TRUE;
@@ -8296,14 +8301,9 @@ void DRLGDungeonGenerator::CmdReplaceRandomTile(DRLGCommand * ptCommand)
                 DRLG_STAGE_GENERATION);
 
             m_DRLGEvents.push_back(tEvent);
+            return;
         }
     }
-
-
-
-
-
-
 
 
 
@@ -8327,7 +8327,6 @@ void DRLGDungeonGenerator::CmdReplaceRandomTile(DRLGCommand * ptCommand)
         }
     }
 }
-
 
 void DRLGDungeonGenerator::CmdAddChokepoint(DRLGCommand * ptCommand)
 {
@@ -8403,7 +8402,8 @@ void DRLGDungeonGenerator::CmdAddChokepoint(DRLGCommand * ptCommand)
     }
 
 
-    int32 arWeights[DRLG_EXIT_CNT] = { 100, 100, 100, 100 };
+    int32 arWeights[DRLG_EXIT_CNT];
+    memcpy(arWeights, sDefaultExitWeights, sizeof(arWeights));
     DRLGExitDirection nExitDirection = DRLG_EXIT_NONE;
 
     DRLGTileConstraint tConstraint;
@@ -9540,7 +9540,6 @@ void DRLGDungeonGenerator::FixRepeatTiles()
             sIsValidTileType(eTileType))
         {
 
-
             for (int j = 0; j < DRLG_EXIT_CNT; j++)
             {
 
@@ -9553,7 +9552,8 @@ void DRLGDungeonGenerator::FixRepeatTiles()
 
                 if (ptTileNeighbor && ptTileNeighbor->nCurrentExits == eTileType)
                 {
-                    int32 arDirectionWeights[DRLG_EXIT_CNT] = { 100, 100, 100, 100 };
+                    int32 arDirectionWeights[DRLG_EXIT_CNT];
+                    memcpy(arDirectionWeights, sDefaultExitWeights, sizeof(arDirectionWeights));
 
                     DRLGTileConstraint tConstraint;
 

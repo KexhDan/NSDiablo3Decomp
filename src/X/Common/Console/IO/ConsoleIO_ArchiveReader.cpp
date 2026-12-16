@@ -342,8 +342,8 @@ BOOL CPKArchiveReader::InitializeArchive(Console::IO::ReadBuffer & readBuffer, B
     return TRUE;
 }
 
-// NON_MATCHING: register allocation only -- the header fields at 0x30/0x34 land in swapped
-// registers, and the version-6 constants and the file-info madd operands come out in the other order.
+// Inference: normalize the magic along with the version as in the stream reader.
+// The dead swap affects the order of the sector-size constants in the version-6 path.
 // o02: on DWARF lines 447-629 (#line); 479/480 `else` + `if` (row 480 col 9 is a 4-indent condition), case bodies at
 // 12-indent (494/498 cols), nHeaderPadSize = 1 placed before the 529 test (its value has no row of its own; inferred).
 #line 447
@@ -359,9 +359,9 @@ BOOL CPKArchiveReader::InitializeArchiveFromMemory(
     BOOL fSwap = header.dwMagicNumber == 0xD4C3B2A1;
     m_fByteSwap = fSwap;
 
-
     if (fSwap)
     {
+        Macro_Endian_SwizzleT<4>(&header.dwMagicNumber);
         Macro_Endian_SwizzleT<4>(&header.dwPackageVersion);
         Macro_Endian_SwizzleT<4>(&header.nFileCount);
         Macro_Endian_SwizzleT<8>(&header.nDecompressedFileSize);
@@ -410,8 +410,8 @@ BOOL CPKArchiveReader::InitializeArchiveFromMemory(
     m_nFileLocationCountBitCount = header.nFileLocationCountBitCount;
     m_nFileLocationIndexBitCount = header.nFileLocationIndexBitCount;
     m_nLocationBitCount = header.nLocationBitCount;
-    m_nCompSectorToDecompOffsetBitCount = header.nCompSectorToDecompOffsetBitCount;
     m_nDecompSectorToCompSectorBitCount = header.nDecompSectorToCompSectorBitCount;
+    m_nCompSectorToDecompOffsetBitCount = header.nCompSectorToDecompOffsetBitCount;
     m_nDecompressedFileSize = header.nDecompressedFileSize;
     m_dwCRC = header.dwCRC;
     m_nReadSectorSize = header.nReadSectorSize;
@@ -441,12 +441,12 @@ BOOL CPKArchiveReader::InitializeArchiveFromMemory(
         nHeaderPadSize = header.nReadSectorSize;
     }
 
-    m_nCompSectorCount = (m_nFileSize + header.nCompSectorSize - 1 - nHeaderPadSize * header.nHeaderSector) / header.nCompSectorSize;
+    m_nCompSectorCount = (m_nFileSize - (nHeaderPadSize * header.nHeaderSector) + ((int64)header.nCompSectorSize - 1)) / header.nCompSectorSize;
     int32 nDecompSectorCount = (header.nDecompressedFileSize + header.nCompSectorSize - 1) / header.nCompSectorSize;
 
 
     int32 nFileHashBitCount = 64;
-    int32 nFileInfoBitCount = header.nFileLocationIndexBitCount + header.nFileLocationCountBitCount + header.nFileSizeBitCount + nFileHashBitCount;
+    int32 nFileInfoBitCount = header.nFileSizeBitCount + header.nFileLocationCountBitCount + header.nFileLocationIndexBitCount + nFileHashBitCount;
     int32 nAllFileInfoSize = ((nFileInfoBitCount * header.nFileCount + 7) & ~7) / 8;
 
 
@@ -488,14 +488,14 @@ BOOL CPKArchiveReader::InitializeArchiveFromMemory(
             {
                 Macro_Endian_SwizzleT<4>(&m_pFilenameArrayOffsets[nFile]);
             }
+            m_nCurrentReadOffset += header.nFileCount * sizeof(int32);
         }
         else
         {
-
             m_pFilenameArrayOffsets = (int32 *)(m_pArchiveData + m_nCurrentReadOffset);
+            m_nCurrentReadOffset += header.nFileCount * sizeof(int32);
         }
 
-        m_nCurrentReadOffset += header.nFileCount * sizeof(int32);
         m_szFilenames = (char *)(m_pArchiveData + m_nCurrentReadOffset);
     }
 
