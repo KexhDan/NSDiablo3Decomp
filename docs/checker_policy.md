@@ -412,6 +412,17 @@ It also **closes a gap**. The disassembler doesn't list the loaded register for 
 that way after its range check was accepted. The patch reads these registers from the instruction itself.
 No function marked `O` depended on it.
 
+### Patch 0032: number tables that look like text
+
+An unnamed address that holds the same printable text in both builds counts as the same string. Small
+numbers can look like text too: 18000 is stored as `PF` and two zero bytes. A table that began with
+such a number was accepted as that string, whatever came after it, so a wrong address that landed on
+another 18000 passed. The wrong-reference test found this in a function that wasn't marked `O` yet.
+
+An address is now never a string when the code looks up 2, 4, 8 or 16-byte values in it by an index.
+Such a table needs the same proof as any other, and where patch 0029 knows its size, the whole
+table is compared before anything else. Every function marked `O` still passes.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the

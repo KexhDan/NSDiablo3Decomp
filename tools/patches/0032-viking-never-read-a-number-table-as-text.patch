@@ -1,0 +1,223 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index 4e2be11..79515bf 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -283,9 +283,9 @@ struct State {
+     unverified_adrp: Option<(u64, u64)>,
+     // Proven jump tables (original, rebuilt address).
+     tables: HashSet<(u64, u64)>,
+-    // Bytes that can be read through the address an ADD forms, by its own
+-    // address, where the function checks the index first.
+-    extents: HashMap<u64, u64>,
++    // ADDs, by their own address, that form the address of an array, with the
++    // bytes that can be read through it where the function checks the index first.
++    arrays: HashMap<u64, Option<u64>>,
+     // Original addresses whose rebuilt counterpart has no evidence either way.
+     unverified_data: BTreeSet<u64>,
+ }
+@@ -488,11 +488,12 @@ fn pair_flow(
+         });
+     }
+     let incoming = jump_tables::predecessors(&nodes);
+-    let extents = (0..count)
++    let arrays = (0..count)
+         .filter(|&at| same_add_encoding(left_words[at], right_words[at]))
+         .filter_map(|at| {
+-            let size = value_tables::extent(&left_words, &nodes, &incoming, at)?;
+-            Some((original.addr + at as u64 * 4, size))
++            let size = value_tables::extent(&left_words, &nodes, &incoming, at);
++            (size.is_some() || value_tables::is_array(&left_words, &nodes, at))
++                .then(|| (original.addr + at as u64 * 4, size))
+         })
+         .collect();
+     let mut entries: Vec<Option<PairSnapshot>> = vec![None; count];
+@@ -549,7 +550,7 @@ fn pair_flow(
+             })
+             .collect(),
+         tables,
+-        extents,
++        arrays,
+         ..State::default()
+     })
+ }
+@@ -886,9 +887,10 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                                 let orig_addr = state.gprs1[&reg.0] + imm.0 as u64;
+                                 let decomp_addr = state.gprs2[&reg.1] + imm.1 as u64;
+ 
+-                                let extent = state.extents.get(&i1.address()).copied();
++                                let array = state.arrays.get(&i1.address());
++                                let access = array.map_or(Access::Address, |&size| Access::Array(size));
+                                 if let Some(mismatch_cause) =
+-                                    self.check_data_address(state, orig_addr, decomp_addr, extent)
++                                    self.check_data_address(state, orig_addr, decomp_addr, access)
+                                 {
+                                     return Self::make_mismatch(&i1, &i2, mismatch_cause);
+                                 }
+@@ -1066,7 +1068,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+         state: &mut State,
+         orig_addr: u64,
+         decomp_addr: u64,
+-        extent: Option<u64>,
++        access: Access,
+     ) -> Option<MismatchCause> {
+         if state.tables.contains(&(orig_addr, decomp_addr)) {
+             return None; // proven entry by entry
+@@ -1074,7 +1076,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+         if let Some(symbol) = self.known_data_symbols.get_symbol(orig_addr) {
+             return self.check_data_symbol_ex(orig_addr, decomp_addr, symbol);
+         }
+-        self.check_unnamed(state, orig_addr, decomp_addr, Access::Address(extent))
++        self.check_unnamed(state, orig_addr, decomp_addr, access)
+     }
+ 
+     /// Returns None on success and a MismatchCause on failure.
+@@ -1147,7 +1149,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                         return wrong("the rebuilt address belongs to data known to be elsewhere");
+                     }
+                 }
+-                if let Access::Address(Some(size)) = access {
++                if let Access::Array(Some(size)) = access {
+                     match data_references::pointer_pairs(
+                         &self.orig_image, orig_addr, &self.decomp_image, decomp_addr, size,
+                     ) {
+@@ -1156,7 +1158,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                             // Every entry must lead to the same thing.
+                             let mut entries = State::default();
+                             for (a, b) in pairs {
+-                                let cause = self.check_data_address(&mut entries, a, b, None);
++                                let cause = self.check_data_address(&mut entries, a, b, Access::Address);
+                                 if cause.is_some() {
+                                     return wrong("the two tables point at different things");
+                                 }
+@@ -1247,7 +1249,7 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                     return Ok(());
+                 }
+                 if let Some(cause) =
+-                    self.check_unnamed(state, original.address, rebuilt.address, Access::Address(None))
++                    self.check_unnamed(state, original.address, rebuilt.address, Access::Address)
+                 {
+                     return Err(cause.to_string());
+                 }
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+index ea9fd22..3907c9d 100644
+--- a/viking/src/data_references.rs
++++ b/viking/src/data_references.rs
+@@ -11,9 +11,11 @@ use std::ops::Range;
+ /// How an ADRP pair uses the address it forms.
+ #[derive(Clone, Copy, PartialEq)]
+ pub(super) enum Access {
+-    /// ADD: the address itself is the value. The size is known when the
+-    /// function only reads that many bytes through it.
+-    Address(Option<u64>),
++    /// ADD: the address itself is the value.
++    Address,
++    /// The same, but numbers or pointers are looked up in it by an index. The
++    /// size is known when the function only reads that many bytes through it.
++    Array(Option<u64>),
+     /// Load or store of this many bytes.
+     Memory(u64),
+ }
+@@ -277,7 +279,7 @@ pub(super) fn compare(
+     }
+     match access {
+         Access::Memory(size) => same_contents(original, at1, rebuilt, at2, size),
+-        Access::Address(extent) => {
++        Access::Address | Access::Array(_) => {
+             if let Some(&size) = rebuilt.objects.get(&at2) {
+                 return same_contents(original, at1, rebuilt, at2, size);
+             }
+@@ -286,8 +288,10 @@ pub(super) fn compare(
+             }
+             // A string literal, or an unnamed constant of unknown size: only
+             // its first byte is certain to belong to it.
++            // Small numbers can look like text, so an array is never a string.
++            let array = matches!(access, Access::Array(_));
+             let strings = original.string(at1).zip(rebuilt.string(at2));
+-            if let Some((a, b)) = strings {
++            if let Some((a, b)) = strings.filter(|_| !array) {
+                 if is_text(&a) && is_text(&b) {
+                     return if a == b {
+                         Evidence::Proven
+@@ -296,17 +300,17 @@ pub(super) fn compare(
+                     };
+                 }
+             }
++            // All that can be read is compared. Pointers stay unverified.
++            if let Access::Array(Some(size)) = access {
++                return same_contents(original, at1, rebuilt, at2, size);
++            }
+             match same_contents(original, at1, rebuilt, at2, 1) {
+                 Evidence::Proven
+-                    if original.is_empty_literal(at1) && rebuilt.is_empty_literal(at2)
++                    if !array && original.is_empty_literal(at1) && rebuilt.is_empty_literal(at2)
+                         || same_unique_contents(original, at1, rebuilt, at2) =>
+                 {
+                     Evidence::Proven
+                 }
+-                // All that can be read is compared. Pointers stay unverified.
+-                Evidence::Proven if extent.is_some() => {
+-                    same_contents(original, at1, rebuilt, at2, extent.unwrap())
+-                }
+                 Evidence::Proven => Evidence::Unverified,
+                 other => other,
+             }
+diff --git a/viking/src/value_tables.rs b/viking/src/value_tables.rs
+index 6345d84..fbbf8df 100644
+--- a/viking/src/value_tables.rs
++++ b/viking/src/value_tables.rs
+@@ -226,6 +226,31 @@ pub(super) fn extent(
+     }
+ }
+ 
++/// Whether the address formed by ADD at `add` may be the base of a load that
++/// scales its index, so that it is an array of numbers or pointers. Text is
++/// read byte by byte or at fixed places.
++pub(super) fn is_array(code: &[u32], nodes: &[FlowNode], add: usize) -> bool {
++    let base = field(code[add], 0);
++    if base == 31 {
++        return false;
++    }
++    let mut seen = vec![false; nodes.len()];
++    let mut work = nodes[add].successors.clone();
++    while let Some(at) = work.pop() {
++        if at >= nodes.len() || std::mem::replace(&mut seen[at], true) {
++            continue;
++        }
++        if matches!(indexed_load(code[at]), Some((found, _, width, _)) if found == base && width > 1)
++        {
++            return true;
++        }
++        if !nodes[at].killed.contains(&(base as u8)) {
++            work.extend(nodes[at].successors.iter().copied());
++        }
++    }
++    false
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -336,6 +361,23 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn tells_arrays_from_text() {
++        let check = |code: &[u32], branches: &[(usize, usize)]| {
++            let add = code.iter().position(|&word| word == ADD).unwrap();
++            is_array(code, &flow(code, branches), add)
++        };
++        assert!(check(&[ADRP, ADD, LOAD, RET], &[]));
++        // No certain limit is needed, and the load may be on one path only.
++        assert!(check(&[ADRP, ADD, HI, NOPS, RET, LOAD, RET], &[(2, 5)]));
++        let byte = 0x3868_4935; // ldrb w21, [x9, w8, uxtw]
++        assert!(!check(&[ADRP, ADD, byte, RET], &[]));
++        // The register holds another address by then.
++        assert!(!check(&[ADRP, ADD, NOPS, ADRP, LOAD, RET], &[]));
++        let other = 0xb868_d955; // ldr w21, [x10, w8, sxtw #2]
++        assert!(!check(&[ADRP, ADD, other, RET], &[]));
++    }
++
+     #[test]
+     fn reads_load_widths() {
+         assert_eq!(indexed_load(LOAD), Some((9, 8, 4, false)));
