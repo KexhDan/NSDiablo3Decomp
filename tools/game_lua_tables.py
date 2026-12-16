@@ -43,7 +43,7 @@ class LuaTableImage:
         self.counts = {"swig_commands": 1116, "swig_constants": 3330}
         self.misnamed = {}
         self.inferred = {}
-        if "swig_commands" not in self.addr:
+        if "swig_commands" not in self.addr or f"swig_{CLASSES[0][0]}_methods" not in self.addr:
             self.locate()
 
     def is_command(self, entry):

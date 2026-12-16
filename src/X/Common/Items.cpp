@@ -2610,6 +2610,10 @@ SNO ItemUseGetScrollPower(
 
 
 
+extern "C" BOOL sub_71004b72d0(const ActorCommonData & tACD);  // X/Common/sub_71004b72d0.cpp
+extern "C" BOOL sub_71004f71e0(const ActorCommonData & tACDItem);
+extern "C" BOOL sub_71004f7280(const ActorCommonData & tACDItem);
+
 GameError ItemCanBeUsed(const ACDID idACDPlayer, const ActorCommonData & tACDItemToUse, const Target * ptTarget)
 {
 
@@ -2648,7 +2652,7 @@ GameError ItemCanBeUsed(const ACDID idACDPlayer, const ActorCommonData & tACDIte
 
         float flHPCurrent = ptACDPlayer->GetHitPointsCurrent();
         float flHPMax = ptACDPlayer->GetHitPointsMaxTotal();
-        if (flHPMax - flHPCurrent < 0.000001f)
+        if (flHPMax - flHPCurrent < 0.000001f && !sub_71004b72d0(*ptACDPlayer))
         {
             return GAMEERROR_ITEMUSE_ALREADY_AT_MAX_HEALTH;
         }
@@ -2811,6 +2815,35 @@ GameError ItemCanBeUsed(const ACDID idACDPlayer, const ActorCommonData & tACDIte
 
     }
     break;
+
+    case ITEM_USE_SOUL_SHARD_EMBER:
+    {
+        if (!sub_71004f71e0(ACDGet(ptTarget->idACDTarget)))
+        {
+            return GAMEERROR_UNK_77;
+        }
+
+        ActorCommonData & tACDTarget = ACDGet(ptTarget->idACDTarget);
+        if (sub_71004f71e0(tACDTarget) && tACDTarget.AttributesGetInt(ATTRIBUTE_JEWEL_RANK) < 3)
+        {
+            return GAMEERROR_NONE;
+        }
+        return GAMEERROR_UNK_78;
+    }
+
+    case ITEM_USE_ANGELIC_CRUCIBLE:
+    {
+        if (ItemIsEquipped(ACDGet(ptTarget->idACDTarget)))
+        {
+            return GAMEERROR_UNK_80;
+        }
+        if (ItemIsUnidentified(ACDGet(ptTarget->idACDTarget)))
+        {
+            return GAMEERROR_UNK_81;
+        }
+        return sub_71004f7280(ACDGet(ptTarget->idACDTarget)) ? GAMEERROR_NONE : GAMEERROR_UNK_79;
+    }
+
     }
 
 
@@ -2884,6 +2917,7 @@ GameError ItemCanBeUsed(const ACDID idACDPlayer, const ActorCommonData & tACDIte
 
 
 
+#line 2887 "X/Common/Items.cpp"
 BOOL ItemHasLabelMask(const Item & tItem, const uint32 * pdwItemLabelMask)
 {
     for (int32 i = 0; i < ITEM_LABEL_MASK_DWORDS; i++)
@@ -9480,10 +9514,10 @@ BOOL ItemIsAddSocketsItem(const ActorCommonData & tACDItem)
 
 
 
-// Console targeted-use actor tags in 2.7.7. Keep them local to these
-// predicates rather than changing the older ItemUseType count.
-static constexpr int32 ITEM_USE_SOUL_SHARD_EMBER = 71;
-static constexpr int32 ITEM_USE_ANGELIC_CRUCIBLE = 72;
+
+
+
+
 
 extern "C" BOOL sub_7100504970(const ActorCommonData & tACDItem)
 {

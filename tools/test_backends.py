@@ -103,7 +103,9 @@ class BackendTests(unittest.TestCase):
         with self.assertRaisesRegex(backend.BackendError, 'front end'):
             backend.validate(self.root)
         with patch.dict(os.environ, {'D3_DOCKER_PLATFORM': 'linux/amd64'}):
-            self.assertIsNone(backend.frontend_pin(backend.spec(self.root)['config']))
+            pin = backend.frontend_pin(backend.spec(self.root)['config'])
+            self.assertEqual(pin, backend.LIBTOM_FRONTENDS['linux/amd64'])
+            self.assertIn('x86_64', pin['filename'])
 
     def test_bad_archive_rejected_before_docker_or_writes(self):
         archive = self.root / 'bad.tar.xz'

@@ -54,7 +54,9 @@ enum ItemUseType {
     ITEM_USE_LEARN_PORTRAIT_FRAME = 68,
     ITEM_USE_LEARN_PENNANT = 69,
     ITEM_USE_HORADRIC_REAGENT = 70,
-    NUM_ITEMUSE_TYPES = 71,
+    ITEM_USE_SOUL_SHARD_EMBER = 71,  // 2.7.7
+    ITEM_USE_ANGELIC_CRUCIBLE = 72,  // 2.7.7
+    NUM_ITEMUSE_TYPES = 73,
 };
 
 typedef int32 ToolTipValueColoring;  // line 38

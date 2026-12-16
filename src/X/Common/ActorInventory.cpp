@@ -9042,23 +9042,29 @@ static void sUpdateSetItemBonuses(
 
 
     ActorCommonData & tACDOwner = ACDGet(idACDOwner);
-    Player * ptPlayer = PlayerGetByACD(tACDOwner.id);
 
 
 
-    if (!GameActiveGameCommonDataIsClient())
+
+    if (GameActiveGameCommonDataIsClient())
+        return;
     {
         ActorCommonData & tACDItem = ACDGet(idACDSquare);
 
         const GameBalanceDefinition * pdefGBItems;
         GBHandle hGBItem(GB_ITEMS, tACDItem.hGB.gbid);
         const ItemDefinition * pItemDef = (const ItemDefinition *)GBLockR(hGBItem, pdefGBItems, TRUE);
-        if (pItemDef)
+        if (!pItemDef)
+            return;
         {
 
 
 
-            if (pItemDef->gbidSet != GBID_NONE)
+            if (pItemDef->gbidSet == GBID_NONE)
+            {
+                GBUnlockR(pdefGBItems);
+                return;
+            }
             {
                 SNO snoSetItemBonusPower = GlobalSNOGet(GLOBALSNO_POWERS_SET_ITEM_BONUS_BUFF);
 
@@ -9106,15 +9112,14 @@ static void sUpdateSetItemBonuses(
                     const GBHandle & hGBBonus = listBonuses.GetNext(pos);
                     const GameBalanceDefinition * pdefGBBonus;
                     SetItemBonusTableEntry * pBonus = (SetItemBonusTableEntry *)GBLockR(hGBBonus, pdefGBBonus, TRUE);
-                    if (pBonus)
+                    if (!pBonus ||
+                        pBonus->gbidSet != pItemDef->gbidSet ||
+                        pBonus->nRequired > nCount)
                     {
-
-
-
-
-                        if (pBonus->gbidSet == pItemDef->gbidSet &&
-
-                            pBonus->nRequired <= nCount)
+                        GBUnlockR(pdefGBBonus);
+                        continue;
+                    }
+                    {
                         {
 
                             for (int32 i = 0; i < MAX_SET_ITEM_BONUS_ATTRIBUTES; i++)
@@ -9172,8 +9177,8 @@ static void sUpdateSetItemBonuses(
                         PowerAPI_BuffAddToACD(tBuffStartData, tACDOwner);
                     }
                 }
+                GBUnlockR(pdefGBItems);
             }
-            GBUnlockR(pdefGBItems);
         }
     }
 }
@@ -9181,6 +9186,7 @@ static void sUpdateSetItemBonuses(
 
 
 
+#line 9121 "X/Common/ActorInventory.cpp"
 static BOOL sACDSlotIsBareHanded(ActorCommonData & tACD, const InventorySlotType eSlot)
 {
 

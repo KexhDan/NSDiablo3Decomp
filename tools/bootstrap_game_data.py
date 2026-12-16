@@ -457,7 +457,8 @@ def bootstrap_version_only(version, game=None):
     gbid_names = calls.enum_names(header, r"GLOBALGBID_\w+")
     groups = calls.enum_names((ROOT / "src/X/Common/SNO/SNOFiles.h").read_text(), r"(?!SNOENTRY_)[A-Z0-9_]+_SNO")
     tables["sno_calls.inc"] = calls.sno_calls_fresh(calls.extras_normalized(gsm.lookup_calls(version)),
-                                                    sno_names, groups, calls.pointer_variables(version))
+                                                    sno_names, groups, calls.pointer_variables(version),
+                                                    calls.effect_variables((ROOT / "src/X/Common/GlobalSNO.cpp").read_text()))
     tables["gbid_rows.inc"] = calls.gbid_rows(gsm.gbid_rows(version), gbid_names)
     tables["button_maps.inc"] = game_button_maps.generate_buttons_version(ROOT, version)
     tables.update(gameplay_tables(image, relative_relocs(image), version))

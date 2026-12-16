@@ -61,6 +61,8 @@ the 2.6.2 build does.
    [llvmorg-7.1.0 release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-7.1.0))
    into `build/toolchains/downloads/`, then `python3 tools/build.py --setup-image`. The
    image (`toolchain/Dockerfile.clang7`) refuses an archive with a different SHA-256.
+   On x86_64 (Linux, or WSL2 on Windows) first `export D3_DOCKER_PLATFORM=linux/amd64`, and
+   download `clang+llvm-7.1.0-x86_64-linux-gnu-ubuntu-14.04.tar.xz` (375,903,264 bytes) instead.
 3. Generate the game-data sources as for 2.6.2 (`tools/bootstrap_game_data.py`), and
    prepare the 2.6.2 toolchain for the legacy phase: the `d3-build:5.0.1` /
    `d3-lua-build:5.0.1` images and the Lua backend (`python3 tools/backends.py --check`).
