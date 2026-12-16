@@ -590,7 +590,6 @@ static int32 sSortUIControls(const void * arg1, const void * arg2) {
     return pControl1->nOrdinal - pControl2->nOrdinal;
 }
 
-// NON_MATCHING: 8404 vs 8460 bytes; register allocation and spill differences spread through the body
 #line 679
 void UIDialogGroupDef::Postprocess(void * lpDefinition) {
     UIDialogDefinition * ptDefinition = (UIDialogDefinition *)lpDefinition;
@@ -620,11 +619,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tControlData.tInlineStyle.pmapControlElements = new XGrowableMap<unsigned long, unsigned long, UIControlElement *, UIControlElement *>();
             tControlData.tInlineStyle.pmapControlElements->SetBlockCount_Tracked(tControlData.tInlineStyle.tAttributes.dwNumStringElements);
             tControlData.tInlineStyle.pmapControlElements->SetHashTableSize_Tracked(tControlData.tInlineStyle.tAttributes.dwNumStringElements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumStringElements; nElementIndex++) {
-                UIControlElement & tControlElement = tControlData.tInlineStyle.tAttributes.ptStringElements[nElementIndex];
-                tControlData.tInlineStyle.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumStringElements; nElementIndex++) {
+            UIControlElement & tControlElement = tControlData.tInlineStyle.tAttributes.ptStringElements[nElementIndex];
+            tControlData.tInlineStyle.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         if (tControlData.tInlineStyle.tAttributes.dwNumInt32Elements == 0) {
@@ -633,11 +632,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tControlData.tInlineStyle.pmapInt32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementInt32 *, UIDataElementInt32 *>();
             tControlData.tInlineStyle.pmapInt32Elements->SetBlockCount_Tracked(tControlData.tInlineStyle.tAttributes.dwNumInt32Elements);
             tControlData.tInlineStyle.pmapInt32Elements->SetHashTableSize_Tracked(tControlData.tInlineStyle.tAttributes.dwNumInt32Elements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumInt32Elements; nElementIndex++) {
-                UIDataElementInt32 & tControlElement = tControlData.tInlineStyle.tAttributes.ptInt32Elements[nElementIndex];
-                tControlData.tInlineStyle.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumInt32Elements; nElementIndex++) {
+            UIDataElementInt32 & tControlElement = tControlData.tInlineStyle.tAttributes.ptInt32Elements[nElementIndex];
+            tControlData.tInlineStyle.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         if (tControlData.tInlineStyle.tAttributes.dwNumFloat32Elements == 0) {
@@ -646,11 +645,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tControlData.tInlineStyle.pmapFloat32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementFloat32 *, UIDataElementFloat32 *>();
             tControlData.tInlineStyle.pmapFloat32Elements->SetBlockCount_Tracked(tControlData.tInlineStyle.tAttributes.dwNumFloat32Elements);
             tControlData.tInlineStyle.pmapFloat32Elements->SetHashTableSize_Tracked(tControlData.tInlineStyle.tAttributes.dwNumFloat32Elements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumFloat32Elements; nElementIndex++) {
-                UIDataElementFloat32 & tControlElement = tControlData.tInlineStyle.tAttributes.ptFloat32Elements[nElementIndex];
-                tControlData.tInlineStyle.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tControlData.tInlineStyle.tAttributes.dwNumFloat32Elements; nElementIndex++) {
+            UIDataElementFloat32 & tControlElement = tControlData.tInlineStyle.tAttributes.ptFloat32Elements[nElementIndex];
+            tControlData.tInlineStyle.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         tControlData.tInlineStyle.plistChildSpecs = new blz::vector<UIStyleChildSpec *, blz::allocator<UIStyleChildSpec *> >();
@@ -664,11 +663,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapControlElements = new XGrowableMap<unsigned long, unsigned long, UIControlElement *, UIControlElement *>();
                 tSpec.pmapControlElements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumStringElements);
                 tSpec.pmapControlElements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumStringElements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumStringElements; nElementIndex++) {
-                    UIControlElement & tControlElement = tSpec.tAttributes.ptStringElements[nElementIndex];
-                    tSpec.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumStringElements; nElementIndex++) {
+                UIControlElement & tControlElement = tSpec.tAttributes.ptStringElements[nElementIndex];
+                tSpec.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
 
             if (tSpec.tAttributes.dwNumInt32Elements == 0) {
@@ -677,11 +676,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapInt32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementInt32 *, UIDataElementInt32 *>();
                 tSpec.pmapInt32Elements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumInt32Elements);
                 tSpec.pmapInt32Elements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumInt32Elements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumInt32Elements; nElementIndex++) {
-                    UIDataElementInt32 & tControlElement = tSpec.tAttributes.ptInt32Elements[nElementIndex];
-                    tSpec.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumInt32Elements; nElementIndex++) {
+                UIDataElementInt32 & tControlElement = tSpec.tAttributes.ptInt32Elements[nElementIndex];
+                tSpec.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
 
             if (tSpec.tAttributes.dwNumFloat32Elements == 0) {
@@ -690,11 +689,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapFloat32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementFloat32 *, UIDataElementFloat32 *>();
                 tSpec.pmapFloat32Elements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumFloat32Elements);
                 tSpec.pmapFloat32Elements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumFloat32Elements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumFloat32Elements; nElementIndex++) {
-                    UIDataElementFloat32 & tControlElement = tSpec.tAttributes.ptFloat32Elements[nElementIndex];
-                    tSpec.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumFloat32Elements; nElementIndex++) {
+                UIDataElementFloat32 & tControlElement = tSpec.tAttributes.ptFloat32Elements[nElementIndex];
+                tSpec.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
         }
     }
@@ -716,8 +715,7 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
 
     for (uint32 nControlIndex = 0; nControlIndex < ptDefinition->dwNumControls; nControlIndex++) {
         UIControlData & tControlData = ptDefinition->ptControlList[nControlIndex];
-        if (tControlData.plistChildren->size())
-            blzext::vector_sort(*tControlData.plistChildren, sSortUIControls);
+        blzext::vector_sort(*tControlData.plistChildren, sSortUIControls);
     }
 
     if (ptDefinition->dwNumStyles == 0) {
@@ -739,11 +737,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tStyle.pmapControlElements = new XGrowableMap<unsigned long, unsigned long, UIControlElement *, UIControlElement *>();
             tStyle.pmapControlElements->SetBlockCount_Tracked(tStyle.tAttributes.dwNumStringElements);
             tStyle.pmapControlElements->SetHashTableSize_Tracked(tStyle.tAttributes.dwNumStringElements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumStringElements; nElementIndex++) {
-                UIControlElement & tControlElement = tStyle.tAttributes.ptStringElements[nElementIndex];
-                tStyle.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumStringElements; nElementIndex++) {
+            UIControlElement & tControlElement = tStyle.tAttributes.ptStringElements[nElementIndex];
+            tStyle.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         if (tStyle.tAttributes.dwNumInt32Elements == 0) {
@@ -752,11 +750,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tStyle.pmapInt32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementInt32 *, UIDataElementInt32 *>();
             tStyle.pmapInt32Elements->SetBlockCount_Tracked(tStyle.tAttributes.dwNumInt32Elements);
             tStyle.pmapInt32Elements->SetHashTableSize_Tracked(tStyle.tAttributes.dwNumInt32Elements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumInt32Elements; nElementIndex++) {
-                UIDataElementInt32 & tControlElement = tStyle.tAttributes.ptInt32Elements[nElementIndex];
-                tStyle.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumInt32Elements; nElementIndex++) {
+            UIDataElementInt32 & tControlElement = tStyle.tAttributes.ptInt32Elements[nElementIndex];
+            tStyle.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         if (tStyle.tAttributes.dwNumFloat32Elements == 0) {
@@ -765,11 +763,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
             tStyle.pmapFloat32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementFloat32 *, UIDataElementFloat32 *>();
             tStyle.pmapFloat32Elements->SetBlockCount_Tracked(tStyle.tAttributes.dwNumFloat32Elements);
             tStyle.pmapFloat32Elements->SetHashTableSize_Tracked(tStyle.tAttributes.dwNumFloat32Elements / 2);
+        }
 
-            for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumFloat32Elements; nElementIndex++) {
-                UIDataElementFloat32 & tControlElement = tStyle.tAttributes.ptFloat32Elements[nElementIndex];
-                tStyle.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-            }
+        for (uint32 nElementIndex = 0; nElementIndex < tStyle.tAttributes.dwNumFloat32Elements; nElementIndex++) {
+            UIDataElementFloat32 & tControlElement = tStyle.tAttributes.ptFloat32Elements[nElementIndex];
+            tStyle.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
         }
 
         tStyle.plistChildSpecs = new blz::vector<UIStyleChildSpec *, blz::allocator<UIStyleChildSpec *> >();
@@ -783,11 +781,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapControlElements = new XGrowableMap<unsigned long, unsigned long, UIControlElement *, UIControlElement *>();
                 tSpec.pmapControlElements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumStringElements);
                 tSpec.pmapControlElements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumStringElements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumStringElements; nElementIndex++) {
-                    UIControlElement & tControlElement = tSpec.tAttributes.ptStringElements[nElementIndex];
-                    tSpec.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumStringElements; nElementIndex++) {
+                UIControlElement & tControlElement = tSpec.tAttributes.ptStringElements[nElementIndex];
+                tSpec.pmapControlElements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
 
             if (tSpec.tAttributes.dwNumInt32Elements == 0) {
@@ -796,11 +794,11 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapInt32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementInt32 *, UIDataElementInt32 *>();
                 tSpec.pmapInt32Elements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumInt32Elements);
                 tSpec.pmapInt32Elements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumInt32Elements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumInt32Elements; nElementIndex++) {
-                    UIDataElementInt32 & tControlElement = tSpec.tAttributes.ptInt32Elements[nElementIndex];
-                    tSpec.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumInt32Elements; nElementIndex++) {
+                UIDataElementInt32 & tControlElement = tSpec.tAttributes.ptInt32Elements[nElementIndex];
+                tSpec.pmapInt32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
 
             if (tSpec.tAttributes.dwNumFloat32Elements == 0) {
@@ -809,16 +807,16 @@ void UIDialogGroupDef::Postprocess(void * lpDefinition) {
                 tSpec.pmapFloat32Elements = new XGrowableMap<unsigned long, unsigned long, UIDataElementFloat32 *, UIDataElementFloat32 *>();
                 tSpec.pmapFloat32Elements->SetBlockCount_Tracked(tSpec.tAttributes.dwNumFloat32Elements);
                 tSpec.pmapFloat32Elements->SetHashTableSize_Tracked(tSpec.tAttributes.dwNumFloat32Elements / 2);
+            }
 
-                for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumFloat32Elements; nElementIndex++) {
-                    UIDataElementFloat32 & tControlElement = tSpec.tAttributes.ptFloat32Elements[nElementIndex];
-                    tSpec.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
-                }
+            for (uint32 nElementIndex = 0; nElementIndex < tSpec.tAttributes.dwNumFloat32Elements; nElementIndex++) {
+                UIDataElementFloat32 & tControlElement = tSpec.tAttributes.ptFloat32Elements[nElementIndex];
+                tSpec.pmapFloat32Elements->SetAt_Tracked(tControlElement.nKey, &tControlElement);
             }
         }
 
         UIControlElement * pElement;
-        if (tStyle.GetAttribute(ATT_XML_STYLE, pElement)) {
+        if (tStyle.pmapControlElements && tStyle.pmapControlElements->Lookup(ATT_XML_STYLE, pElement)) {
             if (pElement->szAttrib[0])
                 tStyle.pBaseStyle = UI_GetStyleDataClone(pElement->szAttrib, ptDefinition->tHeader.snoHandle, ptDefinition->pmapStyles);
         }

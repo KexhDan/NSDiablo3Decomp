@@ -1020,8 +1020,8 @@ static BOOL sHandleWeaponMessage(
             }
         }
 
-
-
+        // NON_MATCHING: 2.7.7 shares this final test at +0x1d0 and +0x3bc in sHandleMsg.
+        // Clang duplicates it after each right-side match (6088 bytes vs 6056).
 
         if (szWeaponHardpoint == 0u)
             continue;
