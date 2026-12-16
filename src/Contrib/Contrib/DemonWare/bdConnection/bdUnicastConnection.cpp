@@ -1005,7 +1005,7 @@ bdBool bdUnicastConnection::handleInitAck(bdChunkRef& chunk, const bdUInt32 vtag
 }
 
 
-// swapped, after the m_peerTag test of the second condition. About 3,000 orders and spellings of the conditions tried.
+
 bdBool bdUnicastConnection::handleCookieEcho(bdChunkRef& chunk, const bdUInt32)
 {
     bdBool result = false;
