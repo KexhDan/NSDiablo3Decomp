@@ -547,8 +547,8 @@ bdInt32 bdJSONUtility::deescapeString(const bdNChar8 *const input, const bdUInt3
 
     return resultSize;
 }
-// NON_MATCHING: 9 of 90; only the order the result fields are ORed into x0 at the return. Locals
-// and the 584 test are on their DWARF lines/columns; init forms and m_valid placement tried.
+// Inference: ptr is moved on to the low surrogate's digits instead of being indexed. The result
+// fields are only combined in the original order when ptr or loPoint is assigned more than once.
 bdJSONUtility::bdJSONCodePoint bdJSONUtility::getCodePointFromJSON(const bdNChar8 * ptr)
 {
 
@@ -578,8 +578,8 @@ bdJSONUtility::bdJSONCodePoint bdJSONUtility::getCodePointFromJSON(const bdNChar
     {
         if (ptr[4] == bdJSON::BD_JSON_ESCAPE_CHAR && ptr[5] == bdJSON::BD_JSON_UNICODE_CHAR)
         {
-
-            bdMemcpy(hex, ptr + 6, 4);
+            ptr += 6;
+            bdMemcpy(hex, ptr, 4);
             const bdUInt32 loPoint = strtol(hex, &endPtr, 16);
             if ((endPtr == hex + 4) && ((loPoint & 0xFC00) == 0xDC00))
             {
