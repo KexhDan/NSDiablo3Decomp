@@ -61,7 +61,11 @@ class VersionManifestTests(unittest.TestCase):
             raise unittest.SkipTest(f"{path} not present")
         manifest = json.loads((bgd.ROOT / "config/local_game_data.json").read_text())
         expected = manifest["versions"]["2.7.7"]
-        tables, evidence = bgd.version_tables(Elf(path), "2.7.7")
+        image = Elf(path)
+        tables, evidence = bgd.version_tables(image, "2.7.7")
+        # DisplayError indexes the complete GameError range, including the final amiibo errors.
+        sounds = [int(tag) for tag in tables["error_sounds.inc"].split(",") if tag.strip()]
+        self.assertEqual(struct.pack("<196I", *sounds), image.read_vaddr(0xebb7f0, 196 * 4))
         # sno_calls.inc and gbid_rows.inc need the game's SNO data, not just main.elf.
         from_game_data = {"sno_calls.inc", "gbid_rows.inc"}
         self.assertEqual(tables.keys(), expected["includes"].keys() - from_game_data)
