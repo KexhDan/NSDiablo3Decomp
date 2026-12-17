@@ -60,12 +60,20 @@ independent proof under the naming rule. No data rows were added for them.
   only in this function. The tutorial global is eight bytes before the group in both
   images, but the following named objects move. An independent identification of the
   four zero-filled objects and a way to distinguish the two slot lists are missing.
-- **dmTimeOfImpact.** Four GOT slots resolve to four zero-filled words. Inference: these
-  are the call count, iteration count, iteration maximum and root iteration maximum in
-  address order. The rebuild has an extra unused root iteration count before the last
-  one. The named world array and free counts that bound the original words are in
-  different positions in the rebuild. No second consumer or independent mapping of the
-  four counters was found.
+- **dmTimeOfImpact.** The 65,534 pointers of `dmWorld::s_aWorlds` start at
+  0x187c0f0 and end just before 0x18fc0e0. The next named object,
+  `s_aFreeCounts`, starts at 0x18fc0f0. Exactly four 32-bit words fit in the gap.
+  The four consecutive GOT entries at 0x1154a00 point to offsets 0, 4, 12 and 8
+  within it. Inference: the increment at entry counts calls, the loop increments
+  count distance iterations, and the two maximum updates track root iterations
+  and distance iterations, respectively. The earlier rebuild in the table above
+  included an unused `dm_toiRootIterCount` at 0x1103a78. No code referred to it.
+  Removing it puts `dm_toiRootIterMax` at 0x1103a78 in the comparison based on
+  4cb4d6f. Both groups now contain the same 16 zero bytes and have the same GOT
+  target order. A scan of each word in both images still finds only
+  `dmTimeOfImpact`. The named neighbours differ in the rebuild, and four
+  unverified addresses preclude the single-variable proof. Keep M until
+  independent evidence identifies the individual words.
 - **ExtendedProcessorFeatures.** Inference: the 44-byte object is the local static
   `s_features`. Its size agrees with the processor structure, but the whole initial value
   is zero. The slot list and boot time variables sit around it in the original. In the
