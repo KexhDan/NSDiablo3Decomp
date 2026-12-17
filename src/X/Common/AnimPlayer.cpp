@@ -1954,20 +1954,20 @@ uint32 AnimPlayerGetWalkCoolDownTag(ActorCommonData & tACD, const uint32 dwAnimT
 
 
 
-
-
-
-
-
-
+// Inference: the original frame is set up before the queue test. Our compiler does the same when
+// the test is inlined from a helper that takes the ACD. The helper's name is not recorded.
+static inline BOOL sAnimPlayerHasQueuedAnimations(const ActorCommonData & tACD)
+{
+    return tACD.ptAnimPlayer->nNumQueuedAnimations != 0;
+}
 
 void AnimPlayerPlayNextAnimation(ActorCommonData & tACD)
 {
-    AnimPlayer & tAnimPlayer = *tACD.ptAnimPlayer;
-    if (tAnimPlayer.nNumQueuedAnimations == 0)
+    if (!sAnimPlayerHasQueuedAnimations(tACD))
     {
         return;
     }
+
 
     sAnimPlayerAnimationCompleted(tACD);
     sAnimPlayerSendAnimationsToClient(tACD, FALSE, ANIM_REASON_IDLE);
