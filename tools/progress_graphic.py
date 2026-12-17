@@ -129,15 +129,17 @@ class Svg:
 def draw(s):
     W, P = 880, 32
     area_rows = len(s["areas"])
-    H = 480 + 28 + area_rows * 30 + 50
+    complete = s["match"] == s["total"]
+    area_y = 368 if complete else 480
+    H = area_y + 28 + area_rows * 30 + 50
     g = Svg(W, H)
     g.rect(0.5, 0.5, W - 1, H - 1, C["bg"], rx=14, extra=f' stroke="{C["border"]}"')
 
     # Header
     g.text(P, 44, f"DIABLO III {VERSION} · NINTENDO SWITCH", 12, C["muted"], 600, extra=' letter-spacing="1.5"')
     g.text(P, 76, "Decompilation progress", 28, weight=700)
-    pill = "✓ Decompilation complete" if REVIEWED else "✓ Complete for the recompile"
-    pw = 236 if REVIEWED else 262
+    pill = "✓ Decompilation complete" if REVIEWED or complete else "✓ Complete for the recompile"
+    pw = 236 if REVIEWED or complete else 262
     g.rect(W - P - pw, 40, pw, 32, "#12261a", rx=16, extra=f' stroke="{C["ok"]}"')
     g.text(W - P - pw / 2, 61, pill, 14, C["ok"], 600, "middle")
 
@@ -183,7 +185,9 @@ def draw(s):
     # Behaviour of the rest
     y = 360
     m = s["matters"]
-    if REVIEWED:
+    if complete:
+        boxes = []
+    elif REVIEWED:
         g.text(P, y, f'The {s["remaining"]:,} non-matching functions: do they change how the game behaves?', 16, weight=600)
         boxes = [
             (m.get("no", 0), C["ok"], "No known difference", "same behaviour; compiler/codegen gap"),
@@ -207,7 +211,7 @@ def draw(s):
         g.text(x + 20, y + 74, sub, 11, C["muted"])
 
     # Per-area bars (by bytes)
-    y = 480
+    y = area_y
     g.text(P, y, "By area (share of code bytes matching)", 16, weight=600)
     lw, vw = 290, 190
     bx, bw = P + lw, W - 2 * P - lw - vw
@@ -235,7 +239,13 @@ def badge(label, value, color):
 
 def readme_block(s):
     m = s["matters"]
-    if REVIEWED:
+    if s["match"] == s["total"]:
+        badges = (f'![Version]({badge("game version", VERSION, "blue")}) '
+                  f'![Status]({badge("status", "decompilation complete", "blue")})')
+        summary = (f'**{VERSION} is 100% decompiled.** All {s["total"]:,} counted functions match '
+                   f'under the project’s [matching rules](docs/decomp_workflow.md#landing), '
+                   f'covering {s["total_b"]:,} bytes of original code. ')
+    elif REVIEWED:
         badges = (f'![Missing code]({badge("missing game code", str(m.get("yes", 0)), "brightgreen" if not m.get("yes") else "red")}) '
                   f'![Status]({badge("status", "decompilation complete", "blue")})')
         summary = (f'Of the {s["remaining"]:,} functions that do not match, **{m.get("no", 0):,}** have no known behavioural '
@@ -263,7 +273,7 @@ def readme_block(s):
         f'| **Total counted** | {s["total"]:,} | {s["total_b"]:,} B |',
         "",
         summary +
-        f'{s["q"]["L"]:,} excluded library functions (FMOD, SDK runtime) are not counted; see '
+        f'The count excludes {s["q"]["L"]:,} FMOD and SDK runtime functions. See '
         "[library_functions.md](docs/library_functions.md).",
         "",
         "<sub>Regenerate with `python3 tools/progress_graphic.py` after landing functions.</sub>",

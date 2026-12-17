@@ -4,8 +4,8 @@ A C/C++ decompilation of **Diablo III for Nintendo Switch**, version **2.7.7**
 (`C2.7.7.92380`), the game's last update. It is the source that
 [NSD3Recomp](https://github.com/loremipsum1077/NSD3Recomp) compiles into a native
 desktop game. The work started on the cartridge version 2.6.2, which ships NSS debug
-files with DWARF types, symbols and ownership information; every function was
-recovered from that evidence first and then ported to 2.7.7.
+files with DWARF types, symbols and ownership information; the project used
+that evidence to recover the source and port it to 2.7.7.
 
 > **Not affiliated with Blizzard Entertainment or Nintendo.** This is an unofficial
 > fan project for research and preservation, not endorsed by either company.
@@ -15,6 +15,31 @@ recovered from that evidence first and then ported to 2.7.7.
 > of Diablo III: Eternal Collection for Nintendo Switch. The MIT licence in
 > [`LICENSES/`](LICENSES/) covers only the project's own tooling, as listed in
 > [`REUSE.toml`](REUSE.toml); it grants no rights in the game.
+
+## Project status
+
+<!-- progress:start -->
+![Functions](https://img.shields.io/badge/functions-100.0%25-brightgreen) ![Code bytes](https://img.shields.io/badge/code_bytes-100.0%25-brightgreen) ![Version](https://img.shields.io/badge/game_version-2.7.7-blue) ![Status](https://img.shields.io/badge/status-decompilation_complete-blue)
+
+<p align="center"><img src="docs/progress.svg" alt="Decompilation progress infographic" width="880"></p>
+
+| | Functions | Original code |
+|---|---:|---:|
+| **Matching byte for byte** | 34,812 (100.0%) | 11,994,984 B (100.0%) |
+| Written, not byte-identical | 0 | 0 B |
+| Not written as its own symbol | 0 | 0 B |
+| **Total counted** | 34,812 | 11,994,984 B |
+
+**2.7.7 is 100% decompiled.** All 34,812 counted functions match under the project’s [matching rules](docs/decomp_workflow.md#landing), covering 11,994,984 bytes of original code. The count excludes 2,193 FMOD and SDK runtime functions. See [library_functions.md](docs/library_functions.md).
+
+<sub>Regenerate with `python3 tools/progress_graphic.py` after landing functions.</sub>
+<!-- progress:end -->
+
+The inventory marks a function `O` when the checker accepts it in a full build,
+or when every instruction matches and the only outstanding issue is an unresolved
+reference. [`tools/land.py`](tools/land.py) applies this rule. The percentages measure
+individual functions and their original sizes. They do not establish that the
+entire rebuilt executable is byte-identical or playable.
 
 ## Branches
 
@@ -97,24 +122,7 @@ itself and compare it with the original, see
 [Setting up a checkout](docs/port_2_7_7.md#setting-up-a-checkout) (2.7.7 uses clang
 7.1.0).
 
-## Project status
-
-<!-- progress:start -->
-![Functions](https://img.shields.io/badge/functions-94.2%25-brightgreen) ![Code bytes](https://img.shields.io/badge/code_bytes-80.4%25-brightgreen) ![Version](https://img.shields.io/badge/game_version-2.7.7-blue) ![Status](https://img.shields.io/badge/status-complete_for_the_recompile-blue)
-
-<p align="center"><img src="docs/progress.svg" alt="Decompilation progress infographic" width="880"></p>
-
-| | Functions | Original code |
-|---|---:|---:|
-| **Matching byte for byte** | 32,812 (94.2%) | 9,646,872 B (80.4%) |
-| Written, not byte-identical | 1,568 | 2,117,656 B |
-| Not written as its own symbol | 434 | 231,668 B |
-| **Total counted** | 34,814 | 11,996,196 B |
-
-Of the 2,002 functions that do not match, 1,568 are written to 2.7.7's behaviour without matching byte for byte and 434 are not written. [NSD3Recomp](https://github.com/loremipsum1077/NSD3Recomp) builds and plays the game without the unwritten ones; what will not be decompiled, and why, is under [Not planned](#not-planned). 2,191 excluded library functions (FMOD, SDK runtime) are not counted; see [library_functions.md](docs/library_functions.md).
-
-<sub>Regenerate with `python3 tools/progress_graphic.py` after landing functions.</sub>
-<!-- progress:end -->
+## Source and tooling
 
 See the [exact-decompilation operating plan](docs/exact_decompilation.md) for the
 compiler, proof and build-resource background. Native desktop recompilation is not done
@@ -132,34 +140,10 @@ headers. Original owner paths and function identities are indexed
 in [`data/2.7.7/`](data/2.7.7/) and, for 2.6.2, [`data/2.6.2/`](data/2.6.2/). See the [documentation index](docs/index.md)
 for tooling and technical references.
 
-A function is **O** when its compiled code equals the original: the checker
-accepts it on the full build, or every instruction is equal and the checker's
-only objection is a reference to something not yet defined. `python3 tools/land.py`
-applies that rule ([landing](docs/decomp_workflow.md#landing)). Progress counts
-are O functions and their original code bytes; they do not establish a
-byte-identical rebuilt executable or a runnable game.
-
 ## Not planned
 
-The goal is source that NSD3Recomp can build into a game that plays on other
-platforms. Code that goal does not need will not be decompiled or matched further:
-
-- **Library and SDK runtime** (2,191 functions, label `L`). FMOD Studio 1.10 is closed
-  source with no debug information; NSD3Recomp replaces it with its own audio. Nine
-  Nintendo SDK startup functions belong to the SDK's runtime object; NSD3Recomp's
-  platform layer replaces the SDK. See [library_functions.md](docs/library_functions.md).
-- **Functions 2.7.7 added with no name and no owner** (295, label `U`). With no debug
-  file for 2.7.7 they have neither, and no written function calls them. By their
-  neighbours they are pieces of DemonWare, the Domino physics library, zlib and the
-  console menus.
-- **Byte-for-byte matches for the online libraries.** The DemonWare client (285
-  functions) is written but not matching. Curl is the release the game uses (7.55.1),
-  with 266 of its 389 functions matched. The recompile plays offline; mods that need
-  server data (seasons, season themes, Challenge Rifts) supply it locally instead.
-- **Byte-for-byte matches for the rest of the written code.** The other non-matching
-  functions are written to follow 2.7.7, and differ in the code the compiler produces,
-  most often register allocation, scheduling or block layout; each has a
-  `// NON_MATCHING` note saying what differs. Improving them is welcome, but not planned.
+- **Library and SDK runtime** (label `L`). NSD3Recomp supplies its own audio and
+  platform support in place of FMOD and the Nintendo SDK runtime.
 - **2.6.2's evidence tooling** (receipts, recovery, proof-debt ledgers) reads the 2.6.2
   debug file, which 2.7.7 does not have. It is not ported; use it on the `2.6.2` branch.
 
