@@ -69,9 +69,9 @@ void Process();
 AppState geAppState;
 BOOL gbPausedForOS;
 BOOL gbRenderTargetsCreated;
-nn::oe::FocusState geFocusState;
+nn::oe::FocusState geFocusState = nn::oe::FocusState_OutOfFocus;
 nn::oe::OperationMode geOperationMode;
-nn::oe::PerformanceMode gePerformanceMode;
+nn::oe::PerformanceMode gePerformanceMode = nn::oe::PerformanceMode_Invalid;
 BOOL gbSaveOnQuit;
 
 static void sUpdateFocusState();

@@ -110,6 +110,19 @@ because the offset vector is always a multiple of 3 long. */
 static const char rep_min[] = { 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, };
 static const char rep_max[] = { 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, };
 
+#ifdef SUPPORT_UCP
+/* Inference: names for the table at 0xeaf360 and the repeated PT_LAMP
+   lookup. The entries correspond to Ll, Lm, Lo, Lt and Lu in ucp.h. */
+static const int cased_letter[] = { 1, 0, 0, 1, 1 };
+
+static int
+is_cased_letter(int chartype)
+{
+signed char index = chartype - ucp_Ll;
+return (unsigned int)index <= ucp_Lu - ucp_Ll ? cased_letter[index] : 0;
+}
+#endif
+
 #ifdef PCRE_DEBUG
 /*************************************************
 *        Debugging function to print chars       *
@@ -4168,9 +4181,7 @@ for (;;)
               }
             GETCHARINCTEST(c, eptr);
             chartype = UCD_CHARTYPE(c);
-            if ((chartype == ucp_Lu ||
-                 chartype == ucp_Ll ||
-                 chartype == ucp_Lt) == prop_fail_result)
+            if (prop_fail_result == is_cased_letter(chartype))
               RRETURN(MATCH_NOMATCH);
             }
           break;
@@ -4901,9 +4912,7 @@ for (;;)
               }
             GETCHARINCTEST(c, eptr);
             chartype = UCD_CHARTYPE(c);
-            if ((chartype == ucp_Lu ||
-                 chartype == ucp_Ll ||
-                 chartype == ucp_Lt) == prop_fail_result)
+            if (prop_fail_result == is_cased_letter(chartype))
               RRETURN(MATCH_NOMATCH);
             }
           /* Control never gets here */
@@ -5419,9 +5428,7 @@ for (;;)
               }
             GETCHARLENTEST(c, eptr, len);
             chartype = UCD_CHARTYPE(c);
-            if ((chartype == ucp_Lu ||
-                 chartype == ucp_Ll ||
-                 chartype == ucp_Lt) == prop_fail_result)
+            if (prop_fail_result == is_cased_letter(chartype))
               break;
             eptr+= len;
             }
