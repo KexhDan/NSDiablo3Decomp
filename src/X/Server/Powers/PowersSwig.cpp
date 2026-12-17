@@ -10284,7 +10284,7 @@ ActorIDArray * PowerGetTargetsSortedByDistance(
 
     switch (ptChooseTargets->tGeometry.eType)
     {
-    case CTT_SPHERE: case CTT_NO_LINE_OF_SIGHT: case CTT_FRONT: case CTT_BACK:
+    case CTT_SPHERE:
         placeCenter = ptChooseTargets->tGeometry.tSphere.placeCenter;
         break;
     case CTT_SINGLE_TARGET:
@@ -10296,11 +10296,11 @@ ActorIDArray * PowerGetTargetsSortedByDistance(
     case CTT_MELEE:
         placeCenter = ptACDOwner->GetPlace();
         break;
-
-
-
-
-
+    case CTT_NO_LINE_OF_SIGHT:
+    case CTT_FRONT:
+    case CTT_BACK:
+        placeCenter = ptChooseTargets->tGeometry.tSphere.placeCenter;
+        break;
     case CTT_PIE:
         placeCenter = ptChooseTargets->tGeometry.tPie.placeCenter;
         break;
