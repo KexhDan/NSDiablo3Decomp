@@ -605,11 +605,11 @@ public:
     }
 
     // line 926
-    // NON_MATCHING: one instruction: the binary tests both embedded bits with
-    // `orr x10, x8, x9` (this, x); this compiles to `orr x10, x9, x8`.
+    // Inference: both capacities are read before either size test is used, hence the `&`
+    // below. The original line is not recorded.
     void swap(basic_string& x)
     {
-        if (!(m_capacity_is_embedded | x.m_capacity_is_embedded))
+        if (!m_capacity_is_embedded && !x.m_capacity_is_embedded)
         {
             blz::swap(m_elements, x.m_elements);
             blz::swap(m_size, x.m_size);
@@ -620,7 +620,7 @@ public:
             basic_string& smaller = (x.m_size > m_size) ? *this : x;
             basic_string& larger = (x.m_size > m_size) ? x : *this;
 
-            if (x.m_size <= m_capacity && m_size <= x.m_capacity)
+            if ((x.m_size <= m_capacity) & (m_size <= x.m_capacity))
             {
                 pointer end = blz::swap_ranges(smaller.m_elements, smaller.m_elements + smaller.m_size,
                                                larger.m_elements);
