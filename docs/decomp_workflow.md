@@ -97,6 +97,8 @@ hand.
 - Do not paste Ghidra output. Write the source a programmer would have written; the decompiler
   output is only a guide to behaviour.
 - No register pinning, inline assembly, or other tricks to force bytes.
+  One agreed exception: the memory fence in `nn/os/detail/os_MemoryFenceApi-os.horizon.h`, an SDK
+  helper that can only have been inline assembly itself.
 - Names come from the DWARF. Do not invent a name where the DWARF has one. Where you have to
   invent something (the body of an inline helper, a macro), keep it minimal.
 - `try_file.py` masks relocated bits, so it does not verify which function or global a call or
