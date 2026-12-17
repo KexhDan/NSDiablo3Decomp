@@ -94,9 +94,8 @@ static const char* sGenderRule(const char* text);
 // A reconstruction of the five rule helpers the DWARF records as inlined here (sJongsungRule,
 // sPossessiveRule, sDeclensionRule, sPluralRule, sGenderRule and what they inline), written from
 // the decompiler output.
-
-
-
+// NON_MATCHING: 6252/6248 bytes. The French replacement table keeps different
+// strings in registers and the first match pointer spills at a different point.
 
 // sAppendUTF16() and sStrLenUTF16() really do loop without advancing: that is what the original
 // compiles to (an endless loop once a replacement matches).
@@ -168,6 +167,17 @@ const char* LanguageRules::ApplyLanguageRules(
 }
 #line 152
 
+// Inference: the digit mask at +0x33c and the 26 bytes at 0xed35a0
+// select the first Korean particle for these digits and Latin letters.
+static const bool s_arJongsungDigits[] = {
+    true, true, false, true, false, false, true, true, true, false
+};
+static const bool s_arJongsungLetters[] = {
+    false, true, true, false, false, false, false, false, false, false,  // a-j
+    true, true, true, true, false, true, true, false, false, false,       // k-t
+    false, false, false, false, false, false                              // u-z
+};
+
 static const utf16* CheckJongsung(utf16 ch, const utf16* option1, const utf16* option2) {
     if ((ch & 0xFF00) == 0) {
         if (*option1 == 0xC73C) {
@@ -184,33 +194,11 @@ static const utf16* CheckJongsung(utf16 ch, const utf16* option1, const utf16* o
         }
 
         if (ch >= '0' && ch <= '9') {
-            switch (ch) {
-            case '0':
-            case '1':
-            case '3':
-            case '6':
-            case '7':
-            case '8':
-                return option1;
-            default:
-                return option2;
-            }
+            return s_arJongsungDigits[ch - '0'] ? option1 : option2;
         }
 
         if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) {
-            switch (tolower(ch)) {
-            case 'b':
-            case 'c':
-            case 'k':
-            case 'l':
-            case 'm':
-            case 'n':
-            case 'p':
-            case 'q':
-                return option1;
-            default:
-                return option2;
-            }
+            return s_arJongsungLetters[tolower(ch) - 'a'] ? option1 : option2;
         }
 
         return option1;
@@ -220,15 +208,13 @@ static const utf16* CheckJongsung(utf16 ch, const utf16* option1, const utf16* o
         return option1;
     }
 
-    if ((ch - 0xAC00) % 28 == 8 && *option1 == 0xC73C) {
+    // +0x290 uses a 32-bit unsigned difference, including wraparound
+    // for U+AC04 before the remainder is taken.
+    if (((uint32)ch - 0xAC08) % 28 == 0 && *option1 == 0xC73C) {
         return option2;
     }
 
-    if ((ch - 0xAC00) % 28 != 0) {
-        return option1;
-    }
-
-    return option2;
+    return (ch - 0xAC00) % 28 == 0 ? option2 : option1;
 }
 
 static const char* sJongsungRule(const char* text) {
@@ -238,11 +224,13 @@ static const char* sJongsungRule(const char* text) {
     utf16 lastText = 0;
     utf16* writepos = output16;
 
-    for (utf16* spot = text16; *spot != 0; spot++) {
-        if (*spot == '{') {
+    utf16 ch;
+    for (utf16* spot = text16; (ch = *spot) != 0; spot++) {
+        if (ch == '{') {
             nEscSeqCount++;
-        } else if (*spot == '|') {
-            if (spot[1] == '1' && !(spot[2] >= '0' && spot[2] <= '9')) {
+        } else if (ch == '|') {
+            const BOOL bRule = spot[1] == '1' && !(spot[2] >= '0' && spot[2] <= '9');
+            if (bRule) {
                 utf16* option2 = spot + 2;
                 utf16* option1 = spot + 2;
 
@@ -266,16 +254,15 @@ static const char* sJongsungRule(const char* text) {
             continue;
         }
 
-        *writepos++ = *spot;
-
         if (nEscSeqCount > 0) {
-            if (*spot == '}') {
+            if (ch == '}') {
                 nEscSeqCount--;
             }
-        } else if ((*spot >= 'A' && *spot <= 'Z') || (*spot >= 'a' && *spot <= 'z') || (*spot >= '0' && *spot <= '9') ||
-                   (*spot >= 0xAC00 && *spot <= 0xD7A3)) {
-            lastText = *spot;
+        } else {
+            lastText = ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+                        (ch >= '0' && ch <= '9') || (ch >= 0xAC00 && ch <= 0xD7A3)) ? ch : lastText;
         }
+        *writepos++ = ch;
     }
 
     *writepos = 0;
@@ -373,7 +360,8 @@ static const char* sPossessiveRule(const char* text) {
     for (utf16* spot = text16; *spot != 0; spot++) {
         if (*spot == '|') {
             spot++;
-            if (*spot == '2' && !(spot[1] >= '0' && spot[1] <= '9')) {
+            const BOOL bRule = *spot == '2' && !(spot[1] >= '0' && spot[1] <= '9');
+            if (bRule) {
                 spot++;
                 while (*spot == ' ') {
                     spot++;
@@ -448,7 +436,8 @@ static const char* sDeclensionRule(const char* text) {
     for (const char* spot = text; *spot != '\0'; spot++) {
         if (*spot == '|') {
             spot++;
-            if (*spot == '3' && !(spot[1] >= '0' && spot[1] <= '9')) {
+            const BOOL bRule = *spot == '3' && !(spot[1] >= '0' && spot[1] <= '9');
+            if (bRule) {
                 char szNominative[128];
                 int32 nCaseIndex = 0;
                 char* bufp = szNominative;
@@ -456,18 +445,16 @@ static const char* sDeclensionRule(const char* text) {
                 LPCSTR pszEscSeqCloseStart;
                 LPCSTR pszDeclension;
 
-                if (spot[1] == '-') {
-                    nCaseIndex = spot[2] - '1';
-                    if (nCaseIndex >= 0 && nCaseIndex < (int32)MAX_CASES - 1) {
-                        spot += 2;
-                        if (nCaseIndex < (int32)MAX_CASES) {
-                            spot++;
-                        }
-                        if (*spot == '(') {
-                            spot++;
-                        }
-                    } else {
-                        nCaseIndex = 0;
+                // +0xdb0 checks the digit against '1' through '9' before
+                // the separate MAX_CASES check at +0xdbc.
+                if (spot[1] == '-' && spot[2] >= '1' && spot[2] <= '9') {
+                    spot += 2;
+                    nCaseIndex = *spot - '1';
+                    if ((uint32)nCaseIndex < MAX_CASES) {
+                        spot++;
+                    }
+                    if (*spot == '(') {
+                        spot++;
                     }
                 }
 
@@ -477,11 +464,11 @@ static const char* sDeclensionRule(const char* text) {
                     }
                     spot++;
                 }
-                *bufp = '\0';
-
                 if (*spot == '\0') {
                     spot--;
                 }
+
+                *bufp = '\0';
 
                 pszEscSeqOpenEnd = NULL;
                 pszEscSeqCloseStart = NULL;
@@ -498,13 +485,12 @@ static const char* sDeclensionRule(const char* text) {
                 } else {
                     char szNewNominative[128];
                     LPCSTR pszSrc = szNominative;
-                    int32 nLen = (int32)(pszEscSeqOpenEnd - szNominative);
-
-                    while (nLen-- >= 0) {
+                    uint32 nOpenLength = (uint32)(pszEscSeqOpenEnd - szNominative) + 1;
+                    while (nOpenLength-- > 0) {
                         *writepos++ = *pszSrc++;
                     }
 
-                    nLen = (int32)(pszEscSeqCloseStart - (pszEscSeqOpenEnd + 1));
+                    int32 nLen = (int32)(pszEscSeqCloseStart - (pszEscSeqOpenEnd + 1));
                     Blizzard::String::Copy(szNewNominative, pszEscSeqOpenEnd + 1, nLen + 1);
 
                     pszDeclension = sGetDeclension(szNewNominative, nCaseIndex);
@@ -542,14 +528,14 @@ enum PluralRule {
 
 static uint32 sGetPluralIndex(const PluralRule eRule, const int32 ordinal) {
     switch (eRule) {
-    case PLURAL_RULE_ZERO_IS_SINGULAR:
-        if (ordinal > 1) {
+    case PLURAL_RULE_ZERO_IS_PLURAL:
+        if (ordinal != 1) {
             return 1;
         }
         return 0;
 
-    case PLURAL_RULE_ZERO_IS_PLURAL:
-        if (ordinal != 1) {
+    case PLURAL_RULE_ZERO_IS_SINGULAR:
+        if (ordinal > 1) {
             return 1;
         }
         return 0;
@@ -599,59 +585,62 @@ static PluralRule sGetPluralRule() {
 }
 
 static const char* sPluralRule(const char* text) {
+    BOOL fParsingNumber = FALSE;
     char* writepos = output8;
     int number = 0;
-    BOOL fParsingNumber = FALSE;
     const PluralRule eRule = sGetPluralRule();
 
     for (const char* spot = text; *spot != '\0'; spot++) {
         if (*spot >= '0' && *spot <= '9') {
-            if (!fParsingNumber) {
+            if (fParsingNumber) {
+                number *= 10;
+            } else {
                 number = 0;
             }
-            number = number * 10 + (*spot - '0');
+            number += *spot - '0';
             fParsingNumber = TRUE;
-            *writepos++ = *spot;
-        } else if (*spot == '|') {
-            spot++;
-            if (*spot == '4' && !(spot[1] >= '0' && spot[1] <= '9')) {
-                spot++;
-
-                const uint32 nIndex = sGetPluralIndex(eRule, number);
-                for (uint i = 0; i < nIndex; i++) {
-                    while (*spot != '\0' && *spot != ':' && *spot != ';') {
-                        spot++;
-                    }
-                    if (*spot != ':') {
-                        break;
-                    }
-                    spot++;
-                }
-
-                while (*spot == ' ') {
-                    spot++;
-                }
-
-                while (*spot != '\0' && *spot != ':' && *spot != ';') {
-                    *writepos++ = *spot++;
-                }
-
-                while (*spot != '\0' && *spot != ';') {
-                    spot++;
-                }
-
-                if (*spot == '\0') {
-                    break;
-                }
-            } else {
-                *writepos++ = '|';
-                *writepos++ = *spot;
-            }
-            fParsingNumber = FALSE;
         } else {
             fParsingNumber = FALSE;
-            *writepos++ = *spot;
+            if (*spot == '|') {
+                spot++;
+                const BOOL bRule = *spot == '4' && !(spot[1] >= '0' && spot[1] <= '9');
+                if (bRule) {
+                    spot++;
+
+                    const uint32 nIndex = sGetPluralIndex(eRule, number);
+                    for (uint i = 0; i < nIndex; i++) {
+                        while (*spot != '\0' && *spot != ':' && *spot != ';') {
+                            spot++;
+                        }
+                        if (*spot != ':') {
+                            break;
+                        }
+                        spot++;
+                    }
+
+                    while (*spot == ' ') {
+                        spot++;
+                    }
+
+                    while (*spot != '\0' && *spot != ':' && *spot != ';') {
+                        *writepos++ = *spot++;
+                    }
+
+                    while (*spot != '\0' && *spot != ';') {
+                        spot++;
+                    }
+
+                    if (*spot == '\0') {
+                        break;
+                    }
+                } else {
+                    *writepos++ = '|';
+                    *writepos++ = *spot;
+                }
+                continue;
+            }
         }
+        *writepos++ = *spot;
     }
 
     *writepos = '\0';
@@ -668,7 +657,7 @@ static const char* sGenderRule(const char* text) {
     for (utf16* spot = text16; *spot != 0; spot++) {
         if (*spot == '|') {
             spot++;
-            if (*spot == '5' && !(spot[1] >= '0' && spot[1] <= '9')) {
+            if (*spot == '5' && (spot[1] < '0' || spot[1] > '9')) {
                 spot++;
 
                 if (!fMale) {

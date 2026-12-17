@@ -7708,7 +7708,7 @@ void DRLGDungeonGenerator::CmdAddFields(
 
 }
 
-// NON_MATCHING: same 3672 bytes; list head/count initializations are scheduled in a different order.
+// Inference: the eligibility checks share one tile, exit mask and scratch list per iteration.
 void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
@@ -7751,7 +7751,12 @@ void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
 
             TListTiles listTiles(sDRLGDungeonGetListTilePool());
             DRLGTileType nTileType = tTile.nCurrentExits;
-            GetEligibleListForTile(pdefWorld, &tTile, nTileType, nStartTileSet, listTiles, DRLG_TILE_FILTER_ROAD_START, nEdgeType);
+            auto getEligibleTiles = [&](GridDataTileSets nSet, DRLGTileFilterType eFilter)
+            {
+                GetEligibleListForTile(pdefWorld, &tTile, nTileType, nSet, listTiles, eFilter, nEdgeType);
+            };
+
+            getEligibleTiles(nStartTileSet, DRLG_TILE_FILTER_ROAD_START);
 
             if (listTiles.Count() > 0)
             {
@@ -7760,7 +7765,7 @@ void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
 
 
             listTiles.RemoveAll();
-            GetEligibleListForTile(pdefWorld, &tTile, nTileType, nEndTileSet, listTiles, DRLG_TILE_FILTER_ROAD_DESTINATION, nEdgeType);
+            getEligibleTiles(nEndTileSet, DRLG_TILE_FILTER_ROAD_DESTINATION);
 
             if (listTiles.Count() > 0)
             {
@@ -7769,7 +7774,7 @@ void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
 
 
             listTiles.RemoveAll();
-            GetEligibleListForTile(pdefWorld, &tTile, nTileType, nTileSet, listTiles, DRLG_TILE_FILTER_ROAD_LINK, nEdgeType);
+            getEligibleTiles(nTileSet, DRLG_TILE_FILTER_ROAD_LINK);
         }
     }
 
@@ -7791,11 +7796,6 @@ void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
                 DRLG_STAGE_GENERATION);
 
             m_DRLGEvents.push_back(tEvent);
-
-
-
-
-
 
 
             return;
@@ -7912,7 +7912,7 @@ void DRLGDungeonGenerator::CmdAddRoad(DRLGCommand * ptCommand)
 
 }
 
-// NON_MATCHING: 4024/4024 bytes; 2/1006 instructions differ: in the empty m_listTiles path after the first loop (+0x5a0) the zeroing of listExitTiles.m_nCount ([sp,#0x30]) is scheduled one slot before `mov x8, xzr`; every other instruction matches.
+// Inference: both label checks use the same tile and scratch list, as in CmdAddRoad.
 void DRLGDungeonGenerator::CmdReplaceEntranceExit(DRLGCommand * ptCommand)
 {
     ScopedDRLGWarningAsErrors warningsAsErrors(this, ptCommand);
@@ -7956,10 +7956,15 @@ void DRLGDungeonGenerator::CmdReplaceEntranceExit(DRLGCommand * ptCommand)
 
             TListTiles listTiles(sDRLGDungeonGetListTilePool());
 
+            auto getEligibleTiles = [&](GridDataTileSets nSet)
+            {
+                GetEligibleListForTile(pdefWorld, &tTile, nTileType, nSet, listTiles, DRLG_TILE_FILTER_PLACE_NORMAL_TILES, 0);
+            };
+
             if (nEntranceLabel == DRLG_LABEL_NONE || tTile.HasLabel(nEntranceLabel))
             {
 
-                GetEligibleListForTile(pdefWorld, &tTile, nTileType, nEntranceTileSet, listTiles, DRLG_TILE_FILTER_PLACE_NORMAL_TILES, 0);
+                getEligibleTiles(nEntranceTileSet);
 
                 if (listTiles.Count() > 0)
                 {
@@ -7971,7 +7976,7 @@ void DRLGDungeonGenerator::CmdReplaceEntranceExit(DRLGCommand * ptCommand)
             {
 
                 listTiles.RemoveAll();
-                GetEligibleListForTile(pdefWorld, &tTile, nTileType, nExitTileSet, listTiles, DRLG_TILE_FILTER_PLACE_NORMAL_TILES, 0);
+                getEligibleTiles(nExitTileSet);
 
                 if (listTiles.Count() > 0)
                 {
@@ -7999,11 +8004,6 @@ void DRLGDungeonGenerator::CmdReplaceEntranceExit(DRLGCommand * ptCommand)
                 DRLG_STAGE_GENERATION);
 
             m_DRLGEvents.push_back(tEvent);
-
-
-
-
-
 
 
             return;
