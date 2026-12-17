@@ -27,6 +27,7 @@
 #include "../Protobuf/Items.pb.h"
 
 #include <float.h>
+#include <string.h>
 
 // GB_ITEMS comes from GameBalanceDefinition.h.
 
@@ -231,7 +232,8 @@ CRefString UIInventory::GetSetItemTooltip(const ActorCommonData * ptACDOwner, co
 
         CRefString usSetItems;
 
-        InventorySlotType eSlotListPlayer[] =
+        // The two slot lists are copied to the stack before selecting one.
+        static const InventorySlotType sPlayerSlots[] =
         {
             SLOT_PLAYER_HEAD,
             SLOT_PLAYER_TORSO,
@@ -248,17 +250,29 @@ CRefString UIInventory::GetSetItemTooltip(const ActorCommonData * ptACDOwner, co
             SLOT_PLAYER_RIGHT_HAND,
             SLOT_NONE,
         };
+        InventorySlotType eSlotListPlayer[sizeof(sPlayerSlots) / sizeof(sPlayerSlots[0])];
+        memcpy(eSlotListPlayer, sPlayerSlots, sizeof(eSlotListPlayer));
 
-        InventorySlotType eSlotListHireling[] =
+        static const InventorySlotType sHirelingSlots[] =
         {
             SLOT_HIRELING_LEFT_HAND,
             SLOT_HIRELING_RIGHT_HAND,
             SLOT_HIRELING_SPECIAL,
             SLOT_HIRELING_LEFT_FINGER,
             SLOT_HIRELING_RIGHT_FINGER,
-            SLOT_HIRELING_NECK, SLOT_HIRELING_HEAD, SLOT_HIRELING_TORSO, SLOT_HIRELING_HANDS, SLOT_HIRELING_WAIST, SLOT_HIRELING_FEET, SLOT_HIRELING_SHOULDERS, SLOT_HIRELING_LEGS, SLOT_HIRELING_BRACERS,
+            SLOT_HIRELING_NECK,
+            SLOT_HIRELING_HEAD,
+            SLOT_HIRELING_TORSO,
+            SLOT_HIRELING_HANDS,
+            SLOT_HIRELING_WAIST,
+            SLOT_HIRELING_FEET,
+            SLOT_HIRELING_SHOULDERS,
+            SLOT_HIRELING_LEGS,
+            SLOT_HIRELING_BRACERS,
             SLOT_NONE,
         };
+        InventorySlotType eSlotListHireling[sizeof(sHirelingSlots) / sizeof(sHirelingSlots[0])];
+        memcpy(eSlotListHireling, sHirelingSlots, sizeof(eSlotListHireling));
 
         InventorySlotType * pSlots = NULL;
         if (ptACDOwner)

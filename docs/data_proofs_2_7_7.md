@@ -47,33 +47,56 @@ to `memcmp` in both images. The link map ties it to the SET OF object. The other
 `qsort_helper`, in the SET object, is 164 bytes. The callback stays L and has a qualified
 function identity.
 
+**GetSetItemTooltip slot lists, rechecked on 24eb90d.** The two automatic arrays
+in the old source already compiled into adjacent read-only initializers. Giving
+those initializers local names and keeping the stack copies preserves the code,
+the bytes and the original order in the rebuilt object. The names describe their
+roles. The original source spellings are unknown.
+
+| List | Original | Rebuilt | Bytes including terminator | Reference in 0x66c3c0 |
+| --- | --- | --- | ---: | --- |
+| `sPlayerSlots` | 0xec90c8 | 0x251898 | 56 | +0x230 |
+| `sHirelingSlots` | 0xec9100 | 0x2518d0 | 60 | +0x258 |
+
+The contents test in [checker_policy.md](checker_policy.md#naming-an-unverified-address)
+applies. Neither array contains a pointer. Search the allocated file-backed sections
+of each ELF for both lists separately, then for their concatenation. The player list
+is unique. The hireling list occurs twice, but the full 116-byte sequence occurs
+exactly once in each image, even before the source change. The other copy at 0xed282c
+maps to the already named `sgePaperDollSlots` at 0x255db0. Both 0x9cb0f0 and 0x9cb3a0
+use that copy at +0x9c. This distinguishes the two addresses independently of the
+tooltip. Redirecting either list to its counterpart, or the hireling list to the
+identical copy at 0x255db0, caused three wrong-data mismatches in isolated links.
+
 ## Still M
 
-The following whole candidate objects agree byte for byte. Their addresses still lack
-independent proof under the naming rule. No data rows were added for them.
+- **GetSetItemTooltip** (0x66c3c0). The four remaining zero-filled objects at
+  0x191cab8, 0x191cabc, 0x191cac0 and 0x191cac8 appear to be the old and new
+  Ring of Royal Grandeur IDs and their guards. Only the tooltip uses them in
+  either image. It hashes the strings on first use. No independent startup
+  writer or pointer to the group was found. The tutorial global precedes the
+  group by eight bytes in both images. The next named normal in
+  `sub_71006739b0.cpp` is at +0x1c in the original and +0x2164 on the new link.
+  `TypeDescriptor_VisualItem` is at +0x70 versus +0x18. There is no second
+  consistent neighbour. Four open addresses prevent a single-variable proof.
+- **dmTimeOfImpact** (0x440bf0). The 65,534 pointers of `dmWorld::s_aWorlds`
+  start at 0x187c0f0 and end at 0x18fc0e0 exclusive. Exactly four 32-bit words
+  fit before `s_aFreeCounts` at 0x18fc0f0. The earlier build in the table above
+  had an unused fifth word, `dm_toiRootIterCount`, between the two maxima.
+  Commit 1eb340d already removed it. The older symbol inventory also lists only
+  four counters. There is no evidence of a fifth emitted counter in 2.7.7.
+  The binary cannot exclude a source declaration discarded before linking.
 
-- **GetSetItemTooltip.** The 15-entry hireling slot list, including its terminator, occurs
-  twice in each image. The separate copy at 0xed282c is named and used by both
-  `PowerGetPetTypeFromItemSlot` and `sGetCurrentItemPassivePowerHostItem`. The tooltip's copy has no distinct rebuilt symbol.
-  Inference: the two 4-byte objects hold the old and new Ring of Royal Grandeur IDs and
-  the two 8-byte objects are their guards. The two string hashes and guard paths occur
-  only in this function. The tutorial global is eight bytes before the group in both
-  images, but the following named objects move. An independent identification of the
-  four zero-filled objects and a way to distinguish the two slot lists are missing.
-- **dmTimeOfImpact.** The 65,534 pointers of `dmWorld::s_aWorlds` start at
-  0x187c0f0 and end just before 0x18fc0e0. The next named object,
-  `s_aFreeCounts`, starts at 0x18fc0f0. Exactly four 32-bit words fit in the gap.
-  The four consecutive GOT entries at 0x1154a00 point to offsets 0, 4, 12 and 8
-  within it. Inference: the increment at entry counts calls, the loop increments
-  count distance iterations, and the two maximum updates track root iterations
-  and distance iterations, respectively. The earlier rebuild in the table above
-  included an unused `dm_toiRootIterCount` at 0x1103a78. No code referred to it.
-  Removing it puts `dm_toiRootIterMax` at 0x1103a78 in the comparison based on
-  4cb4d6f. Both groups now contain the same 16 zero bytes and have the same GOT
-  target order. A scan of each word in both images still finds only
-  `dmTimeOfImpact`. The named neighbours differ in the rebuild, and four
-  unverified addresses preclude the single-variable proof. Keep M until
-  independent evidence identifies the individual words.
+  On the new link the four words occupy 0x1103a6c through 0x1103a78, ending
+  with `dm_toiRootIterMax`. The four GOT entries at 0x1154a00 and 0x10e2490
+  point into their respective groups at offsets 0, 4, 12 and 8. Both groups
+  start with 16 zero bytes. The earlier gap has gone, but the rebuilt neighbours
+  are `dm_satCacheSeparatedCount` and `dmPoolAllocator::s_objectSizeLookup`.
+  The worlds array follows at 0x1104000 and the free counts are at 0x1103f80.
+  Only `dmTimeOfImpact` uses the words. Its increments suggest calls and
+  distance iterations, and its maximum updates suggest distance and root
+  iterations. Neither that interpretation nor GOT order independently
+  establishes the four names.
 - **ExtendedProcessorFeatures.** Inference: the 44-byte object is the local static
   `s_features`. Its size agrees with the processor structure, but the whole initial value
   is zero. The slot list and boot time variables sit around it in the original. In the

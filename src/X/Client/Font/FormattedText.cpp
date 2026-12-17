@@ -213,11 +213,11 @@ static FormattedTextDelta * sAllocFormattedTextDelta(FormattedTextDeltaType eTyp
 static void sDeleteFormattedTextDelta(FormattedTextDelta *& pDelta);
 static FormattedTextDelta * sCopyFormattedTextDelta(FormattedTextDelta * pSrc);
 
-// NON_MATCHING: 5312 bytes vs 5260. Statements are on the DWARF lines; the '{' tag test is an if/else-if
-// chain (line table: 262:17/262:42 is `if (... == 'b' || ... == 'B')`), which SimplifyCFG turns into the
-// original's ldrb jump table. Remaining: block layout (original puts the loop header at the bottom) and the
-// hyperlink failure paths' constant cleanup flag (`mov w8,#0/1; cbnz w8`) after ~FormattedText, not reproduced.
-// Inferred from the line table: the 312 condition, `pDelta = pX;` right after each alloc, the 636 brace.
+// 0x7100294350. The tag tests form a jump table. Unhandled input advances by
+// the number of bytes in the codepoint already read. A NUL before the length
+// limit is unusual. Hinting that exit keeps the loop end in a register across
+// both icon paths. Failed item and achievement lookups still use the empty
+// formatted text and consume the link.
 static void sParseText(
     LPCSTR szText,
     uint32 nLength,
@@ -245,11 +245,12 @@ static void sParseText(
         nNumCodepoints++;
 
 
-        if (c == 0) {
+        if (__builtin_expect(c == 0, false)) {
             break;
         }
 
         if (c != '{' && c != '\\' && c != '|') {
+        plainText:
             nFormattedIndex += szOriginalText - szOriginalTextSaved;
             continue;
         }
@@ -452,7 +453,7 @@ static void sParseText(
 
                 pCloseBrace = szOriginalText + strlen(szOriginalText) - 1;
             }
-            uint32 nBytesSpanned = pCloseBrace + 1 - szOriginalTextSaved;
+            uint32 nBytesSpanned = pCloseBrace - szOriginalTextSaved + 1;
             size_t nCodepointsSpanned = 0;
             Blizzard::Unicode::CountUTF8Chars(szOriginalTextSaved, nBytesSpanned, nCodepointsSpanned);
             nNumCodepoints += nCodepointsSpanned - 1;
@@ -480,6 +481,7 @@ static void sParseText(
 
 
 
+            continue;
         } else if (c == '\\') {
 
             if (*szOriginalText == '|') {
@@ -509,13 +511,11 @@ static void sParseText(
                 szOriginalText++;
                 nFormattedIndex += pDelta->nFormattedTextLength;
 
-            } else {
-
-
-                nFormattedIndex += szOriginalText - szOriginalTextSaved;
+                continue;
             }
 
-
+            nFormattedIndex += szOriginalText - szOriginalTextSaved;
+            continue;
 
         } else if (fParseHyperlinks && c == '|' && (*szOriginalText == 'h' || *szOriginalText == 'H')) {
 
@@ -545,7 +545,7 @@ static void sParseText(
                         CRefString sAchievementName = ptDef ? CRefString("[") + StringListFetch(ptDef->m_pszNameKey, bSuccess) + CRefString("]") : GetUnknownHyperlinkText();
 
 
-                        if (!bSuccess) {
+                        if (ptDef == NULL || !bSuccess) {
 
 
                             sAchievementName = GetUnknownHyperlinkText();
@@ -573,9 +573,9 @@ static void sParseText(
 
                 FormattedHyperlinkDelta * pHyperlinkDelta = (FormattedHyperlinkDelta *)sAllocFormattedTextDelta(TEXTDELTA_HYPERLINK);
                 pHyperlinkDelta->nFormattedTextLength = nPrettyNameLength;
+                pHyperlinkDelta->nOriginalBytesReplaced = pszHyperlinkEnd - pszHyperlinkStart;
                 pHyperlinkDelta->nOriginalTextIndex = nCurrentOriginalTextIndex;
                 pHyperlinkDelta->nCodepointIndex = nNumCodepoints - 1;
-                pHyperlinkDelta->nOriginalBytesReplaced = pszHyperlinkEnd - pszHyperlinkStart;
                 size_t nNumUTF8Chars = 0;
                 Blizzard::Unicode::CountUTF8Chars(pszHyperlinkStart, pHyperlinkDelta->nOriginalBytesReplaced, nNumUTF8Chars);
                 pHyperlinkDelta->nCodepointsReplaced = nNumUTF8Chars;
@@ -608,9 +608,9 @@ static void sParseText(
 
                 FormattedHyperlinkDelta * pHyperlinkDelta = (FormattedHyperlinkDelta *)sAllocFormattedTextDelta(TEXTDELTA_HYPERLINK);
                 pHyperlinkDelta->nFormattedTextLength = nPrettyNameLength;
+                pHyperlinkDelta->nOriginalBytesReplaced = pszHyperlinkEnd - szOriginalTextSaved;
                 pHyperlinkDelta->nOriginalTextIndex = szOriginalTextSaved - szText;
                 pHyperlinkDelta->nCodepointIndex = nNumCodepoints - 1;
-                pHyperlinkDelta->nOriginalBytesReplaced = pszHyperlinkEnd - szOriginalTextSaved;
                 size_t nNumUTF8Chars = 0;
                 Blizzard::Unicode::CountUTF8Chars(szOriginalTextSaved, pHyperlinkDelta->nOriginalBytesReplaced, nNumUTF8Chars);
                 pHyperlinkDelta->nCodepointsReplaced = nNumUTF8Chars;
@@ -630,9 +630,9 @@ static void sParseText(
                 continue;
                 }
             }
-            nFormattedIndex += szOriginalText - szOriginalTextSaved;
-        } else
-            nFormattedIndex += szOriginalText - szOriginalTextSaved;
+        }
+
+        goto plainText;
     }
 }
 
