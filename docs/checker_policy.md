@@ -593,3 +593,38 @@ the `D3::Items` offset tables were off by some entries because 2.7.7 added messa
 original settles the pointers itself: each one leads to a descriptor that a start-up function
 stores next to its type name, for example `"GBIDDataMessage"`. All 543 such rows that can be read
 this way now agree with both images.
+
+### Interchangeable DemonWare start-ups in 2.7.7
+
+The three start-ups at `bf3ab0`, `bf71e0` and `bf86c0` may be graded **as a set**.
+Which file owns which address is a choice. The evidence does not identify the original
+owner of any of the three. A different choice can only permute private labels.
+
+- Set aside these three rows. Subtract the already assigned DemonWare start-ups from
+  the linked source files with start-ups. Exactly three files must remain, one each
+  of `bdContentStreamingBase.cpp`, `bdFileMetaData.cpp` and `bdSummaryMetaHandler.cpp`.
+  This depends on the current source set and existing owners. It cannot detect an
+  original file missing from the reconstruction or prove an earlier assignment.
+- In both images each function has one entry in the start-up array, no other pointer
+  to its code and no direct branch, call or fall-through into it. All 144 bytes must agree after
+  resolving the three calls to the same target and the three address pairs to the
+  same offsets in each function's own block.
+- The 28-byte blocks are disjoint, start at zero, contain no pointers and have no
+  incoming pointers. Each has exactly one user, its own start-up, in both images.
+  The same limits on detecting indexed uses apply as for `tools/private_data.py`.
+- Move each file with its three qualified data names. All six assignments must pass
+  the linked checker with no unverified data. The ordinary wrong-reference trials
+  still apply to the chosen names.
+
+Run `python3 tools/startup_set.py` after the linked build. It uses temporary inventories
+for the assignments and checks the 14 previously assigned start-ups as controls.
+
+The linked build at `d1b8655` passed all six assignments. Thirteen controls still passed
+when their files and private names were rotated together. The rule excludes `bdNet.cpp`
+because its IPv4 fields begin at byte 24 instead of 16. No control changes owners.
+
+The check needs both ELFs to expose their start-up arrays. It follows every arm of a
+bounded forward switch when the guard and table prove all destinations. It treats a
+loop indexing a different named buffer as a use of that buffer when the fixed offsets
+fit inside it. This checks static references. It cannot rule out an out-of-bounds index
+from another object.

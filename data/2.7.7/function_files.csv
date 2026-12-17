@@ -35316,7 +35316,7 @@ Address,File,Compiler
 0x0000007100bf3a00,Contrib/Contrib/DemonWare/bdLobby/bdMarketingComms/bdMarketingComms.cpp,5.0.1
 0x0000007100bf3a10,Contrib/Contrib/DemonWare/bdLobby/bdMatchScheduler/bdMatchScheduler.cpp,5.0.1
 0x0000007100bf3a20,Contrib/Contrib/DemonWare/bdLobby/bdContentStreaming/bdContentStreaming.cpp,5.0.1
-0x0000007100bf3ab0,,
+0x0000007100bf3ab0,Contrib/Contrib/DemonWare/bdLobby/bdContentStreaming/bdContentStreamingBase.cpp,5.0.1
 0x0000007100bf3b40,Contrib/Contrib/DemonWare/bdLobby/bdTencent/bdTencentResponse.cpp,5.0.1
 0x0000007100bf3bb0,Contrib/Contrib/DemonWare/bdLobby/bdTencent/bdTencentResponse.cpp,5.0.1
 0x0000007100bf3be0,Contrib/Contrib/DemonWare/bdLobby/bdTencent/bdTencentResponse.cpp,5.0.1
@@ -35442,7 +35442,7 @@ Address,File,Compiler
 0x0000007100bf7120,Contrib/Contrib/DemonWare/bdLobby/bdMessaging/bdChannelMember.cpp,5.0.1
 0x0000007100bf7170,Contrib/Contrib/DemonWare/bdLobby/bdMessaging/bdChannelMember.cpp,5.0.1
 0x0000007100bf71d0,Contrib/Contrib/DemonWare/bdLobby/bdMessaging/bdChannelMember.cpp,5.0.1
-0x0000007100bf71e0,,
+0x0000007100bf71e0,Contrib/Contrib/DemonWare/bdLobby/bdContentStreaming/bdFileMetaData.cpp,5.0.1
 0x0000007100bf7270,Contrib/Contrib/DemonWare/bdLobby/bdStorage/bdContextUserStorageFileInfo.cpp,5.0.1
 0x0000007100bf72f0,Contrib/Contrib/DemonWare/bdLobby/bdStorage/bdContextUserStorageFileInfo.cpp,5.0.1
 0x0000007100bf7350,Contrib/Contrib/DemonWare/bdLobby/bdStorage/bdContextUserStorageFileInfo.cpp,5.0.1
@@ -35483,7 +35483,7 @@ Address,File,Compiler
 0x0000007100bf84a0,Contrib/Contrib/DemonWare/bdLobby/bdLobbyCommon/bdProtobufHelper.cpp,5.0.1
 0x0000007100bf8500,Contrib/Contrib/DemonWare/bdLobby/bdLobbyCommon/bdProtobufHelper.cpp,5.0.1
 0x0000007100bf8620,Contrib/Contrib/DemonWare/bdLobby/bdLobbyCommon/bdProtobufHelper.cpp,5.0.1
-0x0000007100bf86c0,,
+0x0000007100bf86c0,Contrib/Contrib/DemonWare/bdLobby/bdContentStreaming/bdSummaryMetaHandler.cpp,5.0.1
 0x0000007100bf8750,Contrib/Contrib/DemonWare/bdLobby/bdEventLog/bdEventLog.cpp,5.0.1
 0x0000007100bf8810,Contrib/Contrib/DemonWare/bdLobby/bdEventLog/bdEventLog.cpp,5.0.1
 0x0000007100bf8820,Contrib/Contrib/DemonWare/bdLobby/bdEventLog/bdEventLog.cpp,5.0.1
