@@ -484,6 +484,68 @@ else ends the proof and the use is refused as before. The address itself still h
 
 Over all functions in the linked build this changed one result: der_encode_utctime passes.
 
+### Patch 0036 — a byte load before a switch branch
+
+In `dmJoint::Create` the compiler reads a byte between the comparison and the branch.
+One `LDRB Wt,[Xn,#imm]` with an unsigned offset can now occupy one of the existing
+16 places there. It leaves the flags alone. The checker must see the write to the
+whole destination register, so it forgets the old address, value and copies held
+there. The same bounded, zero-extended index must still reach the table load.
+Writeback, a changed flag, a missing base or a way around the comparison fails.
+This exception applies only to switch guards.
+
+### Patch 0037 — copying the switch base after the load
+
+In `ACDInventoryIterateSlot`, X9 holds the table address when the code reads the
+entry. It then copies X9 to X10 and reuses W9. The checker follows the unshifted
+64-bit add back through one full register move to the register used for the load.
+The old base must survive to the move, the copy and entry to the add, and the
+result to the jump. Only register moves and constants may be interleaved in this
+form. No branch may enter partway through. The range check still has to bound
+the index used by the signed word load.
+
+### Patch 0038 — a callback saved only on the recursive path
+
+`sAnimTreeNodeRecursiveAnyTrueCallback` can jump to its fifth argument in X4
+without touching it. On the other path it saves X4 once in a private eight-byte
+stack slot before calling itself. A call loses X4. Only a full reload from that
+slot recovers the argument. Both paths must reach the same tail jump.
+
+The checker waits for the switch edges and follows each path from entry. It visits
+a loop again whenever the state of X4 or its slot differs. A path that arrives
+without the argument, a second store, an address taken into the frame or an
+unknown jump ends the proof. The frame has one fixed size. Each exit must reload
+the saved pairs, including the return address, and restore the stack pointer.
+An untouched register alone still proves nothing.
+
+### Checks for 0036 through 0038
+
+The patches apply separately or together after 0035 on `73b51f9`. The tests in
+`tools/test_checker_switches.py` and `tools/test_checker_tail_calls.py` include a
+case where only a table entry leads to a path that destroys the callback.
+
+On the same 2.7.7 link, comparing all 37,005 inventory rows with 0035 changed
+only the three results below. Each went from a mismatch to a match with no
+unverified data. The checker still compares every destination in order in both
+images, checks the table's owner and extent, and repeats the proof with the
+table edges in place.
+
+| Patch | Function | Wrong references tried / accepted | Wrong table entries tried / accepted |
+|---|---|---:|---:|
+| 0036 | `42b7e0` | 78 / 0 | 7 / 0 |
+| 0037 | `488690` | 20 / 0 | 21 / 0 |
+| 0038 | `1198b0` | 12 / 0 | 7 / 0 |
+
+Each table trial changed one entry to a different valid destination in the same
+function, including each repeated entry. The nine recursive calls have no linker
+relocations. Changing each twice gave 18 more refusals.
+
+No previous O used these exact forms. As controls, `tools/wrong_reference_trials.py`
+also tried 20 previous matches in each related group. Switches with instructions
+between the comparison and branch rejected 318 of 318 changes, switches with
+an earlier base copy or instructions around the add rejected 612 of 612, and
+indirect tail calls rejected 176 of 176.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
