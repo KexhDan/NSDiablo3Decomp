@@ -4,6 +4,7 @@
 #pragma once
 
 #include "../Types.h"
+#include "../../../../NintendoSDK/Include/nn/os/os_MemoryFenceApi.h"
 
 // The bodies are not in the DWARF. Callers in X/Common/Definitions/Definitions.cpp show a
 // sequentially consistent ldaxr/stlxr loop for each, which is what the __sync builtins give.
@@ -36,7 +37,7 @@ inline int32 Or(int32 bits, volatile int32 * pointer) {  // line 139
 }
 
 inline void ReadWriteBarrier() {  // line 145
-    __sync_synchronize();
+    nn::os::FenceMemoryAnyAny();
 }
 
 }  // namespace Atomic

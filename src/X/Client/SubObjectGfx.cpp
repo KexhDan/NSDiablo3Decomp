@@ -931,7 +931,7 @@ void DisplayList::sResizeVisibleSubObjectHeaderList(
 
 
 
-// NON_MATCHING: 368 vs 368 bytes; only the add of &m_tLock.tEvent is scheduled before the dmb of the inlined SpinlockLeave instead of after (SubmitRenderableHeader, same inline, matches).
+
 int32 DisplayList::SubmitRenderableDetails(
     const RenderableDetails & tRenderableDetails ) {
 
