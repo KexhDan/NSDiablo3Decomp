@@ -320,7 +320,7 @@ NetworkMode seDesiredNetworkMode;
 
 NetworkMode seNetworkModeChangingTo;
 
-BOOL sbNetworkModeReady;
+BOOL sbNetworkModeReady = TRUE;
 BOOL sbNetworkModeChanging;
 BOOL sbNetDialogPending;
 Blizzard::Time::Millisecond suLastNetworkSwitchAttemptMS;

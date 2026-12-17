@@ -629,7 +629,7 @@ Blizzard::Time::Timestamp stCommunityBuffEndTime;
 // sflLegendaryFindBonus and four BOOLs here). Destroyed at exit by 0x710005fce0.
 CommunityBuffs stCommunityBuffs;
 BOOL sbEasterEggWorldEnabled;
-BOOL sbSeasonalGlobalLeaderboardsEnabled;
+BOOL sbSeasonalGlobalLeaderboardsEnabled = TRUE;
 void sEvaluateSeasonState(bool bAllowCorrectiveAction); SeasonsChangedEvent & GetSeasonsChangedEvent();
 struct SeasonInfo
 {

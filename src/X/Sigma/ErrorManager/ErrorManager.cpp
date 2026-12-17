@@ -1121,7 +1121,7 @@ void ErrorManagerAddCrashMetadata(const char * pszKey,
 
 
 
-char s_szSetReportingFolder[128];
+char s_szSetReportingFolder[128] = "data:";
 
 
 

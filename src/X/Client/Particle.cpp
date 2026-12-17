@@ -92,8 +92,8 @@ static void sCreateParticle(ParticleSystem * ptParticleSystem, Emitter & tEmitte
 #include "../Common/TagMaps/ShaderMapTags.h"
 #include "../Common/TagMaps/Tags.h"
 #include "../Sigma/Math/Rect.h"
-BOOL gEnableConstPathOptimization;
-uint32 gnMaxNormalParticleSystems = 512;  // 0x710109afa0: 2.7.7 reads the limit from a global; our name for it
+BOOL gEnableConstPathOptimization = TRUE;
+uint32 gnMaxNormalParticleSystems = 512;  // Inference: name for the normal-system limit read at 0x710109afa0.
 #include "SubObjectGfx.h"
 #include "PostFX.h"
 #include "../Common/TagMaps/TagNumbers.h"
