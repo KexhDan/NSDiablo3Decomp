@@ -178,6 +178,36 @@ class DataReferenceTests(unittest.TestCase):
         result = check(RODATA + 0x20, False, b'PF\0', 0x38686920)  # ldrb w0, [x9, x8]
         self.assertEqual((result['status'], result['unverified_data']), ('ok', []))
 
+    def test_table_behind_a_second_test(self):
+        """Every entry the range check allows is equal, or the table stays unverified."""
+        def table(*numbers):
+            return struct.pack(f'<{len(numbers)}I', *numbers)
+
+        def code(at, address, skips_check):
+            # tbz w2, #0, +3 (or nop); cmp w19, #2; b.hi out; tbz w1, #0, out; nop; nop;
+            # adrp x9; add x9, x9, lo12; ldr w0, [x9, w19, sxtw #2]; ret; out: ret
+            return fixtures.words(
+                0x36000062 if skips_check else fixtures.NOP, 0x71000A7F, 0x54000108, 0x360000E1,
+                fixtures.NOP, fixtures.NOP, fixtures.adrp(at + 24, address, 9),
+                0x91000129 | (address & 0xFFF) << 10, 0xB873D920, fixtures.RET, fixtures.RET)
+
+        original = table(70001, 70002, 70003, 5)
+        for name, rebuilt, skips_check, proven in (
+                ('equal', (70001, 70002, 70003, 6), False, True),
+                ('first entry', (70009, 70002, 70003, 6), False, False),
+                ('middle entry', (70001, 70009, 70003, 6), False, False),
+                ('last entry', (70001, 70002, 70009, 6), False, False),
+                ('way around the range check', (70001, 70002, 70003, 6), True, False)):
+            with self.subTest(name):
+                result = self.check(code(0x1000, RODATA, skips_check),
+                                    code(0x2000, RODATA + 0x20, skips_check),
+                                    contents=({RODATA: original}, {RODATA + 0x20: table(*rebuilt)}))
+                if name == 'first entry':
+                    self.assert_wrong(result, 'different values')
+                else:
+                    self.assertEqual((result['status'], result['unverified_data']),
+                                     ('ok', [] if proven else [hex(RODATA)]))
+
     def test_empty_string_literal(self):
         contents = ({RODATA: b'first\0\0second\0'},
                     {RODATA + 0x20: b'a\0\0other\0', RODATA + 0x40: b'\1\2\0\0\0\0'})

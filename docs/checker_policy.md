@@ -444,6 +444,24 @@ This changes the expected result of one earlier test. "Another way to the compar
 because the checker couldn't see along both ways. The copy is the same on both, so it now passes,
 and two new cases where the second way replaces a register are refused.
 
+### Patch 0034: tables behind a second test
+
+Patch 0029 stopped at a second test between the range check and the lookup, such as a bit mask, and at
+any place where paths meet. A compiler may put both there, and calls as well: `sProcessGrouping` checks
+the locale, tests a mask, calls two functions and only then reads its table of separators.
+
+The range check still limits the index when every path back from the lookup reaches one before anything
+writes the index register, a call included. A path that reaches the start of the function first, or code
+that nothing is known to lead to, ends the proof. With several checks the largest limit counts.
+
+The second test may leave out some entries, and what the table holds there is the compiler's choice. So
+the table is proven only when **every** entry up to the limit is equal, those included. A difference
+proves nothing either way and the table stays unverified, as before. Where patch 0029 applies, a
+difference is still a mismatch.
+
+Over all functions in the linked build this changed five results and no status: the tables of a4ae10,
+0b6b80 and 230bd0 are proven, and 0737d0 and 0738e0 each have one unproven address fewer.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
