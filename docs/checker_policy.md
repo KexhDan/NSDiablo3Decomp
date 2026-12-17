@@ -513,6 +513,14 @@ choice could only give a private variable another name. All of these must hold:
 through calls, indirect jumps and pointers the code loads. When it is not sure, it counts a use. It
 cannot see a use through an index from another object. The wrong-reference trials must still pass.
 
+A third case covers the constant tables one function declares as static locals, such as the field
+offsets in a protobuf `AssignDesc` function. The compiler writes them out together, in order, but many
+hold the same few bytes, so contents cannot tell them apart. Such a table may be named when at least
+two other tables of the same function already have names, every table of that function, named or not,
+sits at exactly the same distance between the two builds, and each has the same contents in both. The
+function must match otherwise and the wrong-reference trials must still pass. Tried on tables that
+already had a name, by leaving each one out in turn, this gave the recorded name 374 times out of 374.
+
 Tried on addresses that already had a name, the first three gave the recorded variable 5,659
 times out of 5,659. The fourth agreed 3,252 times out of 3,259. Five of the seven others were
 another spelling of the same name and one is `__dso_handle`. The last was an error in the table:
