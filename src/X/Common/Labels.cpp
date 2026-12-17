@@ -404,8 +404,8 @@ static BOOL sApplyLabelToAllScenes(
 }
 
 
-// NON_MATCHING: 2216 bytes. Three applied-count branches use b.lt instead of b.ge.
-// The FALSE result follows list cleanup instead of preceding it.
+
+
 static BOOL sApplyLabel(
     DRLGGenerator & tDRLGGenerator,
     const LabelEntry & tEntry,
@@ -463,9 +463,10 @@ static BOOL sApplyLabel(
         bSuccess = sApplyLabelToAllScenes(tEntry.gbidLabel, listScenes);
     }
 
-    if (!bSuccess && (tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_MUST_SPAWN)))
+    // A label that does not have to spawn counts as applied even when no scene took it.
+    if (!bSuccess && !(tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_MUST_SPAWN)))
     {
-        return FALSE;
+        return TRUE;
     }
 
 
@@ -474,8 +475,7 @@ static BOOL sApplyLabel(
 
 
 
-
-    return TRUE;
+    return bSuccess;
 }
 
 
