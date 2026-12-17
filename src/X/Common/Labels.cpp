@@ -404,8 +404,8 @@ static BOOL sApplyLabelToAllScenes(
 }
 
 
-
-// NON_MATCHING: 2224 vs 2216 bytes; ours repeats the loop test in the apply-to-all loop, and the original places the "return FALSE" of the last test before the list cleanup and tests the applied counts the other way round, ours places it last.
+// NON_MATCHING: 2216 bytes. Three applied-count branches use b.lt instead of b.ge.
+// The FALSE result follows list cleanup instead of preceding it.
 static BOOL sApplyLabel(
     DRLGGenerator & tDRLGGenerator,
     const LabelEntry & tEntry,
@@ -447,12 +447,7 @@ static BOOL sApplyLabel(
     {
         bSuccess = TRUE;
     }
-
-    else if (tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_APPLY_TO_ALL_SCENES))
-    {
-        bSuccess = sApplyLabelToAllScenes(tEntry.gbidLabel, listScenes);
-    }
-    else
+    else if (!(tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_APPLY_TO_ALL_SCENES)))
     {
         if (tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_APPLY_TO_FARTHEST))
         {
@@ -462,6 +457,10 @@ static BOOL sApplyLabel(
         {
             bSuccess = sApplyLabelToSceneListRandom(*tDRLGGenerator.m_ptRNG, tEntry, listScenes, listAppliedScenes);
         }
+    }
+    else
+    {
+        bSuccess = sApplyLabelToAllScenes(tEntry.gbidLabel, listScenes);
     }
 
     if (!bSuccess && (tEntry.uFlags & (1 << LABEL_ENTRY_FLAG_MUST_SPAWN)))
