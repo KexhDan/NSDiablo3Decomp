@@ -864,7 +864,7 @@ static void sSetTextureForItemQuality(
 }
 
 #line 848
-// NON_MATCHING: Flag selection and the layout of the variant-control branches differ.
+
 void ItemUIElements::PositionSubControls(
     const ItemTooltipData & tData,
     const BOOL fEquipped,
@@ -912,14 +912,27 @@ void ItemUIElements::PositionSubControls(
     UIWindow & tWndFrameInstructionTopSanctified = UI_GetWindowFromID(UIIDCreateFromParent(idWrapper, ".stack.frame_instruction.sanctified_top_instruction"));
     UIWindow & tWndFrameInstructionTopPrimalized = UI_GetWindowFromID(UIIDCreateFromParent(idWrapper, ".stack.frame_instruction.primalized_top_instruction"));
 
+    BOOL bAncient = (tData.dwTooltipFlags >> TOOLTIP_IS_ANCIENT) & 1;
+    BOOL bPrimalAncient = (tData.dwTooltipFlags >> TOOLTIP_IS_PRIMAL_ANCIENT) & 1;
     const BOOL bSeasonOnly = (tData.dwTooltipFlags >> 7) & 1;
     const BOOL bSanctified = (tData.dwTooltipFlags >> 8) & 1;
     const BOOL bPrimalized = (tData.dwTooltipFlags >> 9) & 1;
-    const BOOL bAncientFlag = (tData.dwTooltipFlags >> TOOLTIP_IS_ANCIENT) & 1;
-    const BOOL bPrimalFlag = (tData.dwTooltipFlags >> TOOLTIP_IS_PRIMAL_ANCIENT) & 1;
-    const BOOL bNormal = !bAncientFlag && !bPrimalFlag && !bSeasonOnly && !bSanctified && !bPrimalized;
-    const BOOL bAncient = bAncientFlag && !bSeasonOnly && !bSanctified && !bPrimalized;
-    const BOOL bPrimalAncient = bPrimalFlag && !bSanctified && !bPrimalized;
+    // Inference: bitwise & between the last three; the original joins them before any test.
+    const BOOL bNormal = !bPrimalAncient && !bAncient && (!bSeasonOnly & !bSanctified & !bPrimalized);
+    if (bSeasonOnly)
+    {
+        bAncient = FALSE;
+    }
+    if (bSanctified)
+    {
+        bAncient = FALSE;
+        bPrimalAncient = FALSE;
+    }
+    if (bPrimalized)
+    {
+        bAncient = FALSE;
+        bPrimalAncient = FALSE;
+    }
 
     tWndFrameEquipped.SetActive(FALSE);
     tWndFrameEquippedAncient.SetActive(FALSE);
