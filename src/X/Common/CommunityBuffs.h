@@ -5,7 +5,7 @@
 // buff index <id>.
 //
 // The buff methods keep the binary's unnamed symbols (asm labels) so tools/try_file.py and
-// tools/check compare them; constructors, destructors and the per-literal-size creation
+// tools/check compare them; constructors, destructors and the per-literal-size factory
 // templates cannot carry a label and are listed with their address instead.
 
 #pragma once
@@ -136,13 +136,14 @@ public:
     XVarFloat * m_pCvar;  // 0x68
 };
 
-// Owning pointer (the binary's unique_ptr-like holder). The buffs are created through
-// internal-linkage temporaries in CommunityBuffs.cpp (NewCommunityBuff), templates on the two
+// Owning pointer (the binary's unique_ptr-like holder). The buffs are created by
+// internal-linkage factories in CommunityBuffs.cpp (NewCommunityBuff), templates on the two
 // string-literal sizes.
 class CommunityBuffPtr {
 public:
     CommunityBuffPtr() : m_p(NULL) {}
     explicit CommunityBuffPtr(CommunityBuff * p) : m_p(p) {}
+    CommunityBuffPtr(CommunityBuffPtr && tOther) : m_p(tOther.m_p) { tOther.m_p = NULL; }
     ~CommunityBuffPtr() {
         if (m_p)
             delete m_p;

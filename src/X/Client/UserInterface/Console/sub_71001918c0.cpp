@@ -36,8 +36,11 @@ extern "C" int32 sub_7100191ef0(int32 index, int32 category, BOOL hardcore, BOOL
     return ((uint32)index << 9) | ((uint32)category << 25) | ((hardcore != FALSE) << 1) | (solo != FALSE) | 0x20000;
 }
 
+// 0x7100191e50. Inference: ConvertLeaderboardAndScopeToGameKey passes this
+// result to 0x7100191ef0 as the filter index. Each class table in 0x7100192390
+// uses slots 1..5 for sets, 6 for no set and 0 for the overall leaderboard.
 // NON_MATCHING: Clang folds the 42 cases into a value table. The target uses a jump table.
-extern "C" int32 sub_7100191e50(int64 id)
+extern "C" int32 GetGreaterRiftFilterIndexFromLeaderboardId(int64 id)
 {
     switch ((int32)id)
     {

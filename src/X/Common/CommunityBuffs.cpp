@@ -208,23 +208,27 @@ void CommunityBuffScalar::StoreToCvar() const
 }
 
 namespace {
-// The creation temporaries, constructor templates on the two string-literal sizes. With internal
-// linkage the instantiations used once are inlined into CommunityBuffs::CommunityBuffs, as in the
-// original; the three used three times stay out of line: 0x71004a6d00 (27/38-character
-// literals), 0x71004a6de0 (25/36) and 0x71004a6ec0 (24/35).
-// NON_MATCHING (those three only): one store is scheduled one instruction later.
-class NewCommunityBuff : public CommunityBuffPtr {
-public:
-    template <size_t N, size_t M>
-    NewCommunityBuff(int32 nId, XVarBool * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M])
-        : CommunityBuffPtr(new CommunityBuffToggle(nId, pCvar, eAttrib, szKey, szLabel)) {}
-    template <size_t N, size_t M>
-    NewCommunityBuff(int32 nId, XVarBool * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M], BOOL bAlwaysOn)
-        : CommunityBuffPtr(new CommunityBuffToggle(nId, pCvar, eAttrib, szKey, szLabel, bAlwaysOn)) {}
-    template <size_t N, size_t M>
-    NewCommunityBuff(int32 nId, XVarFloat * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M])
-        : CommunityBuffPtr(new CommunityBuffScalar(nId, pCvar, eAttrib, szKey, szLabel)) {}
-};
+// Inference: a factory returns the owning pointer by value. The caller supplies its
+// destination and each helper stores the pointer while the string temporaries are live.
+// Only the repeated literal sizes stay out of line at 0x71004a6d00 (27/38),
+// 0x71004a6de0 (25/36) and 0x71004a6ec0 (24/35).
+template <size_t N, size_t M>
+CommunityBuffPtr NewCommunityBuff(int32 nId, XVarBool * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M])
+{
+    return CommunityBuffPtr(new CommunityBuffToggle(nId, pCvar, eAttrib, szKey, szLabel));
+}
+
+template <size_t N, size_t M>
+CommunityBuffPtr NewCommunityBuff(int32 nId, XVarBool * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M], BOOL bAlwaysOn)
+{
+    return CommunityBuffPtr(new CommunityBuffToggle(nId, pCvar, eAttrib, szKey, szLabel, bAlwaysOn));
+}
+
+template <size_t N, size_t M>
+CommunityBuffPtr NewCommunityBuff(int32 nId, XVarFloat * pCvar, Attrib eAttrib, const char (&szKey)[N], const char (&szLabel)[M])
+{
+    return CommunityBuffPtr(new CommunityBuffScalar(nId, pCvar, eAttrib, szKey, szLabel));
+}
 }  // namespace
 
 // 0x71004a61d0
