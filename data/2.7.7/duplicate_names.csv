@@ -52,5 +52,5 @@ Address,Name
 0x0000007100b3bc20,match@lstrlib.c
 0x00000071000217b0,match@pcre_exec.c
 0x0000007100c6db80,body@md5.c
-0x0000007100c362e4,FUN_00c059d8
+0x0000007100c362e4,qsort_helper@der_encode_set.c
 0x0000007100c3683c,qsort_helper@der_encode_setof.c
