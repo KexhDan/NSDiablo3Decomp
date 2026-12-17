@@ -207,7 +207,13 @@ void sCancelJoinParty(
 
 BOOL IsJoinPartyInProgress(); void ShowPartySwitchOnlineResultMessage(Online::PartySwitchOnlineResult eResult, int32 nControllerIndex, const char * szMessage);  // defined below at OnlineActions.cpp:419 and :2301
 
-// NON_MATCHING: 2940 bytes vs 2692; the original calls Callback<void (const UIID &)>::operator=<function_bind_3_1<...sAcceptJoinParty>> (line 277) out of line, ours inlines it; the rest lines up
+} }
+// Inference: HandleJoinParty calls this function at 0x71001bcb10 where our build would copy it in, so it
+// is declared here and instantiated at the end of the file.
+extern template OnlineService::Callback<void (const UIID &)> & OnlineService::Callback<void (const UIID &)>::operator=(
+    const OnlineService::internal::function_bind_3_1<void, int32, Console::Online::PartyConnectionInfo, Console::Online::PartyJoinCallback, const UIID &, &Console::UIOnlineActions::sAcceptJoinParty> &);
+namespace Console { namespace UIOnlineActions {
+
 void HandleJoinParty(
     BOOL bIsInvite,
     const Online::PartyConnectionInfo & tConnectionInfo,
@@ -2477,3 +2483,6 @@ void ShowPartySwitchOnlineResultMessage(Online::PartySwitchOnlineResult eResult,
 
 }  // namespace UIOnlineActions
 }  // namespace Console
+
+template OnlineService::Callback<void (const UIID &)> & OnlineService::Callback<void (const UIID &)>::operator=(
+    const OnlineService::internal::function_bind_3_1<void, int32, Console::Online::PartyConnectionInfo, Console::Online::PartyJoinCallback, const UIID &, &Console::UIOnlineActions::sAcceptJoinParty> &);

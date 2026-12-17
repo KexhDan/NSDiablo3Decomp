@@ -54,6 +54,10 @@
 
 
 
+// Inference: UpdateGlobalCounters calls this function at 0x710006b710 where our build would copy it in, so
+// it is declared here and instantiated at the end of the file.
+extern template void blz::vector<bdCounterValue>::_assign_rv(blz::vector<bdCounterValue> &&);
+
 namespace Console {
 namespace Online {
 // Defined in X/Client/Console/Online.cpp.
@@ -2346,7 +2350,6 @@ public:
 
 
 
-// NON_MATCHING: 824 vs 616 B; ours inlines blz::vector<bdCounterValue>::_assign_rv (the original calls it; standalone it is byte-identical). Inliner: original defers _uninitialized_copy in _construct (needs its cost >= ~151, ours 130)
 void LobbyServiceInternal::UpdateGlobalCounters(
     const CounterVector & atCounters)
 {
@@ -4639,3 +4642,5 @@ void GetChallengeRiftData(int32 nUserIndex, OnlineService::Callback<void (Storag
 
 }  // namespace Online
 }  // namespace Console
+
+template void blz::vector<bdCounterValue>::_assign_rv(blz::vector<bdCounterValue> &&);
