@@ -520,18 +520,7 @@ static SNO sSelectMaskShader(
 
     if (snoShader == SNO_NONE)
     {
-        if (fHasAnimation && !fIsCloth)
-        {
-            if (fTinted)
-            {
-                snoShader = GlobalSNOGet(GLOBALSNO_RACTORGFX_SHADER_MASK_SKIN_TINT);
-            }
-            else
-            {
-                snoShader = GlobalSNOGet(GLOBALSNO_RACTORGFX_SHADER_MASK_SKIN);
-            }
-        }
-        else
+        if (!fHasAnimation || fIsCloth)
         {
             if (fTinted)
             {
@@ -540,6 +529,17 @@ static SNO sSelectMaskShader(
             else
             {
                 snoShader = GlobalSNOGet(GLOBALSNO_RACTORGFX_SHADER_MASK);
+            }
+        }
+        else
+        {
+            if (fTinted)
+            {
+                snoShader = GlobalSNOGet(GLOBALSNO_RACTORGFX_SHADER_MASK_SKIN_TINT);
+            }
+            else
+            {
+                snoShader = GlobalSNOGet(GLOBALSNO_RACTORGFX_SHADER_MASK_SKIN);
             }
         }
     }
@@ -1550,8 +1550,8 @@ static float sRenderUpdateActorVisibility(
 }
 
 
-// frame 0x430 vs 0x440 and spill slots follow. Tried: sno-first cache compares, DistanceSquared(cam, wpSort) (fixed sRenderLowPolyShadows math), prefix loop increments; layout unchanged. sRenderLowPolyShadows likewise calls GhostZPass before the main path where the original places it last.
-// NON_MATCHING: 6348 vs 6388 bytes. Same constants; ordered call structure and block placement differ: the original rotates the subobject loop so the mask block (2038-2086) sits first and shares one ACDIsPlayer call between the parent and self paths, ours puts the 1843 GhostZPass branch first and keeps two ACDIsPlayer calls; Cookie condition re-split per rows 1989:17/1989:70/1992:30/1992:42 (flag test first); original branches on (snoZPass == SNO_NONE & fCast), then context, then flag, ours and-merges differently (6348 either way).
+
+
 static void sRenderUpdateActorSubmit(
     RActor * ptRActor,
     const AppearanceDefinition * pdefAppearance,
@@ -1664,7 +1664,7 @@ static void sRenderUpdateActorSubmit(
 
     BOOL fVisible = !fVisibilityCull || (ptRActor->dwVisibilityFlags & (1 << RACTOR_VISIBLE_BIT));
     BOOL fIsBanner = pdefAppearance->tHeader.snoHandle == GlobalSNOGet(GLOBALSNO_PLAYER_BANNER_APPEARANCE);
-    BOOL fCastHighPolyShadow = (eShadowMethod == SHADOWMETHOD_COOKIE_SHADOWS) && (ptRActor->dwVisibilityFlags & (1 << RACTOR_CASTS_SHADOW_BIT)) && (!AppDrawFlagIsSet(APP_DRAW_LOW_POLY_SHADOWS_BIT) || (tStructure.tGeoSets[GEOSET_LOWPOLY].nSubObjectCount == 0));
+    BOOL fCastHighPolyShadow = (ptRActor->dwVisibilityFlags & (1 << RACTOR_CASTS_SHADOW_BIT)) && (eShadowMethod == SHADOWMETHOD_COOKIE_SHADOWS) && (!AppDrawFlagIsSet(APP_DRAW_LOW_POLY_SHADOWS_BIT) || (tStructure.tGeoSets[GEOSET_LOWPOLY].nSubObjectCount == 0));
 
     const ShaderDefinition * pdefLastClearShader = NULL;
     const ShaderDefinition * pdefLastZPassShader = NULL;
@@ -1779,7 +1779,7 @@ static void sRenderUpdateActorSubmit(
 
         SNO snoShaderPrepass = SNO_NONE;
 
-        if ((flAlpha >= 0.999999f) && fDefaultOrHolodeckContext && fVisible)
+        if (fDefaultOrHolodeckContext && fVisible && (flAlpha >= 0.999999f))
         {
             const float flActorPrepassClipDist = 400.0f;
             const float flActorPrepassClipDistSqrd = flActorPrepassClipDist * flActorPrepassClipDist;
@@ -1878,8 +1878,8 @@ static void sRenderUpdateActorSubmit(
                             if (CameraComputeSphereVisibility(tCamera, loc.wsBounds))
                             {
                                 float flDistScoped = tPlane.ContainsPoint(loc.wsBounds.wpCenter);
-                                if ((flDistScoped <= loc.wsBounds.wdRadius + 6.0) &&
-                                    (flDistScoped >= -loc.wsBounds.wdRadius))
+                                if (!(flDistScoped > loc.wsBounds.wdRadius + 6.0) &&
+                                    !(flDistScoped < -loc.wsBounds.wdRadius))
                                 {
                                     sDisplayListSubmitRActorSubObject(ptDisplayListReflection[i], ptRActor, tSubObject, fIsCloth, tRenderable, NULL, 0, &tSkinInfoCache);
                                 }
@@ -1892,92 +1892,92 @@ static void sRenderUpdateActorSubmit(
                     {
                         sDisplayListSubmitRActorSubObject(*ptDisplayListProjected, ptRActor, tSubObject, fIsCloth, tRenderable, NULL, 0, &tSkinInfoCache);
                     }
-                }
 
-                if (snoZPass != SNO_NONE)
-                {
-                    if (pdefLastZPassShader == NULL || snoZPass != pdefLastZPassShader->tHeader.snoHandle)
+                    if (snoZPass != SNO_NONE)
                     {
-
-
-
-
-                        pdefLastZPassShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoZPass);
-                    }
-                    tHeader.pdefShader = pdefLastZPassShader;
-                    sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
-                }
-
-
-                if (ptOwnerRActor == ptRActor && ptOwnerRActor->ptOcclusionHighlighting && SubObjectGfxOcclusionHighlightingIsEnabled())
-                {
-                    SNO snoOcclusionQueryShader = sSelectOcclusionQueryShader(pdefShader);
-                    if (snoOcclusionQueryShader != SNO_NONE)
-                    {
-                        if (pdefLastOccQueryShader == NULL || snoOcclusionQueryShader != pdefLastOccQueryShader->tHeader.snoHandle)
+                        if (pdefLastZPassShader == NULL || snoZPass != pdefLastZPassShader->tHeader.snoHandle)
                         {
 
 
 
 
-                            pdefLastOccQueryShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoOcclusionQueryShader);
+                            pdefLastZPassShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoZPass);
                         }
-                        tHeader.pdefShader = pdefLastOccQueryShader;
-                        tHeader.fUseHighlight = TRUE;
+                        tHeader.pdefShader = pdefLastZPassShader;
                         sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
-                        tHeader.fUseHighlight = FALSE;
                     }
-                }
 
 
-
-                if (!(tSOA.dwFlags & (1 << SUBOBJECTAPPEARANCE_NO_HIGHLIGHT_BIT)))
-                {
-
-
-
-
-                    if (fRActorDrawsHighlighted)
+                    if (ptOwnerRActor == ptRActor && ptOwnerRActor->ptOcclusionHighlighting && SubObjectGfxOcclusionHighlightingIsEnabled())
                     {
-                        SNO snoShaderScoped;
-                        sSelectHighlightShader(ptRActor, fIsCloth, pdefShader, &snoShaderScoped, &tHeader.rgbaColor, pdefShaderMap);
-                        if (snoShaderScoped != SNO_NONE)
+                        SNO snoOcclusionQueryShader = sSelectOcclusionQueryShader(pdefShader);
+                        if (snoOcclusionQueryShader != SNO_NONE)
                         {
-                            if (pdefLastHighlightShader == NULL || snoShaderScoped != pdefLastHighlightShader->tHeader.snoHandle)
+                            if (pdefLastOccQueryShader == NULL || snoOcclusionQueryShader != pdefLastOccQueryShader->tHeader.snoHandle)
                             {
 
 
 
 
-                                pdefLastHighlightShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoShaderScoped);
+                                pdefLastOccQueryShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoOcclusionQueryShader);
                             }
-                            tHeader.pdefShader = pdefLastHighlightShader;
-                            sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
-                            bHasHighlight = TRUE;
-                        }
-                    }
-
-
-
-                    if (ptOwnerRActor->ptOcclusionHighlighting && SubObjectGfxOcclusionHighlightingIsEnabled())
-                    {
-                        SNO snoShaderScoped;
-                        sSelectOccludedShader(ptRActor, fIsCloth, pdefShader, &snoShaderScoped, &tHeader.rgbaColor, fRActorDrawsHighlighted, pdefShaderMap);
-                        if (snoShaderScoped != SNO_NONE)
-                        {
-                            if (pdefLastOccludedShader == NULL || snoShaderScoped != pdefLastOccludedShader->tHeader.snoHandle)
-                            {
-
-
-
-
-                                pdefLastOccludedShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoShaderScoped);
-                            }
-                            tHeader.pdefShader = pdefLastOccludedShader;
+                            tHeader.pdefShader = pdefLastOccQueryShader;
                             tHeader.fUseHighlight = TRUE;
                             sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
                             tHeader.fUseHighlight = FALSE;
-                            bHasHighlight = TRUE;
+                        }
+                    }
+
+
+
+                    if (!(tSOA.dwFlags & (1 << SUBOBJECTAPPEARANCE_NO_HIGHLIGHT_BIT)))
+                    {
+
+
+
+
+                        if (fRActorDrawsHighlighted)
+                        {
+                            SNO snoShaderScoped;
+                            sSelectHighlightShader(ptRActor, fIsCloth, pdefShader, &snoShaderScoped, &tHeader.rgbaColor, pdefShaderMap);
+                            if (snoShaderScoped != SNO_NONE)
+                            {
+                                if (pdefLastHighlightShader == NULL || snoShaderScoped != pdefLastHighlightShader->tHeader.snoHandle)
+                                {
+
+
+
+
+                                    pdefLastHighlightShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoShaderScoped);
+                                }
+                                tHeader.pdefShader = pdefLastHighlightShader;
+                                sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
+                                bHasHighlight = TRUE;
+                            }
+                        }
+
+
+
+                        if (ptOwnerRActor->ptOcclusionHighlighting && SubObjectGfxOcclusionHighlightingIsEnabled())
+                        {
+                            SNO snoShaderScoped;
+                            sSelectOccludedShader(ptRActor, fIsCloth, pdefShader, &snoShaderScoped, &tHeader.rgbaColor, fRActorDrawsHighlighted, pdefShaderMap);
+                            if (snoShaderScoped != SNO_NONE)
+                            {
+                                if (pdefLastOccludedShader == NULL || snoShaderScoped != pdefLastOccludedShader->tHeader.snoHandle)
+                                {
+
+
+
+
+                                    pdefLastOccludedShader = (const ShaderDefinition *)gptGroupDefShader->LockRFast(snoShaderScoped);
+                                }
+                                tHeader.pdefShader = pdefLastOccludedShader;
+                                tHeader.fUseHighlight = TRUE;
+                                sDisplayListSubmitRActorSubObject(dispList, ptRActor, tSubObject, fIsCloth, tRenderable, anRenderableDetailsIndices, 16, &tSkinInfoCache);
+                                tHeader.fUseHighlight = FALSE;
+                                bHasHighlight = TRUE;
+                            }
                         }
                     }
                 }
@@ -1986,10 +1986,10 @@ static void sRenderUpdateActorSubmit(
 
 
 
-            if ((tSubObject.dwFlags & (1 << SUBOBJECT_CASTS_SHADOW)) &&
+            // Inference: the two conditions joined here are computed first, as one value, in the binary; the name is ours.
+            const BOOL fDrawCookie = (snoZPass == SNO_NONE) && fCastHighPolyShadow;
 
-                // Inference: operand split and order from rows 1989:17 (flag test), 1989:70 (&&), 1992:30/42 (== and &&).
-                    snoZPass == SNO_NONE && fCastHighPolyShadow && fDefaultOrHolodeckContext)
+            if ((tSubObject.dwFlags & (1 << SUBOBJECT_CASTS_SHADOW)) && fDefaultOrHolodeckContext && fDrawCookie)
             {
 
                 BOOL fTinted = TagMapGetDWORD(pdefShader->ptPasses->hTagMap, TAG_VS_TINT);
@@ -2019,7 +2019,7 @@ static void sRenderUpdateActorSubmit(
         if (fDefaultOrHolodeckContext)
         {
 
-            if (bAppPrepassFlagEnabled && tHeader.fInPrepass)
+            if (tHeader.fInPrepass && bAppPrepassFlagEnabled)
             {
                 if (pdefLastPrepassShader == NULL || snoShaderPrepass != pdefLastPrepassShader->tHeader.snoHandle)
                 {
@@ -2094,7 +2094,7 @@ static void sRenderUpdateActorSubmit(
     if (!fClearHighlight && fDefaultOrHolodeckContext &&
 
 
-        (eShadowMethod == SHADOWMETHOD_COOKIE_SHADOWS) && (ptRActor->dwVisibilityFlags & (1 << RACTOR_CASTS_SHADOW_BIT)) &&
+        (ptRActor->dwVisibilityFlags & (1 << RACTOR_CASTS_SHADOW_BIT)) && (eShadowMethod == SHADOWMETHOD_COOKIE_SHADOWS) &&
 
 
         AppDrawFlagIsSet(APP_DRAW_LOW_POLY_SHADOWS_BIT) &&
@@ -2150,7 +2150,7 @@ static void sRenderUpdateActorSubmit(
 
 
 
-    if (fDefaultOrHolodeckContext && (bHasShadows || bHasHighlight))
+    if ((bHasShadows || bHasHighlight) && fDefaultOrHolodeckContext)
     {
         Material mat;
         SigmaMemoryClear(&mat, sizeof(mat));
