@@ -5,7 +5,9 @@ every file that includes it. Add checks with tools/layout_asserts.py; list a
 justified exception in config/layout_assert_allowlist.txt with its reason.
 """
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,18 +25,43 @@ def read_allowlist():
     return entries
 
 
+def ignored_headers(root, src):
+    """Headers git ignores, relative to src: build output such as protoc's .pb.h files.
+    A new header that is not ignored is still checked, committed or not."""
+    try:
+        out = subprocess.run(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
+                              "--", str(src)], cwd=root, capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()  # a source archive without git has no build output to skip
+    return {(root / name).relative_to(src).as_posix() for name in out.split("\0") if name.endswith(".h")}
+
+
 class LayoutAssertCoverageTests(unittest.TestCase):
     def test_headers_defining_types_have_layout_asserts(self):
         allowed = read_allowlist()
+        ignored = ignored_headers(L.ROOT, L.SRC)
         missing = []
         for path in sorted(L.SRC.rglob("*.h")):
             rel = path.relative_to(L.SRC).as_posix()
+            if rel in ignored:
+                continue
             text = path.read_text(errors="replace")
             if L.defines_types(text) and not L.has_layout_asserts(text) and rel not in allowed:
                 missing.append(rel)
         self.assertEqual(missing, [], "headers define types but have no layout static_asserts; run "
                          "tools/layout_asserts.py on them or allowlist them with a reason in "
                          f"{ALLOWLIST.relative_to(L.ROOT)}")
+
+    def test_only_ignored_headers_are_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            src = root / "src"
+            src.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / ".gitignore").write_text("*.pb.h\n")
+            (src / "made.pb.h").write_text("struct A { int x; };\n")
+            (src / "new.h").write_text("struct B { int x; };\n")
+            self.assertEqual(ignored_headers(root, src), {"made.pb.h"})
 
     def test_allowlist_entries_are_current_and_justified(self):
         stale = []

@@ -96,3 +96,42 @@ Contrib/Contrib/DemonWare/external/libtomcrypt/upstream-headers/tomcrypt_math.h 
 Contrib/Contrib/DemonWare/external/libtomcrypt/upstream-headers/tomcrypt_pk.h  # pristine upstream header, never edited; the original objects have no DWARF to assert against
 Contrib/Contrib/DemonWare/external/libtomcrypt/upstream-headers/tomcrypt_prng.h  # pristine upstream header, never edited; the original objects have no DWARF to assert against
 Contrib/Contrib/DemonWare/external/libtommath/tommath.h  # pristine upstream header, never edited; the original objects have no DWARF to assert against
+Externals/curl/lib/conncache.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/connect.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/cookie.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/curl_addrinfo.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/curl_hmac.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/curl_md5.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/curl_sasl.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/curl_setup_once.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/file.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/fileinfo.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/formdata.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/ftp.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/hash.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/hostip.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/http.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/http_chunks.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/if2ip.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/imap.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/llist.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/multihandle.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/pingpong.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/pop3.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/rtsp.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/select.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/share.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/sigpipe.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/smb.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/smtp.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/sockaddr.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/splay.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/ssh.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/timeval.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/urldata.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/lib/wildcard.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Externals/curl/siglo/curl_nintendo_resolver.h  # port header written for curl 7.55.1; the only DWARF describes the curl 7.42.1 port
+Externals/curl/siglo/curl_nintendo_socket_posix.h  # port header written for curl 7.55.1; the only DWARF describes the curl 7.42.1 port
+Externals/curl/siglo/curl_nintendo_threads.h  # port header written for curl 7.55.1; the only DWARF describes the curl 7.42.1 port
+Programs/Eris/Outputs/Include/curl/curl.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
+Programs/Eris/Outputs/Include/curl/multi.h  # curl 7.55.1 header, listed in src/Externals/curl/README.md; the only DWARF describes curl 7.42.1
