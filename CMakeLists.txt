@@ -195,7 +195,7 @@ if(MIDDLEWARE_SOURCES)
     file(GLOB_RECURSE LIBTOM_SOURCES CONFIGURE_DEPENDS ${LIBTOM_ROOT}/libtomcrypt/src/*.c ${LIBTOM_ROOT}/libtommath/*.c)
     list(FILTER LIBTOM_SOURCES EXCLUDE REGEX "/(aes_tab|sha224)\\.c$")
     set_source_files_properties(${LIBTOM_SOURCES} PROPERTIES
-        COMPILE_OPTIONS "-O0;-mllvm;-fast-isel=false;-funsigned-char"
+        COMPILE_OPTIONS "-O0;-mllvm;-fast-isel=false;-fno-builtin;-funsigned-char"
         COMPILE_DEFINITIONS "NDEBUG;LTC_SOURCE;ARGTYPE=3;LTC_NO_TEST;LTM_DESC;LTC_NO_CIPHERS;DES;RIJNDAEL;LTC_NO_HASHES;SHA512;SHA384;SHA256;SHA224;SHA1;MD5;TIGER;LTC_NO_PRNGS;YARROW;FORTUNA;YARROW_AES=3;FORTUNA_POOLS=32;FORTUNA_WD=10;XMALLOC=libTomCryptMalloc;XREALLOC=libTomCryptRealloc;XCALLOC=libTomCryptCalloc;XFREE=libTomCryptFree;XQSORT=libTomCryptQsort"
         INCLUDE_DIRECTORIES "${LIBTOM_ROOT}/libtomcrypt/upstream-headers;${LIBTOM_ROOT}/libtommath")
     # ltm.c's original DWARF/assembly records unoptimized code (SRC-4be2d8042a96).

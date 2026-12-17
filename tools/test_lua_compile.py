@@ -14,7 +14,9 @@ CONTRIB = ROOT / 'src/Contrib/Contrib'
 CONFIG = json.loads((ROOT / 'toolchain/lua/config.json').read_text())
 OLDER_LLVM = {'-aarch64-experiment-separate-csr-stack-bump=true',
               '-aarch64-experiment-mov-high-first=true', '-aarch64-experiment-reserve-lr=true',
-              '-aarch64-experiment-fold-free-zext=true', '-aarch64-experiment-no-sext-shift-extract=true'}
+              '-aarch64-experiment-fold-free-zext=true', '-aarch64-experiment-no-sext-shift-extract=true',
+              '-experiment-disable-o0-store-chain=true', '-experiment-keep-o0-shared-trunc=true',
+              '-experiment-void-memcpy-libcall=true'}
 
 
 class LauncherTests(unittest.TestCase):

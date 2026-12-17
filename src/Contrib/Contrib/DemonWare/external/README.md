@@ -25,8 +25,8 @@ Both are public domain (see each `LICENSE`). No file here is edited.
   build.
 - The two static `qsort_helper` functions have different bodies. In 2.7.7 the 480-byte
   `qsort_helper@der_encode_setof.c` compares encoded byte strings via `memcmp` and
-  checks any remaining bytes. The 164-byte helper in `der_encode_set.c` remains
-  `FUN_00c059d8`. Both retain their library classification.
+  checks any remaining bytes. The 164-byte `qsort_helper@der_encode_set.c` compares the
+  tags that `ltc_to_asn1` gives. Both retain their library classification.
 
 ## Layout
 
