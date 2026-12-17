@@ -2811,7 +2811,7 @@ int32 GetIndexFromWeeklyChallengeLeaderboardId(
 #line 3000 "X/Client/UserInterface/Console/UIConsoleLeaderboards.cpp"
 // Inference: DWARF initial values are scope/index -1 and hardcore FALSE; decoded cases reconstruct the assignments and final validity guard.
 // The Greater Rift conversions at 0x710018fc78 and 0x710018fc98 call these out of line.
-extern "C" int32 sub_7100191e50(int64 nLeaderboardId);
+extern "C" int32 GetGreaterRiftFilterIndexFromLeaderboardId(int64 nLeaderboardId);
 extern "C" int32 sub_7100191ef0(int32 nIndex, int32 nCategory, BOOL bHardcore, BOOL bSolo);
 
 int32 ConvertLeaderboardAndScopeToGameKey(
@@ -2851,7 +2851,7 @@ int32 ConvertLeaderboardAndScopeToGameKey(
     }
     // Inference: DWARF local is int32 while the helper accepts CurrentTab; value comes only from the original enumerators above.
     if (nScopeKey == CURRENT_TAB_GREATER_RIFTS)
-        return sub_7100191ef0(nLeaderboardKey, sub_7100191e50(nLeaderboardId), bHardcore, bSolo);
+        return sub_7100191ef0(nLeaderboardKey, GetGreaterRiftFilterIndexFromLeaderboardId(nLeaderboardId), bHardcore, bSolo);
     return MakeGameKey(static_cast<CurrentTab>(nScopeKey), nLeaderboardKey, bHardcore, bSolo);
 }
 } }

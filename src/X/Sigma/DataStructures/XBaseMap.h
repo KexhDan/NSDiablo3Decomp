@@ -25,20 +25,20 @@
 
 template <typename ARG_KEY>
 inline uint32 XHashKey(ARG_KEY key) {
-    // The spelling of this body is inferred: the binary hashes the low four bytes of the key with
-    // straight-line statements on lines 35-42; only the local `hash` is in the DWARF.
-    uint32 dwKey = (uint32)(size_t)key;
+    // Inference: read the four bytes of the low word in order. In 0x71002617e0
+    // the two hashes use bytes 0..3 and 4..7 of a single CachedCategoryId load.
+    const uint32 dwKey = (uint32)(size_t)key;
+    const uint8 *bytes = reinterpret_cast<const uint8 *>(&dwKey);
     uint32 hash = 0x811C9DC5;
 
 
-
-    hash ^= dwKey & 0xFF;
+    hash ^= bytes[0];
     hash *= 0x01000193;
-    hash ^= (dwKey >> 8) & 0xFF;
+    hash ^= bytes[1];
     hash *= 0x01000193;
-    hash ^= (dwKey >> 16) & 0xFF;
+    hash ^= bytes[2];
     hash *= 0x01000193;
-    hash ^= (dwKey >> 24) & 0xFF;
+    hash ^= bytes[3];
     hash *= 0x01000193;
 
     return hash;
