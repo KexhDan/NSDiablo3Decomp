@@ -138,7 +138,6 @@ void AccountDefinition_SerializeAttributes(ActorCommonData &, D3::AttributeSeria
 void SPlayerExportDeliveredRewards(const Player &, D3::Account::DeliveredRewards *);
 namespace SHero {
 
-// NON_MATCHING: same size; register allocation only (the original spills x21+0x60 to [sp,#0x28] at the first call, ours keeps it in x25 and spills it later), with the stack and branch offsets that follow.
 BOOL Save(
     Player & tPlayer,
     PlayerSaveData & tSaveData,
@@ -251,6 +250,15 @@ enum DataPersistFlags { DPF_DIRTY_PERSIST = 0, DPF_DIRTY_CLIENTSYNC = 1, DPF_PER
 
 
 namespace SHero {
+
+// Inference: local helper for exporting the reward history.
+static inline void sExportQuestRewardHistory(
+    const HeroStateData & state,
+    D3::Hero::SavedDefinition & dest)
+{
+    for (int32 i = 0; i < state.nNumQuestRewardEntries; ++i)
+        state.tQuestRewardHistory[i].Export(*dest.add_quest_reward_history());
+}
 
 static void sComposeHeroDefinition(
     Player & tPlayer,
@@ -377,15 +385,7 @@ static void sComposeHeroDefinition(
         }
 
 
-
-
-
-
-
-        for (int32 i = 0; i < tPlayer.tHeroStateData.nNumQuestRewardEntries; ++i)
-        {
-            tPlayer.tHeroStateData.tQuestRewardHistory[i].Export(*tSavedDefinition.add_quest_reward_history());
-        }
+        sExportQuestRewardHistory(tPlayer.tHeroStateData, tSavedDefinition);
 
 
 
