@@ -2320,7 +2320,7 @@ static SNO sSelectShader(
         fUsingFadeShader = TRUE;
     else
         fUsingFadeShader = FALSE;
-    snoShader = fUsingFadeShader ? tSubObjectState.snoFadeShader : tSubObjectState.snoDefaultShader;
+    snoShader = !fUsingFadeShader ? tSubObjectState.snoDefaultShader : tSubObjectState.snoFadeShader;
 
     return snoShader;
 }
@@ -2485,7 +2485,7 @@ static BOOL sSelectPrepassShader(
     const float flAlpha,
     const ShaderDefinition * pdefShader)
 {
-    if ((flAlpha >= 0.999999f || tSubObject.nFadeGroup == FADE_DONT_FADE) &&
+    if (!(flAlpha < 0.999999f && tSubObject.nFadeGroup != FADE_DONT_FADE) &&
 
         pdefShader->nPassCount == 1)
     {
@@ -2711,10 +2711,11 @@ static void sCScenesRenderSubObject(
         ((tSubObject.dwFlags & (1 << SUBOBJECT_NOT_WALKABLE_BIT)) || TagMapGetInt(tSOA.hTagMapMasterMaterial, TAG_APPEARANCE_FORCE_NONWALKABLE)))
         return;
 
-
-
+    // Inference: +0xb94 and +0xb9c supply the alpha and group tested again at +0x117c and +0x1184.
+    const float flAlpha = tCSceneSubObject.flAlpha;
+    const int32 nFadeGroup = tSubObject.nFadeGroup;
     BOOL fUsingFadeShader;
-    SNO snoShader = sSelectShader(tSOA, tSubObject, tCSceneSubObject.flAlpha, ptCScene, tSubObjectState, fUsingFadeShader);
+    SNO snoShader = sSelectShader(tSOA, tSubObject, flAlpha, ptCScene, tSubObjectState, fUsingFadeShader);
 
 
 
@@ -2787,8 +2788,8 @@ static void sCScenesRenderSubObject(
     if (!(tSubObject.dwFlags & ((1 << SUBOBJECT_EDGE_GEOMETRY_BIT) | (1 << SUBOBJECT_PACK_GEOMETRY_BIT)))) {
 
         ptEntry = &tSubObject.ptPostprocessed->tVBEntry;
-        ptEntryIB = &tSubObject.ptPostprocessed->tIBEntry;
         tDetails.tAppearance.ptEntry = ptEntry;
+        ptEntryIB = &tSubObject.ptPostprocessed->tIBEntry;
         tDetails.tAppearance.ptEntryIB = ptEntryIB;
 
 
@@ -2798,12 +2799,13 @@ static void sCScenesRenderSubObject(
 
 
         ptEntry = &tSubObject.ptPostprocessed->tPackVBEntry;
+        tDetails.tAppearance.ptEntry = ptEntry;
         ptEntryIB = &tSubObject.ptPostprocessed->tIBEntry;
-        tDetails.tAppearance.ptEntry = ptEntry; tDetails.tAppearance.ptEntryIB = ptEntryIB;
+        tDetails.tAppearance.ptEntryIB = ptEntryIB;
     } else if (tSubObject.dwFlags & (1 << SUBOBJECT_PACK_SKIN_BIT)) {
         ptEntry = &tSubObject.ptPostprocessed->tVBEntry;
-        ptEntryIB = &tSubObject.ptPostprocessed->tIBEntry;
         tDetails.tAppearance.ptEntry = ptEntry;
+        ptEntryIB = &tSubObject.ptPostprocessed->tIBEntry;
         tDetails.tAppearance.ptEntryIB = ptEntryIB;
     }
     tDetails.tAppearance.snoAppearance = pdefAppearance->tHeader.snoHandle;
@@ -2823,7 +2825,7 @@ static void sCScenesRenderSubObject(
     tHeader.nGroup = tSubObject.nFadeGroup * 2;
 
 
-    float flDist = Vector3D::DistanceSquared(tCSceneSubObject.wsBounds.wpCenter, cam.cmState.transform.wp);
+    float flDist = Vector3D::DistanceSquared(cam.cmState.transform.wp, tCSceneSubObject.wsBounds.wpCenter);
     tHeader.SetDist(flDist);
     tHeader.fIsWall = TRUE;
     tHeader.SetRect(tCSceneSubObject.rect2DWorld);
@@ -2898,14 +2900,15 @@ static void sCScenesRenderSubObject(
 
         tStencilDetails.tAppearance.pdefAppearance = pdefAppearance;
 
-        sRenderSubmitStencilBounds(dispList, tStencilRenderable, nSubObjectIndex);
+        sRenderSubmitStencilBounds(dispList, tStencilRenderable, tDetails.tAppearance.nSubObjectIndex);
     }
 
 
 
-    if (tCSceneSubObject.fVisible && fUsingFadeShader && tSubObject.nFadeGroup != FADE_DONT_FADE &&
-
-        tCSceneSubObject.flAlpha >= 0.000001f)
+    // +0x1174 and +0x1190 read visibility and alpha again after the shadow submissions.
+    const BOOL fVisible = tCSceneSubObject.fVisible;
+    if (tCSceneSubObject.flAlpha >= 0.000001f && nFadeGroup != FADE_DONT_FADE &&
+        flAlpha < 0.999999f && fVisible)
     {
 
 
@@ -2916,7 +2919,7 @@ static void sCScenesRenderSubObject(
         dispList.SubmitRenderableHeader(tHeader, nDefaultRenderableIndex);
     }
 
-    if (bAppPrepassFlagEnabled && tHeader.fInPrepass)
+    if (tHeader.fInPrepass && bAppPrepassFlagEnabled)
     {
         tHeader.pdefShader = pdefShaderPrepass;
         dispList.SubmitRenderableHeader(tHeader, nDefaultRenderableIndex);
@@ -3459,7 +3462,6 @@ static void sCScenesUpdate(
 
 
 
-// NON_MATCHING: 4688/4696 bytes; fade tests now fade-group-first (2319/2815/2852 columns); 2906 still bitwise in ours (original: fVisible, alpha, saved fade group) and subobjects indexed by offset.
 void CScenesRenderUpdate(
     RWindow & tRWindow,
     const float flDeltaTime,
