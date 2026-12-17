@@ -568,8 +568,15 @@ choice could only give a private variable another name. All of these must hold:
 - only that function uses it in the original, and only the same function does in the linked build;
 - both have the same size and starting contents, and hold no pointer. The original has no recorded
   size, so the size of the rebuilt one is compared;
-- the function matches otherwise, and this is the only address it leaves unverified. With two, nothing
-  tells which is which, so both stay unverified.
+- the function matches otherwise, and this is the only address it leaves unverified, or it leaves
+  several and they pass as a group.
+
+For a group, every address the function leaves unverified must be in it, each must pass the first two
+tests alone, and all must lie at one distance from the rebuilt variables. That keeps their order and
+spacing, so no two can trade places. Once named, the checker compares every use with its own variable,
+so code that used one variable where the original uses another would fail. What stays open is only
+what the original called them. Without the one distance, nothing tells which is which, and all stay
+unverified.
 
 `tools/private_data.py` checks this. It follows the addresses a function forms along every path,
 through calls, indirect jumps and pointers the code loads. When it is not sure, it counts a use. It
