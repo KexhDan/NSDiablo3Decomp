@@ -325,6 +325,32 @@ class SwitchTests(unittest.TestCase):
                 ('original moved on', {5: 0x91001108}, 'mismatch'),
                 ('index added instead', {7: 0x8B090108}, 'mismatch')))
 
+    def test_base_copied_after_loading_the_entry(self):
+        # ldrsw x10,[x8,x9,lsl #2]; ...; mov x11,x8; mov w8,#6;
+        # add x11,x10,x11; mov w10,#10; br x11
+        copy, reuse = 0xAA0803EB, 0x528000C8
+        self.check_layouts(lambda at: [
+            0x7100041F, 0x54000168, 0x2A0003E9, 0xB8A9790A,
+            0xAA0003F4, copy, reuse, 0x8B0B014B, 0x5280014A, 0xD61F0160,
+            common.RET, common.RET, common.RET], (48, 52), (
+                ('reuse after copy', {}, 'ok'),
+                ('low half', {7: 0x2A0803EB}, 'mismatch'),
+                ('too late', {7: reuse, 8: copy}, 'mismatch'),
+                ('wrong source', {7: 0xAA0103EB}, 'mismatch'),
+                ('second copy', {6: copy}, 'mismatch'),
+                ('base overwritten first', {6: reuse}, 'mismatch'),
+                ('entry replaces base', {5: 0xB8A97908, 9: 0x8B0B010B}, 'mismatch'),
+                ('signed load overwrites base', {6: 0xB9800028}, 'mismatch'),
+                ('entry overwritten', {8: 0x528000CA}, 'mismatch'),
+                ('copy overwritten', {8: 0x528000CB}, 'mismatch'),
+                ('different add', {9: 0x8B0B012B}, 'mismatch'),
+                ('shifted add', {9: 0x8B0B054B}, 'mismatch'),
+                ('wrong scale', {5: 0xB8A9690A}, 'mismatch'),
+                ('target overwritten', {10: 0x5280014B}, 'mismatch'),
+                ('side entry at copy', {12: 0x17FFFFFB}, 'mismatch'),
+                ('side entry at add', {12: 0x17FFFFFD}, 'mismatch'),
+                ('unbounded index', {4: 0x2A0103E9}, 'mismatch')))
+
     def test_guard_behind_the_taken_edge_of_another_branch(self):
         # +8: cmp w0,#1; cbz w1,+20; ret; b.hi +48; mov w9,w0; ldrsw; add; br
         self.check_layouts(lambda at: [
