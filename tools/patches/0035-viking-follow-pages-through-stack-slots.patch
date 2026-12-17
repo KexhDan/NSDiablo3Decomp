@@ -1,0 +1,538 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index 5034dfe..f564bbe 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -3,7 +3,7 @@ use capstone as cs;
+ use cs::arch::arm64::{Arm64Insn, Arm64Operand, Arm64OperandType};
+ use lazy_init::Lazy;
+ use rustc_hash::FxHashMap;
+-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+ use std::convert::TryInto;
+ use std::path::{Path, PathBuf};
+ 
+@@ -14,6 +14,8 @@ use data_references::{Access, Evidence, Image};
+ mod data_references;
+ #[path = "jump_tables.rs"]
+ mod jump_tables;
++#[path = "spills.rs"]
++mod spills;
+ #[path = "tail_calls.rs"]
+ mod tail_calls;
+ #[path = "value_tables.rs"]
+@@ -337,6 +339,10 @@ struct FlowNode {
+     generated: Option<(cs::RegId, (u64, u64))>,
+     // `mov xD, xS`, identical on both sides: xD receives whatever pair xS holds.
+     copied: Option<(cs::RegId, u8)>,
++    // The register that a 64-bit load fills, identical on both sides.
++    loaded: Option<cs::RegId>,
++    // SP or x29 is among the operands on either side.
++    mentions_frame: bool,
+     unknown_successors: bool,
+ }
+ 
+@@ -389,6 +395,17 @@ fn pair_flow(
+         };
+         for insn in [i1, i2] {
+             let detail = cs.insn_detail(insn).or_else(translate_cs_error)?;
++            let arch = detail.arch_detail();
++            let operands = arch.arm64().unwrap().operands_ref();
++            node.mentions_frame |= operands.iter().any(|op| {
++                let reg = match Arm64Operand::from(op).op_type {
++                    Arm64OperandType::Reg(reg) => Some(reg),
++                    Arm64OperandType::Mem(mem) => Some(mem.base()),
++                    _ => None,
++                };
++                let name = reg.and_then(|reg| cs.reg_name(reg));
++                name.map_or(false, |name| matches!(name.as_str(), "sp" | "wsp" | "fp" | "x29" | "w29"))
++            });
+             for &reg in detail.regs_write() {
+                 if let Some(number) = gpr_number(cs, reg) {
+                     node.killed.insert(number);
+@@ -450,6 +467,15 @@ fn pair_flow(
+                 node.copied = Some((reg, source));
+             }
+         }
++        // LDR and LDUR of a whole general register, for reloads from the stack.
++        let plain_load = word & 0xffc0_0000 == 0xf940_0000 || word & 0xffe0_0c00 == 0xf840_0000;
++        if word == ours && plain_load {
++            let d1 = cs.insn_detail(i1).or_else(translate_cs_error)?;
++            let a1 = d1.arch_detail();
++            let op1 = a1.arm64().unwrap().operands_ref();
++            let reg = Arm64Operand::from(&op1[0]).op_type.reg();
++            node.loaded = (gpr_number(cs, reg) == Some(dest)).then(|| reg);
++        }
+         if let Some(target) = direct_branch_target(word, addr) {
+             if original.get_addr_range().contains(&target) && (target - original.addr) % 4 == 0 {
+                 node.successors
+@@ -496,6 +522,13 @@ fn pair_flow(
+                 .then(|| (original.addr + at as u64 * 4, size))
+         })
+         .collect();
++    // The frame is followed in the original. Every instruction that can touch it
++    // must be the same in both, so the answer holds for the rebuilt code too.
++    let mentions: Vec<bool> = nodes.iter().map(|node| node.mentions_frame).collect();
++    let same_frame = (0..count).all(|at| !mentions[at] || left_words[at] == right_words[at]);
++    let spills = same_frame.then(|| spills::find(&left_words, &mentions, &nodes));
++    // Pages in stack slots, by offset from SP at the entry.
++    let mut slots: Vec<BTreeMap<i64, (u64, u64)>> = vec![BTreeMap::new(); count];
+     let mut entries: Vec<Option<PairSnapshot>> = vec![None; count];
+     let mut work = VecDeque::new();
+     if count > 0 {
+@@ -511,6 +544,23 @@ fn pair_flow(
+             });
+         }
+         let mut output = entries[index].as_ref().unwrap().clone();
++        let mut stored = slots[index].clone();
++        let mut reloaded = None;
++        if let Some(spills) = &spills {
++            if let Some((slot, source)) = spills.stores[index] {
++                // Anything but a page leaves the slot without evidence.
++                let pages = output
++                    .iter()
++                    .find(|(held, _)| gpr_number(cs, **held) == Some(source))
++                    .map(|(_, &pages)| pages);
++                stored.remove(&slot);
++                stored.extend(pages.map(|pages| (slot, pages)));
++            }
++            if let (Some((slot, _)), Some(reg)) = (spills.loads[index], node.loaded) {
++                reloaded = stored.get(&slot).map(|&pages| (reg, pages));
++            }
++            stored.retain(|&slot, _| spills.sp[index].map_or(false, |sp| sp <= slot));
++        }
+         // Read the source before the destination is killed.
+         let copied = node.copied.and_then(|(reg, source)| {
+             output
+@@ -524,16 +574,19 @@ fn pair_flow(
+         if let Some((reg, pages)) = node.generated {
+             output.insert(reg, pages);
+         }
+-        if let Some((reg, pages)) = copied {
++        if let Some((reg, pages)) = copied.or(reloaded) {
+             output.insert(reg, pages);
+         }
+         for &target in &node.successors {
+             let changed = if let Some(old) = &mut entries[target] {
+                 let before = old.len();
+                 old.retain(|reg, pages| output.get(reg) == Some(pages));
+-                before != old.len()
++                let kept = slots[target].len();
++                slots[target].retain(|slot, pages| stored.get(slot) == Some(pages));
++                before != old.len() || kept != slots[target].len()
+             } else {
+                 entries[target] = Some(output.clone());
++                slots[target] = stored.clone();
+                 true
+             };
+             if changed {
+diff --git a/viking/src/spills.rs b/viking/src/spills.rs
+new file mode 100644
+index 0000000..881fec6
+--- /dev/null
++++ b/viking/src/spills.rs
+@@ -0,0 +1,405 @@
++//! Pages kept in a stack slot.
++//!
++//! Unoptimised code forms the page of a table once with ADRP, stores it on the
++//! stack around calls and loads it back before every use. A bare page, without
++//! the low bits that the next instruction adds, is never a value of the source
++//! program. Such a slot is the compiler's own, and no pointer leads to it.
++//!
++//! That is not taken on trust. A slot counts only when, in the whole function,
++//!   * the offset of SP from its value at the entry is known at every access to
++//!     the frame, and so is the offset of x29 where x29 is the base,
++//!   * exactly one instruction writes any byte of the slot through SP or x29,
++//!     and it is a plain 64-bit STR or STUR,
++//!   * every other stack address that the function forms lies above the slot, and
++//!   * SP and x29 are used in no way that this file does not know.
++//! The flow analysis then requires the store on every path to the load.
++use super::FlowNode;
++use std::collections::{BTreeSet, VecDeque};
++
++/// The value of x29.
++#[derive(Clone, Copy, Debug, PartialEq)]
++enum Pointer {
++    /// Still the caller's: says nothing about this frame.
++    Caller,
++    /// This far from SP at the entry.
++    Frame(i64),
++    Unknown,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++struct Frame {
++    sp: Option<i64>,
++    fp: Pointer,
++}
++
++impl Frame {
++    fn meet(self, other: Frame) -> Frame {
++        Frame {
++            sp: if self.sp == other.sp { self.sp } else { None },
++            fp: if self.fp == other.fp { self.fp } else { Pointer::Unknown },
++        }
++    }
++
++    fn base(&self, register: u32) -> Option<i64> {
++        match (register, self.fp) {
++            (31, _) => self.sp,
++            (29, Pointer::Frame(offset)) => Some(offset),
++            _ => None,
++        }
++    }
++
++    fn set(&mut self, register: u32, value: Option<i64>) {
++        match register {
++            31 => self.sp = value,
++            29 => self.fp = value.map_or(Pointer::Unknown, Pointer::Frame),
++            _ => {}
++        }
++    }
++}
++
++/// What one instruction does to the frame, apart from moving SP and x29.
++#[derive(Clone, Copy, Debug, PartialEq)]
++enum Effect {
++    Nothing,
++    /// Writes these bytes: first, end.
++    Write(i64, i64),
++    /// Writes the slot from a general register with a plain 64-bit store.
++    Spill(i64, u8),
++    /// Reads the slot into a general register with a plain 64-bit load.
++    Reload(i64, u8),
++    /// Forms the address of something in the frame.
++    Address(i64),
++    /// Not understood: proves nothing about any slot.
++    Unknown,
++}
++
++#[derive(Default)]
++pub struct Spills {
++    /// For each instruction, the slot and the register it stores there.
++    pub stores: Vec<Option<(i64, u8)>>,
++    /// For each instruction, the slot and the register it loads from there.
++    pub loads: Vec<Option<(i64, u8)>>,
++    /// SP after each instruction. Slots below it are gone.
++    pub sp: Vec<Option<i64>>,
++}
++
++fn sext(value: u32, bits: u32) -> i64 {
++    ((value << (32 - bits)) as i32 >> (32 - bits)) as i64
++}
++
++/// `mentions` says whether the disassembler lists SP or x29 among the operands.
++fn step(frame: &mut Frame, word: u32, mentions: bool) -> Effect {
++    let (rd, rn) = (word & 31, (word >> 5) & 31);
++    let on_frame = rn == 31 || rn == 29;
++    // x29 as data is harmless only while it is the caller's.
++    let leaks = |frame: &Frame, register: u32| register == 29 && frame.fp != Pointer::Caller;
++
++    // ADD and SUB immediate.
++    if word & 0x1f00_0000 == 0x1100_0000 {
++        let flags = (word >> 29) & 1 == 1;
++        let shift = if (word >> 22) & 1 == 1 { 12 } else { 0 };
++        let imm = (((word >> 10) & 0xfff) as i64) << shift;
++        let delta = if (word >> 30) & 1 == 1 { -imm } else { imm };
++        let value = if word >> 31 == 1 { frame.base(rn).map(|base| base + delta) } else { None };
++        // Register 31 is SP as a destination too, unless the flags are set.
++        if rd == 29 || (rd == 31 && !flags) {
++            let known = value.is_some() && !flags;
++            frame.set(rd, if known { value } else { None });
++            return if known || rd == 29 { Effect::Nothing } else { Effect::Unknown };
++        }
++        if !on_frame {
++            return Effect::Nothing;
++        }
++        return value.map_or(Effect::Unknown, Effect::Address);
++    }
++
++    // Loads and stores of a pair.
++    if word & 0x3a00_0000 == 0x2800_0000 {
++        let (vector, opc) = ((word >> 26) & 1 == 1, word >> 30);
++        let size: i64 = if vector { 4 << opc } else if opc == 2 { 8 } else { 4 };
++        let mode = (word >> 23) & 3;
++        let rt2 = (word >> 10) & 31;
++        return access(
++            frame,
++            Access {
++                rn,
++                offset: sext((word >> 15) & 0x7f, 7) * size,
++                before: mode != 1,
++                writeback: mode == 1 || mode == 3,
++                bytes: 2 * size,
++                load: (word >> 22) & 1 == 1,
++                data: if vector { [None, None] } else { [Some(rd), Some(rt2)] },
++                plain: None,
++            },
++        );
++    }
++
++    // Loads and stores of one register.
++    if word & 0x3a00_0000 == 0x3800_0000 {
++        let (vector, size, opc) = ((word >> 26) & 1 == 1, word >> 30, (word >> 22) & 3);
++        let bytes: i64 = if vector && opc & 2 == 2 { 16 } else { 1 << size };
++        let load = if vector { opc & 1 == 1 } else { opc != 0 };
++        let scaled = (word >> 24) & 1 == 1;
++        let mode = (word >> 10) & 3;
++        if !scaled && (word >> 21) & 1 == 1 {
++            // Register offset, or an atomic operation.
++            let index = (word >> 16) & 31;
++            let stored = !vector && (!load || mode != 2) && leaks(frame, rd);
++            if leaks(frame, index) || stored || (on_frame && (!load || mode != 2)) {
++                return Effect::Unknown;
++            }
++            if !vector && rd == 29 {
++                frame.fp = Pointer::Unknown;
++            }
++            return Effect::Nothing;
++        }
++        let offset = if scaled {
++            ((word >> 10) & 0xfff) as i64 * bytes
++        } else {
++            sext((word >> 12) & 0x1ff, 9)
++        };
++        let moves = !scaled && mode & 1 == 1;
++        let wide = !vector && size == 3 && opc < 2 && rd != 31;
++        return access(
++            frame,
++            Access {
++                rn,
++                offset,
++                before: scaled || mode != 1,
++                writeback: moves,
++                bytes,
++                load,
++                data: [(!vector).then(|| rd), None],
++                plain: (wide && (scaled || mode == 0)).then(|| rd as u8),
++            },
++        );
++    }
++
++    // Everything else: branches, arithmetic, exclusive and structure accesses.
++    if mentions {
++        Effect::Unknown
++    } else {
++        Effect::Nothing
++    }
++}
++
++struct Access {
++    rn: u32,
++    offset: i64,
++    // The offset applies before the access, not after it.
++    before: bool,
++    writeback: bool,
++    bytes: i64,
++    load: bool,
++    data: [Option<u32>; 2],
++    // The register of a 64-bit access without writeback.
++    plain: Option<u8>,
++}
++
++fn access(frame: &mut Frame, access: Access) -> Effect {
++    let base = frame.base(access.rn);
++    // x29 that is known to be something else is an ordinary base register.
++    let on_frame = access.rn == 31 || access.rn == 29;
++    let stores_pointer = !access.load
++        && frame.fp != Pointer::Caller
++        && access.data.iter().any(|&register| register == Some(29));
++    if access.writeback {
++        frame.set(access.rn, base.map(|base| base + access.offset));
++    }
++    if access.load && access.data.iter().any(|&register| register == Some(29)) {
++        frame.fp = Pointer::Unknown;
++    }
++    if stores_pointer {
++        return Effect::Unknown;
++    }
++    if !on_frame {
++        return Effect::Nothing;
++    }
++    let Some(base) = base else {
++        return Effect::Unknown;
++    };
++    let address = if access.before { base + access.offset } else { base };
++    match (access.load, access.plain) {
++        (true, Some(register)) => Effect::Reload(address, register),
++        (true, None) => Effect::Nothing,
++        (false, Some(register)) => Effect::Spill(address, register),
++        (false, None) => Effect::Write(address, address + access.bytes),
++    }
++}
++
++pub fn find(words: &[u32], mentions: &[bool], nodes: &[FlowNode]) -> Spills {
++    let count = words.len();
++    let none = || Spills {
++        stores: vec![None; count],
++        loads: vec![None; count],
++        sp: vec![None; count],
++    };
++    if count == 0 || nodes.iter().any(|node| node.unknown_successors) {
++        return none();
++    }
++    let mut frames: Vec<Option<Frame>> = vec![None; count];
++    frames[0] = Some(Frame { sp: Some(0), fp: Pointer::Caller });
++    let mut work = VecDeque::new();
++    work.push_back(0);
++    while let Some(at) = work.pop_front() {
++        let mut frame = frames[at].unwrap();
++        step(&mut frame, words[at], mentions[at]);
++        for &next in nodes[at].successors.iter().filter(|&&next| next < count) {
++            let met = frames[next].map_or(frame, |old| old.meet(frame));
++            if frames[next] != Some(met) {
++                frames[next] = Some(met);
++                work.push_back(next);
++            }
++        }
++    }
++
++    let mut result = none();
++    let (mut writes, mut lowest) = (Vec::new(), i64::MAX);
++    for at in 0..count {
++        let Some(mut frame) = frames[at] else {
++            // Code that is only entered another way, such as a landing pad.
++            let mut nowhere = Frame { sp: None, fp: Pointer::Unknown };
++            if step(&mut nowhere, words[at], mentions[at]) != Effect::Nothing {
++                return none();
++            }
++            continue;
++        };
++        let below = frame.sp;
++        match step(&mut frame, words[at], mentions[at]) {
++            Effect::Nothing => {}
++            Effect::Write(first, end) => writes.push((first, end)),
++            Effect::Spill(slot, register) => {
++                writes.push((slot, slot + 8));
++                if below.map_or(false, |sp| sp <= slot) {
++                    result.stores[at] = Some((slot, register));
++                }
++            }
++            Effect::Reload(slot, register) => result.loads[at] = Some((slot, register)),
++            Effect::Address(address) => lowest = lowest.min(address),
++            Effect::Unknown => return none(),
++        }
++        result.sp[at] = frame.sp;
++    }
++    let private: BTreeSet<i64> = result
++        .stores
++        .iter()
++        .flatten()
++        .map(|&(slot, _)| slot)
++        .filter(|&slot| {
++            let writers = writes.iter().filter(|&&(first, end)| first < slot + 8 && slot < end);
++            writers.count() == 1 && slot + 8 <= lowest
++        })
++        .collect();
++    for access in result.stores.iter_mut().chain(result.loads.iter_mut()) {
++        if access.map_or(false, |(slot, _)| !private.contains(&slot)) {
++            *access = None;
++        }
++    }
++    result
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const SUB_SP: u32 = 0xd100_83ff; // sub sp, sp, #32
++    const SPILL: u32 = 0xf900_07e8; // str x8, [sp, #8]
++    const RELOAD: u32 = 0xf940_07e8; // ldr x8, [sp, #8]
++    const CALL: u32 = 0x9400_0100;
++    const ADD_SP: u32 = 0x9100_83ff; // add sp, sp, #32
++    const RET: u32 = 0xd65f_03c0;
++
++    fn line(words: &[u32]) -> Vec<FlowNode> {
++        (0..words.len())
++            .map(|at| FlowNode {
++                successors: if at + 1 < words.len() { vec![at + 1] } else { vec![] },
++                ..FlowNode::default()
++            })
++            .collect()
++    }
++
++    fn kept(words: &[u32]) -> bool {
++        let found = find(words, &vec![false; words.len()], &line(words));
++        let stores = found.stores.iter().flatten().count();
++        let loads = found.loads.iter().flatten().count();
++        stores > 0 && loads > 0
++    }
++
++    /// The good sequence, with `extra` between the store and the load.
++    fn with(extra: u32) -> bool {
++        kept(&[SUB_SP, SPILL, CALL, extra, RELOAD, ADD_SP, RET])
++    }
++
++    #[test]
++    fn one_store_and_a_load() {
++        assert!(kept(&[SUB_SP, SPILL, CALL, RELOAD, ADD_SP, RET]));
++    }
++
++    #[test]
++    fn a_second_writer_ends_the_proof() {
++        assert!(!with(0xf900_07e9)); // str x9, [sp, #8]
++        assert!(!with(0xb900_0fe9)); // str w9, [sp, #12]
++        assert!(!with(0x3900_23e9)); // strb w9, [sp, #8]
++        assert!(!with(0xa900_27e9)); // stp x9, x9, [sp]
++        assert!(!with(0x3d80_03e0)); // str q0, [sp]
++        assert!(with(0xf900_0be9)); // str x9, [sp, #16]
++        assert!(with(0xf900_03e9)); // str x9, [sp]
++        assert!(with(0xf900_0509)); // str x9, [x8, #8]
++    }
++
++    #[test]
++    fn a_writer_after_the_load_counts_too() {
++        assert!(!kept(&[SUB_SP, SPILL, RELOAD, 0xf900_07e9, ADD_SP, RET]));
++    }
++
++    #[test]
++    fn writes_through_the_frame_pointer_are_seen() {
++        let moved = 0x9100_03fd; // mov x29, sp
++        let set = |store| kept(&[SUB_SP, moved, SPILL, store, RELOAD, ADD_SP, RET]);
++        assert!(!set(0xf900_07a9)); // str x9, [x29, #8]
++        assert!(set(0xf900_0ba9)); // str x9, [x29, #16]
++        assert!(!set(0xf900_0bfd)); // str x29, [sp, #16]
++    }
++
++    #[test]
++    fn other_stack_addresses_must_lie_above_the_slot() {
++        assert!(with(0x9100_43e0)); // add x0, sp, #16
++        assert!(!with(0x9100_23e0)); // add x0, sp, #8
++        assert!(!with(0x9100_03e0)); // mov x0, sp
++        assert!(!with(0xf829_6be9)); // str x9, [sp, x9]
++    }
++
++    #[test]
++    fn an_unknown_stack_pointer_ends_the_proof() {
++        assert!(!with(0x9100_011f)); // mov sp, x8
++        let words = [SUB_SP, SPILL, 0xcb29_63ff, RELOAD, RET]; // sub sp, sp, x9
++        let found = find(&words, &[false, false, true, false, false], &line(&words));
++        assert!(found.stores.iter().flatten().next().is_none());
++    }
++
++    #[test]
++    fn a_slot_follows_the_stack_pointer() {
++        // The same slot after SP moved, and another one at the same distance.
++        let moved = [SUB_SP, SPILL, SUB_SP, 0xf940_17e8, ADD_SP, ADD_SP, RET];
++        assert!(kept(&moved)); // ldr x8, [sp, #40]
++        assert!(!kept(&[SUB_SP, SPILL, SUB_SP, RELOAD, ADD_SP, ADD_SP, RET]));
++    }
++
++    #[test]
++    fn paths_that_disagree_about_the_stack_prove_nothing() {
++        let words = [SUB_SP, 0x3400_0048, SUB_SP, SPILL, RELOAD, RET]; // cbz w8, +8
++        let mut nodes = line(&words);
++        nodes[1].successors.push(3);
++        let found = find(&words, &[false; 6], &nodes);
++        assert!(found.stores.iter().flatten().next().is_none());
++    }
++
++    #[test]
++    fn unreached_code_that_uses_the_stack_ends_the_proof() {
++        let words = [SUB_SP, SPILL, RELOAD, ADD_SP, RET, 0xf900_07e9];
++        let mut nodes = line(&words);
++        nodes[4].successors.clear();
++        let found = find(&words, &[false; 6], &nodes);
++        assert!(found.stores.iter().flatten().next().is_none());
++    }
++}

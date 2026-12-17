@@ -114,6 +114,31 @@ class DataReferenceTests(unittest.TestCase):
                     self.assertEqual(result['status'], status, result)
                     self.assertEqual(result['unverified_data'], [])
 
+    def test_page_kept_on_the_stack(self):
+        """The page is followed through a slot that only one store can write."""
+        spill, reload = 0xF90007E8, 0xF94007E8  # str x8, [sp, #8]; ldr x8, [sp, #8]
+
+        def code(at, target, *, skip=fixtures.NOP, store=spill, extra=fixtures.NOP):
+            return fixtures.words(
+                0xD10083FF, fixtures.adrp(at + 4, target, 8), skip, store, 0xAA1F03E8, extra, reload,
+                LDR_X | 8 << 5 | ((target & 0xFFF) // 8) << 10, 0x910083FF, fixtures.RET)
+
+        objects = [('right', BSS + 0x40, 8), ('wrong', BSS + 0x48, 8)]
+        for name, rebuilt, changes, status in (
+                ('right address', BSS + 0x40, {}, 'ok'),
+                ('wrong address', BSS + 0x48, {}, 'mismatch'),
+                ('another slot is written', BSS + 0x40, {'extra': 0xF9000BE9}, 'ok'),
+                ('the slot is written again', BSS + 0x40, {'extra': 0xF90007E9}, 'mismatch'),
+                ('half the slot is written again', BSS + 0x40, {'extra': 0xB9000FE9}, 'mismatch'),
+                ('an address above the slot', BSS + 0x40, {'extra': 0x910043E0}, 'ok'),
+                ('the address of the slot', BSS + 0x40, {'extra': 0x910023E0}, 'mismatch'),
+                ('a path around the store', BSS + 0x40, {'skip': 0x34000049}, 'mismatch'),
+                ('another register is stored', BSS + 0x40, {'store': 0xF90007E9}, 'mismatch')):
+            with self.subTest(name):
+                result = self.check(code(0x1000, BSS, **changes), code(0x2000, rebuilt, **changes),
+                                    objects=objects, data=[('right', BSS)])
+                self.assertEqual((result['status'], result['unverified_data']), (status, []), result)
+
     def test_literal_constant(self):
         contents = ({RODATA: struct.pack('<f', 0.5)},
                     {RODATA + 0x20: struct.pack('<f', 0.5), RODATA + 0x24: struct.pack('<f', 0.50000006)})

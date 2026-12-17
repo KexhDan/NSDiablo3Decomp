@@ -462,6 +462,28 @@ difference is still a mismatch.
 Over all functions in the linked build this changed five results and no status: the tables of a4ae10,
 0b6b80 and 230bd0 are proven, and 0737d0 and 0738e0 each have one unproven address fewer.
 
+### Patch 0035: a page kept on the stack
+
+Unoptimised code forms the page of a table once, stores it on the stack around calls and loads it back
+before every use (`ADRP`, `STR X,[SP,#n]`, then `LDR X,[SP,#n]` and the access). The checker lost the
+page at the store, so every later use was refused. der_encode_utctime in LibTomCrypt does this.
+
+The page is now followed through the slot when, in the whole function:
+
+- exactly one instruction writes any byte of the slot through `SP` or `x29`, a plain 64-bit store, and
+  it lies on every path to the load,
+- the distance of `SP`, and of `x29` where it is the base, from `SP` at the entry is known at every
+  access to the frame,
+- every other stack address the function forms lies above the slot, and
+- `SP` and `x29` are not used in any way the checker doesn't know. Code that is not reached from the
+  entry may not touch the frame at all.
+
+A bare page, without the low bits of the address, is never a value of the source program. The slot is
+the compiler's own, so no pointer leads to it and stores through other registers don't count. Anything
+else ends the proof and the use is refused as before. The address itself still has to pass every check.
+
+Over all functions in the linked build this changed one result: der_encode_utctime passes.
+
 ### Naming an unverified address
 
 `data_symbols.csv` may name an address from the linked build only with evidence beyond the
