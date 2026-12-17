@@ -139,27 +139,27 @@ struct dmSimplex
 
     void ComputeClosestAB(dm_vec4 * pA, dm_vec4 * pB) const
     {
-
+        dm_vec4 a, b;
         switch (count)
         {
 
-        case 1: *pA = s1.wA; *pB = s1.wB; break;
-
-
-
+        case 1:
+            a = s1.wA;
+            b = s1.wB;
+            break;
         case 2:
-            *pA = dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA));
-            *pB = dmAdd(dmMul(s1.alpha, s1.wB), dmMul(s2.alpha, s2.wB));
+            a = dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA));
+            b = dmAdd(dmMul(s1.alpha, s1.wB), dmMul(s2.alpha, s2.wB));
             break;
 
         case 3:
-            *pA = dmAdd(dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA)), dmMul(s3.alpha, s3.wA));
-            *pB = dmAdd(dmAdd(dmMul(s1.alpha, s1.wB), dmMul(s2.alpha, s2.wB)), dmMul(s3.alpha, s3.wB));
+            a = dmAdd(dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA)), dmMul(s3.alpha, s3.wA));
+            b = dmAdd(dmAdd(dmMul(s1.alpha, s1.wB), dmMul(s2.alpha, s2.wB)), dmMul(s3.alpha, s3.wB));
             break;
 
         case 4:
-            *pA = dmAdd(dmAdd(dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA)), dmMul(s3.alpha, s3.wA)), dmMul(s4.alpha, s4.wA));
-            *pB = *pA;
+            a = dmAdd(dmAdd(dmAdd(dmMul(s1.alpha, s1.wA), dmMul(s2.alpha, s2.wA)), dmMul(s3.alpha, s3.wA)), dmMul(s4.alpha, s4.wA));
+            b = a;
             break;
 
 
@@ -167,10 +167,10 @@ struct dmSimplex
 
 
 
-        default: *pA = *pB = dmVecSet(0.0f); break;
+        default: a = b = dmVecSet(0.0f); break;
         }
-
-
+        *pA = a;
+        *pB = b;
 
     }
 
@@ -214,7 +214,7 @@ static bool dmProcessSegment(dm_vec4 * pDirection, dmSimplex * pSimplex)
     dm_vec4 d12_2 = dmNegate(dmDot3(w1, e));
     if (dmLE(d12_2, dmVecSet(0.0f)))
     {
-        pSimplex->s1.alpha = dmVecSet(1.0f);
+        pSimplex->s1.alpha = dm_vec4_one;
         pSimplex->count = 1;
         *pDirection = dmNegate(w1);
         return true;
@@ -224,7 +224,7 @@ static bool dmProcessSegment(dm_vec4 * pDirection, dmSimplex * pSimplex)
     dm_vec4 d12_1 = dmDot3(w2, e);
     if (dmLE(d12_1, dmVecSet(0.0f)))
     {
-        pSimplex->s2.alpha = dmVecSet(1.0f);
+        pSimplex->s2.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s2;
         *pDirection = dmNegate(w2);
@@ -297,7 +297,7 @@ static bool dmProcessTriangle(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d12_2) && dmLEZ(d13_2))
     {
-        pSimplex->s1.alpha = dmVecSet(1.0f);
+        pSimplex->s1.alpha = dm_vec4_one;
         pSimplex->count = 1;
         *pDirection = dmNegate(w1);
         return true;
@@ -306,7 +306,7 @@ static bool dmProcessTriangle(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d12_1) && dmLEZ(d23_2))
     {
-        pSimplex->s2.alpha = dmVecSet(1.0f);
+        pSimplex->s2.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s2;
         *pDirection = dmNegate(w2);
@@ -316,7 +316,7 @@ static bool dmProcessTriangle(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d13_1) && dmLEZ(d23_1))
     {
-        pSimplex->s3.alpha = dmVecSet(1.0f);
+        pSimplex->s3.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s3;
         *pDirection = dmNegate(w3);
@@ -460,20 +460,11 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
 
 
-
-    dm_vec4 n123 = dmCross(dmSub(w2, w1), dmSub(w3, w1));
-    dm_vec4 d123_1 = dmDot3(n123, dmCross(w2, w3));
-    dm_vec4 d123_2 = dmDot3(n123, dmCross(w3, w1));
-    dm_vec4 d123_3 = dmDot3(n123, dmCross(w1, w2));
-
-
-
-
-
-    dm_vec4 n142 = dmCross(dmSub(w4, w1), dmSub(w2, w1));
-    dm_vec4 d142_1 = dmDot3(n142, dmCross(w4, w2));
-    dm_vec4 d142_2 = dmDot3(n142, dmCross(w2, w1));
-    dm_vec4 d142_3 = dmDot3(n142, dmCross(w1, w4));
+    // Inference: the faces are worked out from 243 back to 123; only this order gives the original registers.
+    dm_vec4 n243 = dmCross(dmSub(w4, w2), dmSub(w3, w2));
+    dm_vec4 d243_1 = dmDot3(n243, dmCross(w4, w3));
+    dm_vec4 d243_2 = dmDot3(n243, dmCross(w3, w2));
+    dm_vec4 d243_3 = dmDot3(n243, dmCross(w2, w4));
 
 
 
@@ -488,10 +479,19 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
 
 
-    dm_vec4 n243 = dmCross(dmSub(w4, w2), dmSub(w3, w2));
-    dm_vec4 d243_1 = dmDot3(n243, dmCross(w4, w3));
-    dm_vec4 d243_2 = dmDot3(n243, dmCross(w3, w2));
-    dm_vec4 d243_3 = dmDot3(n243, dmCross(w2, w4));
+    dm_vec4 n142 = dmCross(dmSub(w4, w1), dmSub(w2, w1));
+    dm_vec4 d142_1 = dmDot3(n142, dmCross(w4, w2));
+    dm_vec4 d142_2 = dmDot3(n142, dmCross(w2, w1));
+    dm_vec4 d142_3 = dmDot3(n142, dmCross(w1, w4));
+
+
+
+
+
+    dm_vec4 n123 = dmCross(dmSub(w2, w1), dmSub(w3, w1));
+    dm_vec4 d123_1 = dmDot3(n123, dmCross(w2, w3));
+    dm_vec4 d123_2 = dmDot3(n123, dmCross(w3, w1));
+    dm_vec4 d123_3 = dmDot3(n123, dmCross(w1, w2));
 
 
 
@@ -505,7 +505,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d12_2) && dmLEZ(d13_2) && dmLEZ(d14_2))
     {
-        pSimplex->s1.alpha = dmVecSet(1.0f);
+        pSimplex->s1.alpha = dm_vec4_one;
         pSimplex->count = 1;
         *pDirection = dmNegate(w1);
         return true;
@@ -514,7 +514,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d12_1) && dmLEZ(d23_2) && dmLEZ(d24_2))
     {
-        pSimplex->s2.alpha = dmVecSet(1.0f);
+        pSimplex->s2.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s2;
         *pDirection = dmNegate(w2);
@@ -524,7 +524,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d13_1) && dmLEZ(d23_1) && dmLEZ(d34_2))
     {
-        pSimplex->s3.alpha = dmVecSet(1.0f);
+        pSimplex->s3.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s3;
         *pDirection = dmNegate(w3);
@@ -534,7 +534,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
 
     if (dmLEZ(d14_1) && dmLEZ(d24_1) && dmLEZ(d34_1))
     {
-        pSimplex->s4.alpha = dmVecSet(1.0f);
+        pSimplex->s4.alpha = dm_vec4_one;
         pSimplex->count = 1;
         pSimplex->s1 = pSimplex->s4;
         *pDirection = dmNegate(w4);
@@ -565,7 +565,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
     }
 
 
-    if (dmGTZ(d14_1) && dmGTZ(d14_2) && dmLEZ(d142_3) && dmLEZ(d134_2))
+    if (dmGTZ(d14_1) && dmGTZ(d14_2) && dmLEZ(d134_2) && dmLEZ(d142_3))
     {
         dm_vec4 d = dmDiv(dm_vec4_one, dmAdd(d14_1, d14_2));
         pSimplex->s1.alpha = dmMul(d14_1, d);
@@ -623,8 +623,8 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
         pSimplex->count = 3;
         pSimplex->s1 = pSimplex->s4;
 
-        dm_vec4 n = n243;
-        dm_vec4 sgn = -dmDot3(w4 + w2 + w3, n);
+        dm_vec4 n = dmCross(e23, e34);
+        dm_vec4 sgn = -dmDot3(w2 + w3 + w4, n);
         *pDirection = dmSelect_GT(sgn, dmVecSet(0.0f), n, -n);
         return true;
     }
@@ -639,8 +639,8 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
         pSimplex->count = 3;
         pSimplex->s2 = pSimplex->s4;
 
-        dm_vec4 n = n134;
-        dm_vec4 sgn = -dmDot3(w1 + w4 + w3, n);
+        dm_vec4 n = dmCross(e13, e34);
+        dm_vec4 sgn = -dmDot3(w1 + w3 + w4, n);
         *pDirection = dmSelect_GT(sgn, dmVecSet(0.0f), n, -n);
         return true;
     }
@@ -655,7 +655,7 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
         pSimplex->count = 3;
         pSimplex->s3 = pSimplex->s4;
 
-        dm_vec4 n = n142;
+        dm_vec4 n = dmCross(e12, e14);
         dm_vec4 sgn = -dmDot3(w1 + w2 + w4, n);
         *pDirection = dmSelect_GT(sgn, dmVecSet(0.0f), n, -n);
         return true;
@@ -691,8 +691,8 @@ static bool dmProcessTetrahedron(dm_vec4 * pDirection, dmSimplex * pSimplex)
     *pDirection = dmVecSet(0.0f);
     return true;
 }
-// NON_MATCHING: 10424 vs 10596 bytes (same 24 calls, 33 vertex copies); simplex arithmetic recovered,
-// remaining: scheduling/register allocation of the inlined helpers (mnemonic similarity .858).
+
+
 void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
 {
 
@@ -733,7 +733,7 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
     {
         dm_float32 metric1 = pCache->metric;
         dm_float32 metric2 = dmF32(simplex.ComputeMetric());
-        if (!(0.25f * metric1 <= metric2) || 4.0f * metric1 < metric2 || metric2 < 1.1920929e-7f)
+        if (metric2 < 0.25f * metric1 || 4.0f * metric1 < metric2 || metric2 < 1.1920929e-7f)
 
 
             simplex.count = 0;
@@ -750,7 +750,7 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
         pVertex->wA = dmMul34(Ta, wALocal);
         pVertex->wB = dmMul34(Tb, wBLocal);
         pVertex->w = dmSub(pVertex->wB, pVertex->wA);
-        pVertex->alpha = dmVecSet(1.0f);
+
         simplex.count = 1;
     }
 
@@ -763,11 +763,11 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
 
 
 
+    pOutput->exitCode = 0;
     dmSimplex simplex1 = simplex;
     dm_vec4 distanceSqr1 = dm_vec4_maxFloat;
     dm_vec4 distanceSqr2 = dmVecSet(0.0f);
     dm_int32 iter = 0;
-    pOutput->exitCode = 0;
 
 
 
@@ -778,12 +778,12 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
 
 
 
-        historyCount = simplex.count;
-        for (dm_int32 i = 0; i < historyCount; ++i)
+        for (dm_int32 i = 0; i < simplex.count; ++i)
         {
             historyA[i] = pVertices[i].indexA;
             historyB[i] = pVertices[i].indexB;
         }
+        historyCount = simplex.count;
 
 
         bool success = true;
@@ -815,7 +815,7 @@ void dmDistance(dmDistanceOutput * pOutput, const dmDistanceInput * pInput)
         if (!success)
         {
             pOutput->exitCode = 6;
-            distanceSqr2 = distanceSqr1;
+
             simplex = simplex1;
             break;
         }
