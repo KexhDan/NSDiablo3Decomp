@@ -32431,8 +32431,8 @@ Address,File,Compiler
 0x0000007100b16da0,,
 0x0000007100b16e30,,
 0x0000007100b16ea0,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
-0x0000007100b17150,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
-0x0000007100b175c0,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
+0x0000007100b17150,,
+0x0000007100b175c0,,
 0x0000007100b17610,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
 0x0000007100b17940,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
 0x0000007100b17b00,Contrib/Contrib/OggVorbis/libvorbis/lib/smallft.c,5.0.1
