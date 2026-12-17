@@ -217,6 +217,27 @@ class SwitchTests(unittest.TestCase):
                     original_targets=targets, rebuilt_targets=targets,
                     original_code=code(0x1000, 0x3100), rebuilt_code=code(0x2000, 0x4200))['status'], expected)
 
+    def test_byte_load_in_the_guard(self):
+        # mov w9,w0; cmp w0,#1; 16 scheduled words; b.hi; ldrsw; add; br
+        # x8 already holds the table. The lookup uses a copy made before CMP.
+        move, byte = 0x2A0003E9, 0x39408043  # ldrb w3,[x2,#32]
+        self.check_layouts(lambda at: [
+            move, 0x7100041F, byte, *([0x52800065] * 15), 0x540000C8,
+            0xB8A9790A, 0x8B08014A, 0xD61F0140, common.RET, common.RET, common.RET],
+            (96, 100), (
+                ('one byte among sixteen', {}, 'ok'),
+                ('seventeen', {2: 0x7100041F, 3: move}, 'mismatch'),
+                ('two loads', {6: byte}, 'mismatch'),
+                ('original used after replacement', {4: 0x39408040, 5: move}, 'mismatch'),
+                ('index copy overwritten', {4: 0x39408049}, 'mismatch'),
+                ('table overwritten', {4: 0x39408048}, 'mismatch'),
+                ('pre-index', {4: 0x38401C43}, 'mismatch'),
+                ('post-index', {4: 0x38401443}, 'mismatch'),
+                ('flags changed', {5: 0x6A04007F}, 'mismatch'),
+                ('side entry', {24: 0x17FFFFEC}, 'mismatch'),
+                ('wrong condition', {20: 0x540000CC}, 'mismatch'),
+                ('another index', {3: 0x7100043F}, 'mismatch')))
+
     def test_guard_by_conditional_compare(self):
         # +8: cmp w1,#0; ccmp w0,#1,#2,ne; b.hi +44; mov w9,w0; ldrsw; add; br
         self.check_layouts(lambda at: [
