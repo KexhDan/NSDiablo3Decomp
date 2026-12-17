@@ -496,9 +496,6 @@ POS GamePerfCtrAdd(LPCSTR szName, const BOOL fIsCounter, XMemoryAllocatorInterfa
     return ptGamePerfGlobals->tPerfCtrList.AddTail_Tracked(tPerfCtrData);
 }
 
-// NON_MATCHING: size 1420 != 1424. Same code up to block placement in the final
-// tPerfCtrList.RemoveAt(pos): the original moves the "node has no next" half of the inlined
-// XBaseList<>::_RemoveFromList() to the end of the function (one more branch); ours keeps it in line. Relaid on DWARF lines 795-861 (o02; posStack/posStackTail declared at 841/842): unchanged.
 #line 795
 void GamePerfCtrDelete(
     POS pos,
