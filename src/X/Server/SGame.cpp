@@ -1235,6 +1235,14 @@ static void sSGameDispose(SGameID idSGame); void SGameBootPendingPlayer(OnlineSe
 
 
 
+// Inference: each pair reloads the globals pointer between clear and shrink_to_fit.
+template <typename T>
+static void sDisposeSplashDamage(SGame & tSGame, blz::vector<T> SGameGlobals::* member)
+{
+    (tSGame.ptSGameGlobals->*member).clear();
+    (tSGame.ptSGameGlobals->*member).shrink_to_fit();
+}
+
 static void sSGameGlobalsDispose(
     SGameID idSGame)
 {
@@ -1246,16 +1254,6 @@ static void sSGameGlobalsDispose(
 
     if (tSGame.ptSGameGlobals->ptAchievementsInterface)
     {
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -1291,7 +1289,9 @@ static void sSGameGlobalsDispose(
 
 
     tSGame.ptSGameGlobals->tMapPendingCCMessages.Dispose();
-    tSGame.ptSGameGlobals->arSplashDamageHits.clear(); tSGame.ptSGameGlobals->arSplashDamageHits.shrink_to_fit(); tSGame.ptSGameGlobals->arSplashDamageDealt.clear(); tSGame.ptSGameGlobals->arSplashDamageDealt.shrink_to_fit(); tSGame.ptSGameGlobals->arSplashDamageTotals.clear(); tSGame.ptSGameGlobals->arSplashDamageTotals.shrink_to_fit();
+    sDisposeSplashDamage(tSGame, &SGameGlobals::arSplashDamageHits);
+    sDisposeSplashDamage(tSGame, &SGameGlobals::arSplashDamageDealt);
+    sDisposeSplashDamage(tSGame, &SGameGlobals::arSplashDamageTotals);
     SigmaMemoryFree(tSGame.ptSGameGlobals->ptSGamePrivate, tSGame.ptMemoryInterface); tSGame.ptSGameGlobals->ptSGamePrivate = NULL;
     SigmaMemoryFree(tSGame.ptSGameGlobals, tSGame.ptMemoryInterface); tSGame.ptSGameGlobals = NULL;
     tSGame.tGCD.Dispose();

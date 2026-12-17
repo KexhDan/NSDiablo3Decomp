@@ -4,7 +4,6 @@
 dm_int32 dm_toiCallCount;
 dm_int32 dm_toiIterCount;
 dm_int32 dm_toiIterMax;
-dm_int32 dm_toiRootIterCount;
 dm_int32 dm_toiRootIterMax;
 
 void dmTimeOfImpact(dmTOIOutput * pOutput, const dmTOIInput * pInput)
