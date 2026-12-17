@@ -39,11 +39,41 @@ extern "C" int32 sub_7100191ef0(int32 index, int32 category, BOOL hardcore, BOOL
 // 0x7100191e50. Inference: ConvertLeaderboardAndScopeToGameKey passes this
 // result to 0x7100191ef0 as the filter index. Each class table in 0x7100192390
 // uses slots 1..5 for sets, 6 for no set and 0 for the overall leaderboard.
-// NON_MATCHING: Clang folds the 42 cases into a value table. The target uses a jump table.
+// The other known ids are listed, so the compiler expects no id outside the list. It still checks the
+// range 41..82 in front of the jump table, which is what returns 0 for the rest here.
 extern "C" int32 GetGreaterRiftFilterIndexFromLeaderboardId(int64 id)
 {
     switch ((int32)id)
     {
+    case LB_NONE:
+    case LB_ACHIEVEMENT_POINTS:
+    case LB_RIFT_SOLO_BARBARIAN:
+    case LB_RIFT_SOLO_CRUSADER:
+    case LB_RIFT_SOLO_DEMONHUNTER:
+    case LB_RIFT_SOLO_MONK:
+    case LB_RIFT_SOLO_WITCHDOCTOR:
+    case LB_RIFT_SOLO_WIZARD:
+    case LB_RIFT_SOLO_NECROMANCER:
+    case LB_RIFT_PLACEHOLDER_9:
+    case LB_RIFT_TEAM_2:
+    case LB_RIFT_TEAM_3:
+    case LB_RIFT_TEAM_4:
+    case LB_RIFT_TEAM_1:
+    case LB_SPEED_RUN_ALL:
+    case LB_SPEED_RUN_ACT1:
+    case LB_SPEED_RUN_ACT2:
+    case LB_SPEED_RUN_ACT3:
+    case LB_SPEED_RUN_ACT4:
+    case LB_SPEED_RUN_ACT5:
+    case LB_CHALLENGE_RIFT_TEAM_1:
+    case LB_CHALLENGE_RIFT_TEAM_2:
+    case LB_CHALLENGE_RIFT_TEAM_3:
+    case LB_CHALLENGE_RIFT_TEAM_4:
+    case LB_CHALLENGE_SCORE:
+    case LB_LAST_STATIC:
+    case LB_CONSOLE_CONQUEST_MAPPED_FIRST:
+    case LB_CONSOLE_CONQUEST_MAPPED_LAST:
+        return 0;
     case 41:
     case 47:
     case 53:
@@ -92,9 +122,10 @@ extern "C" int32 GetGreaterRiftFilterIndexFromLeaderboardId(int64 id)
     case 76:
     case 82:
         return 6;
-    default:
-        return 0;
     }
+#ifndef MATCHING_HACK_NX_CLANG
+    return 0;  // other compilers may drop the range check
+#endif
 }
 
 extern "C" int32 sub_7100191eb0(int32 category)
