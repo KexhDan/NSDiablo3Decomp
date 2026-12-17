@@ -1,7 +1,7 @@
 # 2.7.7 data references and error sounds
 
-These are module offsets. Rebuilt offsets describe the linked comparison with #482 and #483
-and will move on other links. The evidence standard is in [checker_policy.md](checker_policy.md).
+These are module offsets. Unless stated otherwise, rebuilt offsets describe the link with #482
+and #483 and will move on other links. The evidence standard is in [checker_policy.md](checker_policy.md).
 
 ## Reference inventory
 
@@ -110,6 +110,69 @@ so all eight are named and both functions are `O`.
   is zero. The slot list and boot time variables sit around it in the original. In the
   rebuild the thread variables follow it, moving the boot time variables away. A caller
   receives a copy and supplies no independent reference to the static storage.
+
+## Language buffers in ApplyLanguageRules (0xa444e0)
+
+The three buffers start zero-filled and contain no pointers in either image. The
+rebuilt offsets below are from the comparison against f2b9fe5 and can move.
+
+| Name | Original | Rebuilt | Bytes |
+| --- | --- | --- | ---: |
+| `output8` | 0x1a60438 | 0x19fc2c0 | 2,048 |
+| `_ZL6text16` | 0x1a5b060 | 0x19eea78 | 8,192 |
+| `_ZL8output16` | 0x1a5d060 | 0x19f0a78 | 8,192 |
+
+**The UTF-8 buffer can be located independently of this function.** The
+LanguageRules initializer at 0xa48020 loads the GOT slot for the destructor
+of `LanguageRulesGlobals` at +0x30. The preceding slot is the sole relocation
+into the buffer. Its target is exactly 0x800 bytes before the uppercase table
+that the UnicodeText initializer at 0xa4b950 addresses at +0x1d4 and +0x1d8.
+The eight-byte frequency written by `Stopwatch::InitializeForApp` at 0xa49ca0
+ends at the other edge of that gap.
+
+| Image | Destructor slot | Preceding slot points to | Uppercase table |
+| --- | --- | --- | --- |
+| 2.6.2 | 0x10f4ff8 | 0x196e9e8 (`output8`) | 0x196f1e8 |
+| 2.7.7 | 0x115a780 | 0x1a60438 | 0x1a60c38 |
+| Rebuilt | 0x10f2250 | 0x19fc2c0 (`output8`) | 0x19fcac0 |
+
+The link map places `output8` first in the UnicodeText .bss section. The six
+named objects after it have the same offsets in 2.7.7 and the link
+(+0x800, +0x2058, +0x38b0, +0x38b4, +0x38b8 and +0x38c0). The stopwatch moved
+in the link. Within ApplyLanguageRules, the 0x800-byte copy and the stores at
++0x7fd and +0x7ff account for the full extent.
+
+**The two UTF-16 buffers form a private pair.** With only `output8` named, the
+checker accepted the function and left exactly these two addresses unverified.
+Each is an array of 2,048 four-byte elements. They are adjacent in both images
+with the same displacement of 0x6c5e8 from rebuilt to original. The first is the
+destination of ConvertUTF8to16 and the second the source of ConvertUTF16to8.
+
+The conservative scan in `private_data.py` counts even an ADRP that forms an
+intermediate page address. Only ApplyLanguageRules references `text16`. For
+`output16`, inspect the other candidates returned by `users` with `uses` over
+the entire buffer. Each hits just one address, the base of the final page.
+Following the register through the offset resolves every such hit.
+
+* In the original, 24 other functions form 0x1a5f000 at 28 sites. The buffer
+  ends at 0x1a5f060 exclusive. At 24 sites the next ADD overwrites the page
+  register. Four select the language globals (+0x68), two the initialization
+  flag (+0xfc) and 18 the nil string buffer (+0x108). SetClientGender stores
+  at +0xe8 and returns. At the other three sites, in 0xa489b0, 0xa48bb0
+  and 0xa48d80, the page registers X24, X20 and X23 respectively supply
+  only two loads of the mutex at +0x100 before restoration.
+* In the link, the Constraint initializer at 0xeb3ab0 forms 0x19f2000 at
+  +0x24. The next ADD replaces X19 with 0x19f2a78, the first byte of
+  `ConstraintParameters_Fields` immediately after the buffer.
+
+For the use count, the scan can stop within a function once it finds a use
+and has seen every pointer slot for the buffer. The two XML conversion loops
+at 0xecfd50 and 0xecfe80 in this link can also be bounded directly. Their only
+nearby page is 0x19ff000, above the end of `output8` (0x19fcac0). They form
+the XML buffer at +0xd40 and advance only forward.
+
+This leaves ApplyLanguageRules as the only static user of each buffer in
+both images, with the [usual limits on indexed uses](checker_policy.md#naming-an-unverified-address).
 
 ## Error sound table
 
