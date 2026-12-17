@@ -293,7 +293,7 @@ Address,Quality,Size,Name
 0x000000710000a270,O,000012,_ZN8Blizzard8Hardware14GetSystemModelEPci
 0x000000710000a280,O,000012,_ZN8Blizzard8Hardware24GetProcessorVendorStringEPci
 0x000000710000a290,O,000012,_ZN8Blizzard8Hardware23GetProcessorBrandStringEPci
-0x000000710000a2a0,M,000076,_ZN8Blizzard8Hardware25ExtendedProcessorFeaturesERNS0_17ProcessorFeaturesE
+0x000000710000a2a0,O,000076,_ZN8Blizzard8Hardware25ExtendedProcessorFeaturesERNS0_17ProcessorFeaturesE
 0x000000710000a2f0,O,000020,_ZN8Blizzard4Time14GetTimeElapsedEjj
 0x000000710000a310,O,000120,_ZN8Blizzard4Time15GetDayOfTheYearEiii
 0x000000710000a390,O,000116,_ZN8Blizzard4Time10ToUnixTimeEl
@@ -386,7 +386,7 @@ Address,Quality,Size,Name
 0x000000710001fde0,O,000856,_pcre_valid_utf
 0x0000007100020140,O,001924,_pcre_xclass
 0x00000071000208d0,O,003804,pcre_exec
-0x00000071000217b0,M,061540,match@pcre_exec.c
+0x00000071000217b0,O,061540,match@pcre_exec.c
 0x0000007100030820,O,000904,match_ref
 0x0000007100030bb0,O,000524,pcre_study
 0x0000007100030dc0,O,003660,set_start_bits
@@ -1927,7 +1927,7 @@ Address,Quality,Size,Name
 0x00000071000b5e20,O,000172,_Z25LocalPlayersACDGetByIndexi
 0x00000071000b5ed0,O,000340,_Z22CPlayersAddNecroCorpseP15ActorCommonData
 0x00000071000b6030,O,000408,_Z25CPlayersRemoveNecroCorpseP15ActorCommonData
-0x00000071000b61d0,M,002476,_Z19CPlayersFixedUpdatev
+0x00000071000b61d0,O,002476,_Z19CPlayersFixedUpdatev
 0x00000071000b6b80,O,004188,_Z14CPlayersUpdatev
 0x00000071000b7be0,O,000040,_Z20LocalPlayerRActorGetv
 0x00000071000b7c10,O,000464,_Z16CPlayerNewPlayerRK16NewPlayerMessagei
@@ -2191,7 +2191,7 @@ Address,Quality,Size,Name
 0x00000071000d39c0,O,001096,_Z13sLoadSubTitleP8CutscenePKc
 0x00000071000d3e10,O,000316,_Z15CutscenesUpdatev
 0x00000071000d3f50,O,000112,_Z19CutsceneTryToCancelRK4UIID
-0x00000071000d3fc0,M,003592,_Z21CutscenesRenderUpdatev
+0x00000071000d3fc0,O,003592,_Z21CutscenesRenderUpdatev
 0x00000071000d4dd0,O,000784,_Z12CutsceneStopii
 0x00000071000d50e0,O,001184,_Z25CutscenesRenderFullscreenv
 0x00000071000d5580,O,000108,_Z18CutsceneGetTexturei
