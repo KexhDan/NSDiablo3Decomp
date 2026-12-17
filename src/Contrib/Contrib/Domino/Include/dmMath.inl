@@ -428,7 +428,7 @@ inline dm_vec4 dmReciprocal(dm_vec4Arg v)
 {
     dm_vec4 e = vrecpeq_f32(v);
     e = vmulq_f32(e, vrecpsq_f32(v, e));
-    return dmMul(e, dmSub(dm_vec4_two, dmMul(v, e)));
+    return dmSub(dmAdd(e, e), dmMul(v, dmMul(e, e)));
 }
 inline dmMtx dmMtxFromTransform(const dmTransform & xf)
 {
