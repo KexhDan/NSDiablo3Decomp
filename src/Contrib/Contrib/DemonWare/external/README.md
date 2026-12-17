@@ -23,9 +23,10 @@ Both are public domain (see each `LICENSE`). No file here is edited.
   two fragments those files include (`aes_tab.c`, `sha224.c`). Functions in those files that
   the binary does not contain (the original linker dropped them) are still emitted by our
   build.
-- Two static `qsort_helper` functions (`der_encode_set.c`, `der_encode_setof.c`) are listed
-  in functions.csv as `FUN_00c059d8` and `FUN_00c05f30`; the checker cannot find them by
-  that name, so they stay U although their source is here.
+- The two static `qsort_helper` functions have different bodies. In 2.7.7 the 480-byte
+  `qsort_helper@der_encode_setof.c` compares encoded byte strings via `memcmp` and
+  checks any remaining bytes. The 164-byte helper in `der_encode_set.c` remains
+  `FUN_00c059d8`. Both retain their library classification.
 
 ## Layout
 

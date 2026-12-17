@@ -131,8 +131,8 @@ Expected report:
 
 | Result | Includes |
 |---|---|
-| match the 2.7.7 pins | `account_attribs`, `account_wide_attribs`, `actor_particles`, `gbid_rows`, `hero_attribs`, `lua_tables` (and its SWIG evidence), `nvn_entry_points`, `partition_attribs`, `sno_calls` |
-| not pinned for 2.7.7 | `achievement_events`, `button_maps`, `error_sounds`, `font_colors`, `hotbar_anchors`, `issuer_mapping`, `mirror_attacks` |
+| match the 2.7.7 pins | `account_attribs`, `account_wide_attribs`, `actor_particles`, `error_sounds`, `gbid_rows`, `hero_attribs`, `lua_tables` (and its SWIG evidence), `nvn_entry_points`, `partition_attribs`, `sno_calls` |
+| not pinned for 2.7.7 | `achievement_events`, `button_maps`, `font_colors`, `hotbar_anchors`, `issuer_mapping`, `mirror_attacks` |
 
 ## 3. Generate the protobuf bindings
 
@@ -196,7 +196,7 @@ Things that look wrong but are not:
 
 ## What is not verified
 
-- The seven includes with no 2.7.7 pin decode to sensible contents (real issuer URLs,
+- The six includes with no 2.7.7 pin decode to sensible contents (real issuer URLs,
   `Item Equipped by Player`, `Wizard_MagicMissile`, and so on), but no hash checks them.
 - `nso2elf.py`'s ELF does not match `nx2elf`'s SHA-256 in the README. The pinned 2.7.7
   includes matching is the evidence that it reads correctly.

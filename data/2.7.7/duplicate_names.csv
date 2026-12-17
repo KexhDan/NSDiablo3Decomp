@@ -53,4 +53,4 @@ Address,Name
 0x00000071000217b0,match@pcre_exec.c
 0x0000007100c6db80,body@md5.c
 0x0000007100c362e4,FUN_00c059d8
-0x0000007100c3683c,FUN_00c05f30
+0x0000007100c3683c,qsort_helper@der_encode_setof.c

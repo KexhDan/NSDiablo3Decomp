@@ -9,7 +9,8 @@
 
 For a later version (--version, default tools/config.toml) the 2.6.2 includes are generated and
 verified first; the version then replaces the includes it changed (RAW_TABLES, lua_tables.inc,
-nvn_entry_points.inc, sno_calls.inc, gbid_rows.inc), each verified against manifest["versions"][version].
+error_sounds.inc, nvn_entry_points.inc, sno_calls.inc, gbid_rows.inc). Each replacement is
+verified against manifest["versions"][version].
 """
 import argparse
 import hashlib
@@ -303,11 +304,13 @@ def version_sno_tables(template, version):
 
 
 def version_tables(image, version, sno_template=None):
-    """The includes a later version replaces, from data/<version>/main.elf: the Lua tables and RAW_TABLES,
+    """The includes a later version replaces, from data/<version>/main.elf: the Lua, error sound and raw tables,
     plus sno_calls.inc / gbid_rows.inc when the 2.6.2 sno_calls.inc text is given as sno_template.
 
     Returns ({include name: text}, Lua evidence JSON)."""
     tables = raw_tables(image, version)
+    # GameError gained entries throughout the table, so the old indices no longer apply.
+    tables["error_sounds.inc"] = error_sounds(image, version)
     tables["lua_tables.inc"], evidence = generate_lua_tables(LuaTableImage(ROOT, image, version))
     if version in NVN_LOADERS:
         tables["nvn_entry_points.inc"] = nvn_entry_points(image, version)
@@ -462,7 +465,6 @@ def bootstrap_version_only(version, game=None):
     tables["gbid_rows.inc"] = calls.gbid_rows(gsm.gbid_rows(version), gbid_names)
     tables["button_maps.inc"] = game_button_maps.generate_buttons_version(ROOT, version)
     tables.update(gameplay_tables(image, relative_relocs(image), version))
-    tables["error_sounds.inc"] = error_sounds(image, version)
     tables["issuer_mapping.inc"] = issuer_mapping(image, version)
 
     if tables.keys() != manifest["includes"].keys():

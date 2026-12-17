@@ -194,6 +194,7 @@
         "account_attribs.inc": "6c7bb983b6f962f52a8abb365446e8d017f486c39ef6449af8c87d74957dcaa9",
         "account_wide_attribs.inc": "ae6890ac94c5f87a50a6b1fa5b71db4a75fd6b0b94993b9f141152533b5cc5ba",
         "actor_particles.inc": "bbc69d598fa437b70a93240b2775b1dab1878b055b5b56d3a158b267ee5aa7ab",
+        "error_sounds.inc": "6cf582535c71dc12b6e7b6ac73aba1eda68b373cf70678cf13a7362715531b0e",
         "gbid_rows.inc": "f899153bdb1d5c516aa96d3ddd4ea52da01d5e16e844a30dceb2095730d794ac",
         "hero_attribs.inc": "44011ec469967b4036cdea563475df4ed4810c3cf9bae95e4e2e4769c9d433b6",
         "lua_tables.inc": "6a18d71e9e98986a9d736f42efae10a2328987842511150eed4ef4235fad1739",

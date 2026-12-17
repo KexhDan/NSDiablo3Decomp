@@ -28,7 +28,7 @@ Address,Quality,Size,Name
 0x0000007100000440,O,000008,_Z33ConfigureDominoAsyncPhysicsThreadPN8Blizzard6Thread12ThreadRecordE
 0x0000007100000450,O,000008,_Z18ConfigureCSAThreadPN8Blizzard6Thread12ThreadRecordE
 0x0000007100000460,O,000020,_ZN3blz12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED2Ev
-0x0000007100000480,M,001440,nnMain
+0x0000007100000480,O,001440,nnMain
 0x0000007100000a20,O,000160,nninitStartup
 0x0000007100000ac0,O,000020,_ZL17sThreadLocalAllocmm
 0x0000007100000ae0,O,000024,_ZL19sThreadLocalDeallocPvm
@@ -36483,8 +36483,8 @@ Address,Quality,Size,Name
 0x0000007100c361b0,M,000308,der_encode_set
 0x0000007100c362e4,L,000164,FUN_00c059d8
 0x0000007100c36388,O,000212,ltc_to_asn1
-0x0000007100c3645c,M,000992,der_encode_setof
-0x0000007100c3683c,L,000480,FUN_00c05f30
+0x0000007100c3645c,O,000992,der_encode_setof
+0x0000007100c3683c,L,000480,qsort_helper@der_encode_setof.c
 0x0000007100c36a1c,O,000312,der_decode_short_integer
 0x0000007100c36b54,O,000640,der_encode_short_integer
 0x0000007100c36dd4,O,000236,der_length_short_integer
