@@ -59,7 +59,7 @@ bdBool bdDTLSData::deserialize(const void * data, const bdUInt size,
         newOffset = offset;
     return status;
 }
-// NON_MATCHING: 1012 vs 1016; only the removeBasicType-failure exit differs: ours copies encryptedDataSize=0 first and tail-merges `status=0` into the setMACSize log block, the original copies status first (mov w27,wzr; mov w26,wzr; b).
+
 #line 73
 bdBool bdDTLSData::serialize(void * outData,
     const bdUInt outDataSize,
@@ -73,22 +73,20 @@ bdBool bdDTLSData::serialize(void * outData,
     bdHash *const hash,
     const bdCypherSuite cypherSuite)
 {
-    bdBool status = true;
     bdUByte8 iv[16];
     bdUInt inDataOffset = 0;
-
-
-    bdUInt16 encryptedDataSize = 0;
-    status = status && bdBytePacker::removeBasicType(
+    bdUInt16 encryptedDataSize;
+    const bdBool readLength = bdBytePacker::removeBasicType(
         inData, inDataSize, inDataOffset, inDataOffset, encryptedDataSize);
-
-    status = status && setMACSize(cypherSuite);
+    bdBool status = readLength && setMACSize(cypherSuite);
     status = status && bdDTLSData::serialize(
         outData, outDataSize, outDataOffset, outDataNewOffset);
-
     status = status && bdBytePacker::appendBasicType(
         outData, outDataSize, outDataNewOffset, outDataNewOffset, encryptedDataSize);
 
+    // removeBasicType leaves the length untouched on failure. The size calculations below still use it.
+    if (!readLength)
+        encryptedDataSize = 0;
 
     const bdUByte8 *const inPayloadStart = inData + inDataOffset;
     const bdUByte8 *const inPlainPayloadStart = inPayloadStart + encryptedDataSize;
