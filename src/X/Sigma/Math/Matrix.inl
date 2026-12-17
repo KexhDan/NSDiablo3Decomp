@@ -271,13 +271,10 @@ inline Vector3D Matrix4x4::ExtractBasisVectorZ() const {
 // Line 993 (statements at 1000-1002). The x row multiplies matrix-first: GfxShaderSetLights
 // (X/Client/Gfx/GfxShader.cpp) only matches that operand order.
 inline Vector3D operator*(const Vector3D& v, const Matrix4x4& m) {
-    Vector3D vResult;
-
-    vResult.x = m._11 * v.x + m._21 * v.y + m._31 * v.z + m._41;
-    vResult.y = v.x * m._12 + v.y * m._22 + v.z * m._32 + m._42;
-    vResult.z = v.x * m._13 + v.y * m._23 + v.z * m._33 + m._43;
-
-    return vResult;
+    return Vector3D(
+        m._11 * v.x + m._21 * v.y + m._31 * v.z + m._41,
+        v.x * m._12 + v.y * m._22 + v.z * m._32 + m._42,
+        v.x * m._13 + v.y * m._23 + v.z * m._33 + m._43);
 }
 
 // Line 978 (statements at 985-987). Body written from the copies inlined into sSetCommonVSConstants and
