@@ -95,9 +95,9 @@ void RActorPhysicsSetAnimationOverride(RActor * ptRActor, BOOL bEnable);  // X/C
 namespace SoundManager { void PlayMusic(const SNO snoMusic, const int32 nFirstIndexToPlay, const BOOL fDisableShuffle); }  // X/Client/Sound/Sound.cpp:2712
 void RActorPhysicsEnableRagdoll(RActor * ptRActor);  // X/Client/RActors/RActorPhysics.cpp:180
 void RActorPlayHitFlash(RActor * ptRActor, const RGBAColor & rgbaHitFlashAdd, float flDurationAdd, const RGBAColor & rgbaHitFlashMul, float flDurationMul, const BOOL fJitter);  // X/Client/RActors/RActors.cpp:9567
-extern const SymbolicEntry gLeftPhysicsHardpointNames[6];  // X/Common/SNO/SymbolicValue.cpp:261
-extern const SymbolicEntry gPhysicsHardpointNames[6];  // X/Common/SNO/SymbolicValue.cpp:250
-extern const SymbolicEntry gRightPhysicsHardpointNames[6];  // X/Common/SNO/SymbolicValue.cpp:272
+extern const SymbolicEntry gLeftPhysicsHardpointNames[];  // X/Common/SNO/SymbolicValue.cpp:261
+extern const SymbolicEntry gPhysicsHardpointNames[];  // X/Common/SNO/SymbolicValue.cpp:250
+extern const SymbolicEntry gRightPhysicsHardpointNames[];  // X/Common/SNO/SymbolicValue.cpp:272
 static AttachmentID sAttachmentCreate(const RActorID * idRActors, const RMessage & msg);  // RActorAttachments.cpp forward: called at 1222, defined at 1589
 void RActorGetHardpointTransform(const RActor & tRActor, const Hardpoint & tHardpoint, PRTransform & transform);  // RActorAttachments.cpp forward: called at 1559, defined at 2167
 static void sFootstepCreate(const RActorID idRActor, const RMessage & msg);  // RActorAttachments.cpp forward: called at 1260, defined at 1674
@@ -1020,8 +1020,8 @@ static BOOL sHandleWeaponMessage(
             }
         }
 
-        // NON_MATCHING: 2.7.7 shares this final test at +0x1d0 and +0x3bc in sHandleMsg.
-        // Clang duplicates it after each right-side match (6088 bytes vs 6056).
+        // Inference: the sentinel tables were declared without bounds here. A known
+        // extent lets Clang speculate the right table load and duplicate this test.
 
         if (szWeaponHardpoint == 0u)
             continue;

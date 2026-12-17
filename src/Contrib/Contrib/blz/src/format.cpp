@@ -479,8 +479,8 @@ bool PrintfSpecList<T>::Verify()
 
 
 
-
-
+// Inference: the switch uses the individual unsigned members even where the
+// 64-bit loads coincide. Grouping them changes both printf and vscprintf.
 static void __GetUnsignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, uintmax_t& value)
 {
 
@@ -497,36 +497,36 @@ static void __GetUnsignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, ui
         value = arg.paUShortInt;
         break;
     case PA_TYPE_INT:
-    case PA_TYPE_INT32:
         value = arg.paUInt;
         break;
     case PA_TYPE_LONG_INT:
+        value = arg.paULongInt;
+        break;
     case PA_TYPE_LONG_LONG_INT:
+        value = arg.paULongLongInt;
+        break;
+    case PA_TYPE_INT32:
+        value = arg.paUInt32;
+        break;
     case PA_TYPE_INT64:
+        value = arg.paUInt64;
+        break;
     case PA_TYPE_INTMAX:
-    case PA_TYPE_POINTER:
-    case PA_TYPE_POINTER_DIFF:
-    case PA_TYPE_SIZE:
         value = arg.paUIntMax;
+        break;
+    case PA_TYPE_POINTER:
+        value = reinterpret_cast<uintmax_t>(arg.paPointer);
+        break;
+    case PA_TYPE_POINTER_DIFF:
+        value = static_cast<uintmax_t>(arg.paPtrDiff);
+        break;
+    case PA_TYPE_SIZE:
+        value = arg.paSize;
         break;
     default:
         break;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 static void __GetSignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, uintmax_t& value, bool& isNegative)
@@ -537,7 +537,7 @@ static void __GetSignedIntArg(const Printf_Arg_Type argType, PrintfArg arg, uint
 }
 
 
-// NON_MATCHING: PrintfOutput still differs in block layout and register spills.
+
 
 
 
@@ -2292,7 +2292,6 @@ public:
     }
 };
 namespace blz {
-// NON_MATCHING: the inlined parser and formatter are 24 bytes short.
 int vscprintf(const char* format, va_list arglist)
 {
     SprintfCountChar<char> output;
