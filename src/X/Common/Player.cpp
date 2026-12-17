@@ -5386,8 +5386,6 @@ extern "C" int32 sub_71005274a0(const ActorCommonData & tACDPlayer)
 
 extern "C" void sub_7100527880(const ActorCommonData & tACDPlayer, int32 * pnCaps);
 
-// NON_MATCHING: everything up to the last loop is the same apart from register numbers; there the original
-// loads the second and third category caps again after the first store, ours carries them over.
 extern "C" void sub_7100527730(const ActorCommonData & tACDPlayer, int32 * pnPoints)
 {
     int32 nLevel = tACDPlayer.AttributesGetInt(ATTRIBUTE_ALT_LEVEL);
@@ -5413,8 +5411,15 @@ extern "C" void sub_7100527730(const ActorCommonData & tACDPlayer, int32 * pnPoi
         nPrimary = arCaps[0];
 
     pnPoints[0] = nPrimary;
+    // Inference: carry the next cap across the current category's result store.
+    int32 nCap = arCaps[1];
     for (int32 i = 1; i < 4; ++i)
-        pnPoints[i] = Math::Min(nBase + (nRemainder > i), arCaps[i]);
+    {
+        int32 nCategoryPoints = Math::Min(nBase + (nRemainder > i), nCap);
+        if (i + 1 < 4)
+            nCap = arCaps[i + 1];
+        pnPoints[i] = nCategoryPoints;
+    }
 }
 
 extern "C" void sub_7100527880(const ActorCommonData & tACDPlayer, int32 * pnCaps)
