@@ -187,7 +187,7 @@ void SGameManager::DisposeForApp()
 
 
 
-// NON_MATCHING: register allocation (original keeps this+0xd0 in x28 and the vector size/capacity addresses in callee-saved registers); 16 bytes longer
+
 SGameManager::SGameManager()
     : m_bWorkerThreadsTerminate(false)
     , m_tWorkerThreadSemaphore(0)
@@ -222,26 +222,25 @@ SGameManager::SGameManager()
     if (m_uWorkerThreadCount)
     {
         m_patWorkerThreads = (SGameThread *)SigmaMemoryNew(m_uWorkerThreadCount * sizeof(SGameThread), 4, NULL, TRUE);
+    }
 
 
 
 
 
-        for (uint32 i = 0; i < m_uWorkerThreadCount; i++)
-        {
-            SGameThread * ptWorkerThread = &m_patWorkerThreads[i];
+    for (uint32 i = 0; i < m_uWorkerThreadCount; i++)
+    {
+        SGameThread * ptWorkerThread = &m_patWorkerThreads[i];
 
-            ptWorkerThread->hWakeEvent.Create();
+        ptWorkerThread->hWakeEvent.Create();
 
-            BOOL bSuccess = Blizzard::Thread::Create(_ThreadProc, ptWorkerThread, &ptWorkerThread->tThread, "ServerGameManagerWorkerThread", 1, 0x40000);
+        BOOL bSuccess = Blizzard::Thread::Create(_ThreadProc, ptWorkerThread, &ptWorkerThread->tThread, "ServerGameManagerWorkerThread", 1, 0x40000);
 
-            Blizzard::Thread::SetPriority(ptWorkerThread->tThread, Blizzard::Thread::PRIORITY_ABOVE_NORMAL);
-
-
-
-            ConfigureServerGameManagerWorkerThread(ptWorkerThread->tThread, i);
+        Blizzard::Thread::SetPriority(ptWorkerThread->tThread, Blizzard::Thread::PRIORITY_ABOVE_NORMAL);
 
 
+
+        ConfigureServerGameManagerWorkerThread(ptWorkerThread->tThread, i);
 
 
 
@@ -249,12 +248,13 @@ SGameManager::SGameManager()
 
 
 
-            m_tLuaDeadlockThreadData.taGameThreadData.push_back(&ptWorkerThread->tLuaDeadlockGameThreadData);
 
-            CRefString sThreadName;
-            sThreadName.Format("SGame Simulation Thread %d", i);
-            SigmaProfRegisterThread(ptWorkerThread->tThread, sThreadName, 0x1000);
-        }
+
+        m_tLuaDeadlockThreadData.taGameThreadData.push_back(&ptWorkerThread->tLuaDeadlockGameThreadData);
+
+        CRefString sThreadName;
+        sThreadName.Format("SGame Simulation Thread %d", i);
+        SigmaProfRegisterThread(ptWorkerThread->tThread, sThreadName, 0x1000);
     }
 
     BOOL bSuccess = Blizzard::Thread::Create(LuaDeadlockThreadProc, &m_tLuaDeadlockThreadData, &m_tLuaDeadlockThread, "LuaDeadLockThread", 1, 0);
