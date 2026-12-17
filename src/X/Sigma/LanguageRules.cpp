@@ -94,8 +94,8 @@ static const char* sGenderRule(const char* text);
 // A reconstruction of the five rule helpers the DWARF records as inlined here (sJongsungRule,
 // sPossessiveRule, sDeclensionRule, sPluralRule, sGenderRule and what they inline), written from
 // the decompiler output.
-// NON_MATCHING: 6252/6248 bytes. The French replacement table keeps different
-// strings in registers and the first match pointer spills at a different point.
+// Keep the two French y/Y tests separate. Clang folds their vowel checks
+// after register allocation, which affects the spills across the table.
 
 // sAppendUTF16() and sStrLenUTF16() really do loop without advancing: that is what the original
 // compiles to (an endless loop once a replacement matches).
@@ -381,8 +381,8 @@ static const char* sPossessiveRule(const char* text) {
                     };
                     if (!sApplyReplacement(spot, writepos, arReplacementTable, 8)) {
                         if (IsVowel(*spot) || *spot == 'h' || *spot == 'H' ||
-                            ((*spot == 'y' || *spot == 'Y') &&
-                             IsVowel(spot[1]))) {
+                            (*spot == 'y' && IsVowel(spot[1])) ||
+                            (*spot == 'Y' && IsVowel(spot[1]))) {
                             UnicodeString replacement("d'");
                             sAppendUTF16(writepos, replacement.getTerminatedBuffer());
                         } else {
