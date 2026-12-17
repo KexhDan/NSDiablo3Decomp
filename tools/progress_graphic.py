@@ -126,20 +126,55 @@ class Svg:
                 + "\n".join(self.parts) + "\n</svg>\n")
 
 
+def draw_complete(s):
+    """Show the size of each area once all match rates are identical."""
+    rows = sorted(s["areas"], key=lambda area: area[1][1], reverse=True)
+    h = 308 + 36 * len(rows)
+    g = Svg(880, h)
+    g.rect(0.5, 0.5, 879, h - 1, C["bg"], rx=14, extra=f' stroke="{C["border"]}"')
+    g.text(32, 42, f"DIABLO III  ·  {VERSION}  ·  NINTENDO SWITCH", 13, C["muted"], 600,
+           extra=' letter-spacing="1.5"')
+    g.text(32, 84, "Decompilation complete", 32, weight=700)
+    g.text(848, 84, "100%", 44, C["ok"], 700, "end")
+
+    for x, count, label in [(32, s["match"], "Matching functions"),
+                            (448, s["match_b"], "Matching code bytes")]:
+        g.rect(x, 112, 400, 88, C["panel"], rx=10)
+        g.text(x + 20, 140, label, 15, C["muted"], 600)
+        g.text(x + 20, 182, f"{count:,}", 34, C["ok"], 700)
+
+    g.text(32, 240, "Area", 14, C["muted"], 600)
+    g.text(344, 240, "Code bytes", 14, C["muted"], 600)
+    g.text(848, 240, "Functions", 14, C["muted"], 600, "end")
+    largest = rows[0][1][1]
+    for i, (label, (n, size, _, _)) in enumerate(rows):
+        y = 274 + 36 * i
+        g.text(32, y, label, 14)
+        g.rect(344, y - 10, 260, 10, C["track"], rx=5)
+        g.rect(344, y - 10, 260 * size / largest, 10, C["info"], rx=5)
+        g.text(712, y, f"{size:,}", 14, weight=600, anchor="end")
+        g.text(848, y, f"{n:,}", 14, weight=600, anchor="end")
+
+    g.rect(32, h - 50, 816, 1, C["border"])
+    g.text(32, h - 20, f'Totals exclude {s["q"]["L"]:,} FMOD and SDK runtime functions.', 13, C["muted"])
+    return g.render(f'{VERSION} decompilation complete. All {s["match"]:,} counted functions match '
+                    f'({s["match_b"]:,} bytes).')
+
+
 def draw(s):
+    if s["match"] == s["total"]:
+        return draw_complete(s)
     W, P = 880, 32
     area_rows = len(s["areas"])
-    complete = s["match"] == s["total"]
-    area_y = 368 if complete else 480
-    H = area_y + 28 + area_rows * 30 + 50
+    H = 480 + 28 + area_rows * 30 + 50
     g = Svg(W, H)
     g.rect(0.5, 0.5, W - 1, H - 1, C["bg"], rx=14, extra=f' stroke="{C["border"]}"')
 
     # Header
     g.text(P, 44, f"DIABLO III {VERSION} · NINTENDO SWITCH", 12, C["muted"], 600, extra=' letter-spacing="1.5"')
     g.text(P, 76, "Decompilation progress", 28, weight=700)
-    pill = "✓ Decompilation complete" if REVIEWED or complete else "✓ Complete for the recompile"
-    pw = 236 if REVIEWED or complete else 262
+    pill = "✓ Decompilation complete" if REVIEWED else "✓ Complete for the recompile"
+    pw = 236 if REVIEWED else 262
     g.rect(W - P - pw, 40, pw, 32, "#12261a", rx=16, extra=f' stroke="{C["ok"]}"')
     g.text(W - P - pw / 2, 61, pill, 14, C["ok"], 600, "middle")
 
@@ -185,9 +220,7 @@ def draw(s):
     # Behaviour of the rest
     y = 360
     m = s["matters"]
-    if complete:
-        boxes = []
-    elif REVIEWED:
+    if REVIEWED:
         g.text(P, y, f'The {s["remaining"]:,} non-matching functions: do they change how the game behaves?', 16, weight=600)
         boxes = [
             (m.get("no", 0), C["ok"], "No known difference", "same behaviour; compiler/codegen gap"),
@@ -211,7 +244,7 @@ def draw(s):
         g.text(x + 20, y + 74, sub, 11, C["muted"])
 
     # Per-area bars (by bytes)
-    y = area_y
+    y = 480
     g.text(P, y, "By area (share of code bytes matching)", 16, weight=600)
     lw, vw = 290, 190
     bx, bw = P + lw, W - 2 * P - lw - vw
@@ -239,7 +272,9 @@ def badge(label, value, color):
 
 def readme_block(s):
     m = s["matters"]
+    image = "docs/progress.svg"
     if s["match"] == s["total"]:
+        image += "?v=complete"
         badges = (f'![Version]({badge("game version", VERSION, "blue")}) '
                   f'![Status]({badge("status", "decompilation complete", "blue")})')
         summary = (f'**{VERSION} is 100% decompiled.** All {s["total"]:,} counted functions match '
@@ -263,7 +298,7 @@ def readme_block(s):
         f'![Functions]({badge("functions", pct(s["fn_pct"]), "brightgreen")}) '
         f'![Code bytes]({badge("code bytes", pct(s["b_pct"]), "brightgreen")}) ' + badges,
         "",
-        '<p align="center"><img src="docs/progress.svg" alt="Decompilation progress infographic" width="880"></p>',
+        f'<p align="center"><img src="{image}" alt="Decompilation progress infographic" width="880"></p>',
         "",
         "| | Functions | Original code |",
         "|---|---:|---:|",

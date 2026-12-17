@@ -21,7 +21,7 @@ that evidence to recover the source and port it to 2.7.7.
 <!-- progress:start -->
 ![Functions](https://img.shields.io/badge/functions-100.0%25-brightgreen) ![Code bytes](https://img.shields.io/badge/code_bytes-100.0%25-brightgreen) ![Version](https://img.shields.io/badge/game_version-2.7.7-blue) ![Status](https://img.shields.io/badge/status-decompilation_complete-blue)
 
-<p align="center"><img src="docs/progress.svg" alt="Decompilation progress infographic" width="880"></p>
+<p align="center"><img src="docs/progress.svg?v=complete" alt="Decompilation progress infographic" width="880"></p>
 
 | | Functions | Original code |
 |---|---:|---:|

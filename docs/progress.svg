@@ -1,75 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="686" viewBox="0 0 880 686" role="img" aria-label="Decompilation progress: 100.0% of functions, 100.0% of code bytes matching" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
-<title>Decompilation progress: 100.0% of functions, 100.0% of code bytes matching</title>
-<rect x="0.5" y="0.5" width="879.0" height="685.0" rx="14" fill="#0d1117" stroke="#30363d"/>
-<text x="32.0" y="44.0" font-size="12" font-weight="600" fill="#8b949e" text-anchor="start" letter-spacing="1.5">DIABLO III 2.7.7 · NINTENDO SWITCH</text>
-<text x="32.0" y="76.0" font-size="28" font-weight="700" fill="#e6edf3" text-anchor="start">Decompilation progress</text>
-<rect x="612.0" y="40.0" width="236.0" height="32.0" rx="16" fill="#12261a" stroke="#3fb950"/>
-<text x="730.0" y="61.0" font-size="14" font-weight="600" fill="#3fb950" text-anchor="middle">✓ Decompilation complete</text>
-<rect x="32.0" y="104.0" width="400.0" height="132.0" rx="10" fill="#161b22" stroke="#30363d"/>
-<text x="52.0" y="134.0" font-size="14" font-weight="600" fill="#8b949e" text-anchor="start">Functions matching</text>
-<text x="52.0" y="180.0" font-size="42" font-weight="700" fill="#3fb950" text-anchor="start">100.0%</text>
-<rect x="52.0" y="196.0" width="360.0" height="10.0" rx="5.0" fill="#21262d"/>
-<rect x="52.0" y="196.0" width="360.0" height="10.0" rx="5.0" fill="#3fb950"/>
-<text x="52.0" y="224.0" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">34,812 of 34,812 functions compile to identical code</text>
-<rect x="448.0" y="104.0" width="400.0" height="132.0" rx="10" fill="#161b22" stroke="#30363d"/>
-<text x="468.0" y="134.0" font-size="14" font-weight="600" fill="#8b949e" text-anchor="start">Code bytes matching</text>
-<text x="468.0" y="180.0" font-size="42" font-weight="700" fill="#3fb950" text-anchor="start">100.0%</text>
-<rect x="468.0" y="196.0" width="360.0" height="10.0" rx="5.0" fill="#21262d"/>
-<rect x="468.0" y="196.0" width="360.0" height="10.0" rx="5.0" fill="#3fb950"/>
-<text x="468.0" y="224.0" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">11.99 MB of 11.99 MB of original machine code</text>
-<text x="32.0" y="268.0" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="start">Every function accounted for</text>
-<rect x="32.0" y="282.0" width="816.0" height="18.0" rx="9" fill="#21262d"/>
-<clipPath id="stack"><rect x="32" y="282" width="816" height="18" rx="9"/></clipPath>
-<rect x="32.0" y="282.0" width="816.0" height="18.0" rx="0" fill="#3fb950" clip-path="url(#stack)"/>
-<rect x="848.0" y="282.0" width="0.0" height="18.0" rx="0" fill="#d29922" clip-path="url(#stack)"/>
-<rect x="848.0" y="282.0" width="0.0" height="18.0" rx="0" fill="#58a6ff" clip-path="url(#stack)"/>
-<rect x="32.0" y="316.0" width="10.0" height="10.0" rx="2" fill="#3fb950"/>
-<text x="48.0" y="325.0" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Matching byte for byte  34,812</text>
-<rect x="274.0" y="316.0" width="10.0" height="10.0" rx="2" fill="#d29922"/>
-<text x="290.0" y="325.0" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Written, not byte-identical  0</text>
-<rect x="516.0" y="316.0" width="10.0" height="10.0" rx="2" fill="#58a6ff"/>
-<text x="532.0" y="325.0" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Not written as its own symbol  0</text>
-<text x="32.0" y="368.0" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="start">By area (share of code bytes matching)</text>
-<text x="32.0" y="400.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Game client</text>
-<rect x="322.0" y="390.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="390.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="401.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="401.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">10,742/10,742 fn</text>
-<text x="32.0" y="430.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Shared game logic</text>
-<rect x="322.0" y="420.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="420.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="431.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="431.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">10,782/10,782 fn</text>
-<text x="32.0" y="460.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Game server</text>
-<rect x="322.0" y="450.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="450.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="461.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="461.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">6,332/6,332 fn</text>
-<text x="32.0" y="490.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Sigma engine</text>
-<rect x="322.0" y="480.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="480.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="491.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="491.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">1,214/1,214 fn</text>
-<text x="32.0" y="520.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Middleware (DemonWare, Protobuf, Lua…)</text>
-<rect x="322.0" y="510.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="510.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="521.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="521.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">4,701/4,701 fn</text>
-<text x="32.0" y="550.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">BlizzardCore</text>
-<rect x="322.0" y="540.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="540.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="551.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="551.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">264/264 fn</text>
-<text x="32.0" y="580.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Externals (curl)</text>
-<rect x="322.0" y="570.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="570.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="581.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="581.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">389/389 fn</text>
-<text x="32.0" y="610.0" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">Other</text>
-<rect x="322.0" y="600.0" width="336.0" height="12.0" rx="6.0" fill="#21262d"/>
-<rect x="322.0" y="600.0" width="336.0" height="12.0" rx="6.0" fill="#3fb950"/>
-<text x="720.0" y="611.0" font-size="13" font-weight="600" fill="#e6edf3" text-anchor="end">100.0%</text>
-<text x="848.0" y="611.0" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">388/388 fn</text>
-<text x="32.0" y="648.0" font-size="11" font-weight="400" fill="#6e7681" text-anchor="start">Not counted: 2,193 excluded library functions (FMOD, SDK runtime). Some data tables are rebuilt from your own game files at bootstrap.</text>
-<text x="32.0" y="664.0" font-size="11" font-weight="400" fill="#6e7681" text-anchor="start">Generated by tools/progress_graphic.py from data/2.7.7/functions.csv.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="596" viewBox="0 0 880 596" role="img" aria-label="2.7.7 decompilation complete. All 34,812 counted functions match (11,994,984 bytes)." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>2.7.7 decompilation complete. All 34,812 counted functions match (11,994,984 bytes).</title>
+<rect x="0.5" y="0.5" width="879.0" height="595.0" rx="14" fill="#0d1117" stroke="#30363d"/>
+<text x="32.0" y="42.0" font-size="13" font-weight="600" fill="#8b949e" text-anchor="start" letter-spacing="1.5">DIABLO III  ·  2.7.7  ·  NINTENDO SWITCH</text>
+<text x="32.0" y="84.0" font-size="32" font-weight="700" fill="#e6edf3" text-anchor="start">Decompilation complete</text>
+<text x="848.0" y="84.0" font-size="44" font-weight="700" fill="#3fb950" text-anchor="end">100%</text>
+<rect x="32.0" y="112.0" width="400.0" height="88.0" rx="10" fill="#161b22"/>
+<text x="52.0" y="140.0" font-size="15" font-weight="600" fill="#8b949e" text-anchor="start">Matching functions</text>
+<text x="52.0" y="182.0" font-size="34" font-weight="700" fill="#3fb950" text-anchor="start">34,812</text>
+<rect x="448.0" y="112.0" width="400.0" height="88.0" rx="10" fill="#161b22"/>
+<text x="468.0" y="140.0" font-size="15" font-weight="600" fill="#8b949e" text-anchor="start">Matching code bytes</text>
+<text x="468.0" y="182.0" font-size="34" font-weight="700" fill="#3fb950" text-anchor="start">11,994,984</text>
+<text x="32.0" y="240.0" font-size="14" font-weight="600" fill="#8b949e" text-anchor="start">Area</text>
+<text x="344.0" y="240.0" font-size="14" font-weight="600" fill="#8b949e" text-anchor="start">Code bytes</text>
+<text x="848.0" y="240.0" font-size="14" font-weight="600" fill="#8b949e" text-anchor="end">Functions</text>
+<text x="32.0" y="274.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Game client</text>
+<rect x="344.0" y="264.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="264.0" width="260.0" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="274.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">3,963,484</text>
+<text x="848.0" y="274.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">10,742</text>
+<text x="32.0" y="310.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Shared game logic</text>
+<rect x="344.0" y="300.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="300.0" width="200.5" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="310.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">3,056,760</text>
+<text x="848.0" y="310.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">10,782</text>
+<text x="32.0" y="346.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Game server</text>
+<rect x="344.0" y="336.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="336.0" width="184.9" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="346.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">2,818,196</text>
+<text x="848.0" y="346.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">6,332</text>
+<text x="32.0" y="382.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Middleware (DemonWare, Protobuf, Lua…)</text>
+<rect x="344.0" y="372.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="372.0" width="110.2" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="382.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">1,680,548</text>
+<text x="848.0" y="382.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">4,701</text>
+<text x="32.0" y="418.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Sigma engine</text>
+<rect x="344.0" y="408.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="408.0" width="12.4" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="418.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">189,356</text>
+<text x="848.0" y="418.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">1,214</text>
+<text x="32.0" y="454.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Externals (curl)</text>
+<rect x="344.0" y="444.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="444.0" width="10.1" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="454.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">154,240</text>
+<text x="848.0" y="454.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">389</text>
+<text x="32.0" y="490.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">Other</text>
+<rect x="344.0" y="480.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="480.0" width="6.3" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="490.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">95,476</text>
+<text x="848.0" y="490.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">388</text>
+<text x="32.0" y="526.0" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">BlizzardCore</text>
+<rect x="344.0" y="516.0" width="260.0" height="10.0" rx="5" fill="#21262d"/>
+<rect x="344.0" y="516.0" width="2.4" height="10.0" rx="5" fill="#58a6ff"/>
+<text x="712.0" y="526.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">36,924</text>
+<text x="848.0" y="526.0" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="end">264</text>
+<rect x="32.0" y="546.0" width="816.0" height="1.0" rx="0" fill="#30363d"/>
+<text x="32.0" y="576.0" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Totals exclude 2,193 FMOD and SDK runtime functions.</text>
 </svg>
