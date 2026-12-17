@@ -76,3 +76,59 @@ A function leaves L by getting an owner in `function_files.csv` (through DWARF o
 it like any other function. The FLAC and Vorbis decoders inside FMOD derive from open-source
 libraries and could be candidates if their exact versions are ever identified.
 `tools/gen_functions_csv.py` keeps existing labels when it regenerates the inventory.
+
+## 2.7.7 Vorbis FFT ownership
+
+Keep the current labels pending an owner decision. The evidence favours **L
+(library, FMOD's Vorbis variant)** for `drft_init` (0xb17150) and `drft_clear`
+(0xb175c0). Both remain M here. The original link appears to have selected a
+different implementation of these two C symbols than the callers expected.
+There is no original object map to establish how the linker chose them.
+
+### Callers and callees
+
+Scanning direct branches and relocated pointers in the original finds two calls
+to each entry and no pointers to either. All four calls come from the ordinary
+OggVorbis `block.c` object.
+
+| Entry | Calls from the ordinary codec | Allocation calls made by the entry |
+| --- | --- | --- |
+| `drft_init` | `_vds_shared_init` at 0xb47268 and 0xb47274 | +0x48 and +0x5c to `FMOD_OggVorbis_Calloc` (0xab52c0) |
+| `drft_clear` | `vorbis_dsp_clear` at 0xb47780 and 0xb47788 | +0x24 and +0x34 to `FMOD_OggVorbis_Free` (0xab5380) |
+
+At both init calls the caller passes the lookup in x0 and the length in w1.
+The callee takes a context in x0, a lookup in x1 and a length in w2. Clear
+likewise receives a lookup in x0 but interprets it as a context and takes the
+lookup from x1. Both pass the context through to the allocator. The ordinary
+codec uses `_ogg_calloc` and `_ogg_free` at 0xd68e0 and 0xd6910 elsewhere.
+FMOD's own synthesis and DSP cleanup routines use the context-aware allocators.
+
+The FFT block follows FMOD's NNAudio output routines and ends immediately
+before Lua. The other four entries have no allocator dependency. The two
+calls to `drft_forward` (0xb16ea0) come from `mapping0_forward` in the ordinary
+codec's `mapping0.c`, at 0xb51de4 and 0xb51f90. Forward calls `dradf4`,
+`dradf2` and `dradfg` at 0xb17610, 0xb17940 and 0xb17b00 respectively. All
+four already match the vendored source.
+
+### Compiler and interface controls
+
+The existing 2.7.7 recipe uses Clang 5.0.1, AArch64 Linux, Cortex-A57, GNU89,
+unsigned char, PIC, `-O3 -ffast-math -mimplicit-float` and the project's legacy
+pass pipeline. With those settings the unmodified `smallft.c` builds init and
+clear at 1,128 and 64 bytes. The original has 1,136 and 76 bytes. Disabling
+implicit float gives 964 and 64 bytes. Neither lowering optimization to O2 or
+Os nor disabling fast math reproduced both routines.
+
+A scratch compile of the vendored source added a leading context argument
+to these two entries and forwarded it to generic, declaration-only allocation
+and release functions with 32-bit counts. With the existing recipe all six
+functions then matched in size and all instruction bits outside relocations.
+The three init constants at 0xeb2410, 0xeb083c and 0xeb14e8 also agreed.
+The allocation calls still require a different interface. This experiment
+does not establish a linked match and would be incompatible with the callers.
+
+The only direct caller found for `_vds_shared_init` was `vorbis_synthesis_init`
+at 0xb47884, passing zero for the encoding flag. That skips FFT initialization.
+Cleanup has calls for both lookup slots when the backend exists. No runtime
+path or audible effect was tested. The evidence does not establish a playback
+failure.
