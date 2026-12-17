@@ -299,9 +299,9 @@ inline void UnicodeText::ToLower(uint32& uChar) {
     }
 }
 
-// NON_MATCHING: the original reads the character before any test and carries it into the second loop,
-// as here, but tests the character before nDecimals - 3 on entry and keeps the second loop's nDst as
-// a 64-bit index. All orders of the three tests in both loops were tried.
+// Inference: the character is read before the loop tests and carried into the second loop, and the
+// index moves on before the copy; both give the original's order of tests and loads.
+
 CRefString UnicodeText::sProcessGrouping(LPCSTR sNumber, uint32 nNumberLen, XLocale eXLocale) {
     LPCTSTR sThousandsSeparator = GetThousandSeparator(eXLocale);
 
@@ -326,17 +326,17 @@ CRefString UnicodeText::sProcessGrouping(LPCSTR sNumber, uint32 nNumberLen, XLoc
             }
 
             CHAR c;
-            while (c = sAbsValNumber[nSrc], nDst < 63 && c != '\0' && nSrc < nDecimals - 3) {
+            while (c = sAbsValNumber[nSrc], c != '\0' && nSrc < nDecimals - 3 && nDst < sizeof(sProcessedNumber) - 1) {
                 sProcessedNumber[nDst++] = c;
-                if (nDst < 63 && (nDecimals - nSrc) % 3 == 1) {
+                if ((nDecimals - nSrc) % 3 == 1 && nDst < sizeof(sProcessedNumber) - 1) {
                     sProcessedNumber[nDst++] = sThousandsSeparator[0];
                 }
                 nSrc++;
             }
 
-            while (nDst < 63 && nSrc < nSrcLen && c != '\0') {
-                sProcessedNumber[nDst++] = c;
-                c = sAbsValNumber[++nSrc];
+            while (nSrc < nSrcLen && c != '\0' && nDst < sizeof(sProcessedNumber) - 1) {
+                nSrc++; sProcessedNumber[nDst++] = c;
+                c = sAbsValNumber[nSrc];
             }
 
             sProcessedNumber[nDst] = '\0';
