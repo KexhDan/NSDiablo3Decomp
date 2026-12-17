@@ -68,7 +68,15 @@ use that copy at +0x9c. This distinguishes the two addresses independently of th
 tooltip. Redirecting either list to its counterpart, or the hireling list to the
 identical copy at 0x255db0, caused three wrong-data mismatches in isolated links.
 
-## Still M
+## Named as a group
+
+Added after the notes below were written. `GetSetItemTooltip` (0x66c3c0) and `dmTimeOfImpact`
+(0x440bf0) each leave four private variables unverified. `tools/private_data.py` shows that only the one
+function uses them in both images, that their contents agree, and that each group lies at one distance
+from the rebuilt one. That is the group case in [checker_policy.md](checker_policy.md#naming-an-unverified-address),
+so all eight are named and both functions are `O`.
+
+## Still M before that rule
 
 - **GetSetItemTooltip** (0x66c3c0). The four remaining zero-filled objects at
   0x191cab8, 0x191cabc, 0x191cac0 and 0x191cac8 appear to be the old and new

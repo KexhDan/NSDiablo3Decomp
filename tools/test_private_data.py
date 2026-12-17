@@ -140,6 +140,34 @@ class PrivateDataTests(unittest.TestCase):
             with self.subTest(reason):
                 self.assertIn(reason, "\n".join(self.check(**case)))
 
+    def test_several_variables_of_one_function(self):
+        def group(second=DATA + 4, name="second", place=DATA + 0x104, unverified=None, users=1):
+            def words(at, base):
+                return [page(at, base, 8), access(LOAD, 0, 8, base & 0xFFF), access(LOAD, 1, 8, (base & 0xFFF) + 4), RET]
+            functions = [("reader", words(CODE, DATA))] + [("other", words(CODE + 0x100, DATA))] * (users - 1)
+            original = Game(functions, contents=bytes(8))
+            rebuilt = Game([("reader", words(CODE, DATA + 0x100))], contents=bytes(8), place=DATA + 0x100)
+            rebuilt.symbols["second"] = [(place, 4, 1)]
+            variables = [(DATA, "variable"), (second, name)]
+            wrong = tool.apart(variables, rebuilt)
+            for at, variable in variables:
+                wrong += tool.problems((CODE, "reader"), at, variable, original, original.functions, rebuilt,
+                                       rebuilt.functions, unverified or [DATA + 4, DATA], "ok", (),
+                                       [value for value, _ in variables])
+            return "\n".join(wrong)
+        self.assertEqual(group(), "")
+        for reason, case in (
+                ("same distance", dict(place=DATA + 0x100)),
+                ("same distance", dict(place=DATA + 0x108)),
+                ("given twice", dict(second=DATA)),
+                ("given twice", dict(name="variable")),
+                ("not one variable", dict(name="missing")),
+                ("unverified", dict(unverified=[DATA])),
+                ("unverified", dict(unverified=[DATA, DATA + 4, DATA + 8])),
+                ("other", dict(users=2))):
+            with self.subTest(reason):
+                self.assertIn(reason, group(**case))
+
     def test_code_outside_the_listed_functions_counts(self):
         functions = tool.with_gaps([(CODE, 0x10, "first"), (CODE + 0x20, 0x10, "second")], [(CODE, 0x40)])
         self.assertEqual([(at - CODE, size) for at, size, _ in functions], [(0, 0x10), (0x20, 0x10), (0x10, 0x10),

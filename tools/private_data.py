@@ -5,11 +5,13 @@ docs/checker_policy.md lets data_symbols.csv name such an address when all of th
 
   - in the original, only the given function uses it, and in the rebuilt game only the same function does;
   - the rebuilt variable has the same starting contents, and neither copy holds a pointer;
-  - the checker accepts the function, and this address is the only one it leaves unverified.
+  - the checker accepts the function, and leaves only this address unverified, or only a group of
+    addresses that are all given here, all pass, and all lie at one distance from their rebuilt variables.
 
   python3 tools/private_data.py 0x71000b61d0 0x710109ab48 NAME_OF_THE_VARIABLE
+  python3 tools/private_data.py FUNCTION ADDRESS NAME ADDRESS NAME ...
 
-Run it after `python3 tools/build.py`, before the name is added to data_symbols.csv. It follows the
+Run it after `python3 tools/build.py`, before the names are added to data_symbols.csv. It follows the
 addresses that each function forms along every path, so a register that only might still hold the
 address counts as a use. It cannot see a use through an index from another object.
 Exit status: 0 when the evidence holds, 1 when it does not, 2 on bad input.
@@ -248,14 +250,33 @@ def with_gaps(functions, code):
     return functions + gaps
 
 
-def problems(function, address, name, original, originals, rebuilt, rebuilts, unverified, status, named=()):
-    """Why the evidence for one function (address, name) does not hold. Empty when it does."""
+def apart(group, rebuilt):
+    """Why several variables of one function cannot be told apart. Empty when they can.
+
+    One distance for the whole group keeps their order and spacing, so no two can trade places.
+    """
+    places = [{value for value, _, kind in rebuilt.symbols.get(name, ()) if kind != 2} for _, name in group]
+    if len({address for address, _ in group}) < len(group) or len({name for _, name in group}) < len(group):
+        return ["an address or a name is given twice"]
+    if any(len(place) != 1 for place in places):
+        return ["a name is not one variable in the rebuilt game"]
+    if len({address - place.pop() for (address, _), place in zip(group, places)}) > 1:
+        return ["the variables are not all at the same distance from the rebuilt ones"]
+    return []
+
+
+def problems(function, address, name, original, originals, rebuilt, rebuilts, unverified, status, named=(),
+             group=()):
+    """Why the evidence for one function (address, name) does not hold. Empty when it does.
+
+    group lists every address proved together with this one, itself included.
+    """
     known = [(value, size) for value, size, kind in rebuilt.symbols.get(name, ()) if kind != 2]
     if len(known) != 1 or not known[0][1]:
         return [f"{name} is not one variable with a size in the rebuilt game"]
     place, size = known[0]
     wrong = []
-    if status != "ok" or unverified != [address]:
+    if status != "ok" or sorted(unverified) != sorted(group or [address]):
         wrong.append(f"the checker says {status} and leaves {[hex(a) for a in unverified]} unverified")
     ours, theirs = rebuilt.read(place, size), original.read(address, size)
     if ours is None or ours != theirs:
@@ -281,17 +302,19 @@ def problems(function, address, name, original, originals, rebuilt, rebuilts, un
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("function", type=lambda text: int(text, 16))
-    parser.add_argument("address", type=lambda text: int(text, 16))
-    parser.add_argument("name")
+    parser.add_argument("variables", nargs="+", metavar="ADDRESS NAME", help="every address left unverified")
     parser.add_argument("--checker", type=Path, default=ROOT / "tools/check")
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
+    if len(args.variables) % 2:
+        parser.error("give a name after every address")
+    group = [(int(at, 16), name) for at, name in zip(args.variables[::2], args.variables[1::2])]
     data, build = args.root / "data" / VERSION, args.root / "build" / VERSION
     rows = list(csv.DictReader(open(data / "functions.csv")))
     named = {int(row["Address"], 16): row["Name"] for row in csv.DictReader(open(data / "data_symbols.csv"))}
     row = next((row for row in rows if int(row["Address"], 16) == args.function), None)
-    if row is None or args.address in named or args.name in named.values():
-        print("not a function in functions.csv" if row is None else "the address or the name is taken already")
+    if row is None or any(at in named or variable in named.values() for at, variable in group):
+        print("not a function in functions.csv" if row is None else "an address or a name is taken already")
         return 2
     with tempfile.TemporaryDirectory() as folder:
         request, answer = Path(folder) / "request.json", Path(folder) / "answer.json"
@@ -315,9 +338,13 @@ def main():
                 rebuilts[value] = (value, size, symbol)
     rebuilts = with_gaps(rebuilts.values(), rebuilt.code())
     unverified = [int(a, 16) % BASE for a in result["unverified_data"]]
-    wrong = problems((args.function % BASE, name), args.address % BASE, args.name, original, originals,
-                     rebuilt, rebuilts, unverified, result["status"], [at - BASE for at in named])
-    print("\n".join(wrong) or f"evidence holds: only {name} uses {args.name}")
+    group = [(at % BASE, variable) for at, variable in group]
+    wrong = apart(group, rebuilt)
+    for at, variable in group:
+        wrong += [f"{variable}: {reason}" for reason in problems(
+            (args.function % BASE, name), at, variable, original, originals, rebuilt, rebuilts, unverified,
+            result["status"], [value - BASE for value in named], [value for value, _ in group])]
+    print("\n".join(wrong) or f"evidence holds: only {name} uses {', '.join(variable for _, variable in group)}")
     return bool(wrong)
 
 
