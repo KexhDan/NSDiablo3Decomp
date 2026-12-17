@@ -196,14 +196,17 @@ int stoi(const char* s, const char** end, int base, bool* range_error)
     return scan_int<int>(s, end, base, range_error);
 }
 
-// 2.7.7: case-insensitive test of the next len characters.
+// Inference: compare up to len folded characters, stopping at a terminator.
 template <typename C>
 static inline bool str_starts_with_i(const C* x, const C* y, size_t len)
 {
-    for (size_t i = 0; i < len; ++i)
+    while (len--)
     {
-        C c = to_lower(x[i]);
-        if (c == 0 || c != to_lower(y[i]))
+        const C a = to_lower(*x++);
+        const C b = to_lower(*y++);
+        if (!a)
+            return !b;
+        if (a != b)
             return false;
     }
     return true;
@@ -212,8 +215,6 @@ static inline bool str_starts_with_i(const C* x, const C* y, size_t len)
 // 2.7.7 only: the float parser behind stof, scan_int's float counterpart (0x710003c5b0; its
 // template name is not known). Reads "inf", "infinity", "nan" and "nan(...)" itself and leaves
 // everything else to strtof.
-// NON_MATCHING: 580 vs 628 bytes; the original keeps the end-of-string test on every compared
-// letter but the last, which the compiler folds away here. Same results.
 float scan_float_char(const char* s, const char** end, bool* out_range_error) __asm__("sub_710003c5b0");
 __attribute__((noinline)) float scan_float_char(const char* s, const char** end, bool* out_range_error)
 {

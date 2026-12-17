@@ -353,12 +353,10 @@ static void FlippySetItemOnGround(
     Actor * ptActor = ActorGet(idActor);
 
 
+    // Inference: the two failure paths call ActorFlagForDeletion separately.
+    // Both reach the same call at FlippyUpdate + 0x888.
     if (SWorldTryToGet(tPlace.idSWorld))
     {
-
-
-
-
         tACDItem.AttributesSetInt(ATTRIBUTE_FLIPPY_ID, FLIPPYID_INVALID);
         tFlippy.idACDExistingLoot = ACDID_INVALID;
 
@@ -399,14 +397,17 @@ static void FlippySetItemOnGround(
 
         if (idSSceneNew != SSCENEID_INVALID)
         {
-
-
-
-            // The branch after this call carries line 395 too, so the return shares its line.
-            SScenePutACDInScene(idSSceneNew, tACDItem.id, TRUE); return;
+            SScenePutACDInScene(idSSceneNew, tACDItem.id, TRUE);
+        }
+        else
+        {
+            ActorFlagForDeletion(idActor);
         }
     }
-    ActorFlagForDeletion(idActor);
+    else
+    {
+        ActorFlagForDeletion(idActor);
+    }
 }
 
 static void sFlippyTraceSpecStat(
