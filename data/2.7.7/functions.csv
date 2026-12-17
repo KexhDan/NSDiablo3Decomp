@@ -36490,7 +36490,7 @@ Address,Quality,Size,Name
 0x0000007100c36dd4,O,000236,der_length_short_integer
 0x0000007100c36ec0,O,001832,der_decode_utctime
 0x0000007100c375e8,O,000212,char_to_int
-0x0000007100c376bc,M,001708,der_encode_utctime
+0x0000007100c376bc,O,001708,der_encode_utctime
 0x0000007100c37d68,O,000112,der_length_utctime
 0x0000007100c37dd8,O,000480,ecc_export
 0x0000007100c37fb8,O,001308,der_encode_sequence_multi
