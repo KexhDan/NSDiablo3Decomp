@@ -1,0 +1,354 @@
+diff --git a/viking/src/checks.rs b/viking/src/checks.rs
+index 79515bf..5034dfe 100644
+--- a/viking/src/checks.rs
++++ b/viking/src/checks.rs
+@@ -285,7 +285,7 @@ struct State {
+     tables: HashSet<(u64, u64)>,
+     // ADDs, by their own address, that form the address of an array, with the
+     // bytes that can be read through it where the function checks the index first.
+-    arrays: HashMap<u64, Option<u64>>,
++    arrays: HashMap<u64, Option<value_tables::Extent>>,
+     // Original addresses whose rebuilt counterpart has no evidence either way.
+     unverified_data: BTreeSet<u64>,
+ }
+@@ -1149,25 +1149,25 @@ impl<'a, 'functions, 'orig_elf, 'decomp_elf>
+                         return wrong("the rebuilt address belongs to data known to be elsewhere");
+                     }
+                 }
+-                if let Access::Array(Some(size)) = access {
++                if let Access::Array(Some(extent)) = access {
+                     match data_references::pointer_pairs(
+-                        &self.orig_image, orig_addr, &self.decomp_image, decomp_addr, size,
++                        &self.orig_image, orig_addr, &self.decomp_image, decomp_addr, extent.bytes,
+                     ) {
+-                        Some(Err(reason)) => return wrong(reason),
++                        Some(Err(reason)) if extent.exact => return wrong(reason),
+                         Some(Ok(pairs)) => {
+                             // Every entry must lead to the same thing.
+                             let mut entries = State::default();
+-                            for (a, b) in pairs {
+-                                let cause = self.check_data_address(&mut entries, a, b, Access::Address);
+-                                if cause.is_some() {
+-                                    return wrong("the two tables point at different things");
+-                                }
++                            let different = pairs.into_iter().any(|(a, b)| {
++                                self.check_data_address(&mut entries, a, b, Access::Address).is_some()
++                            });
++                            if different && extent.exact {
++                                return wrong("the two tables point at different things");
+                             }
+-                            if entries.unverified_data.is_empty() {
++                            if !different && entries.unverified_data.is_empty() {
+                                 return None;
+                             }
+                         }
+-                        None => {}
++                        _ => {}
+                     }
+                 }
+                 state.unverified_data.insert(orig_addr);
+diff --git a/viking/src/data_references.rs b/viking/src/data_references.rs
+index 3907c9d..6a6c31f 100644
+--- a/viking/src/data_references.rs
++++ b/viking/src/data_references.rs
+@@ -2,6 +2,7 @@
+ //!
+ //! A reference is never accepted silently here: it is proven by what the two
+ //! images hold, contradicted by it, or reported to the caller as unverified.
++use super::value_tables::Extent;
+ use super::elf;
+ use goblin::elf::section_header::{SHF_ALLOC, SHF_EXECINSTR, SHF_WRITE, SHT_NOBITS};
+ use rustc_hash::FxHashMap;
+@@ -14,8 +15,8 @@ pub(super) enum Access {
+     /// ADD: the address itself is the value.
+     Address,
+     /// The same, but numbers or pointers are looked up in it by an index. The
+-    /// size is known when the function only reads that many bytes through it.
+-    Array(Option<u64>),
++    /// extent is known when the function reads nothing else through it.
++    Array(Option<Extent>),
+     /// Load or store of this many bytes.
+     Memory(u64),
+ }
+@@ -301,8 +302,11 @@ pub(super) fn compare(
+                 }
+             }
+             // All that can be read is compared. Pointers stay unverified.
+-            if let Access::Array(Some(size)) = access {
+-                return same_contents(original, at1, rebuilt, at2, size);
++            if let Access::Array(Some(extent)) = access {
++                let found = same_contents(original, at1, rebuilt, at2, extent.bytes);
++                if extent.exact || matches!(found, Evidence::Proven) {
++                    return found;
++                }
+             }
+             match same_contents(original, at1, rebuilt, at2, 1) {
+                 Evidence::Proven
+diff --git a/viking/src/value_tables.rs b/viking/src/value_tables.rs
+index 65c3448..90f90b5 100644
+--- a/viking/src/value_tables.rs
++++ b/viking/src/value_tables.rs
+@@ -103,7 +103,49 @@ fn extended(code: &[u32], nodes: &[FlowNode], incoming: &[Vec<usize>], at: usize
+     false
+ }
+ 
+-/// How many values the index can have at `load`.
++/// The number of values the index can have where the branch at `branch` does
++/// not leave: B.HI or B.HS right after `CMP Wn,#imm`.
++fn limit_after(
++    code: &[u32],
++    nodes: &[FlowNode],
++    incoming: &[Vec<usize>],
++    branch: usize,
++    index: usize,
++    wide: bool,
++) -> Option<u64> {
++    if code[branch] & 0xff00_0010 != 0x5400_0000 {
++        return None;
++    }
++    let inclusive = match code[branch] & 15 {
++        8 => 1,
++        2 => 0,
++        _ => return None,
++    };
++    if nodes[branch].successors.iter().filter(|&&next| next == branch + 1).count() != 1 {
++        return None;
++    }
++    // Nothing stands between the compare and its branch but writes to
++    // other registers that are known to leave the flags alone.
++    let mut at = branch;
++    while follows(incoming, at) && branch - at < WINDOW {
++        at -= 1;
++        let word = code[at];
++        // CMP Wn,#imm, or SUBS that keeps its result elsewhere.
++        if word & 0xffc0_0000 == 0x7100_0000 {
++            let same = field(word, 5) == index
++                && field(word, 0) != index
++                && (!wide || extended(code, nodes, incoming, at, index));
++            let limit = ((word >> 10) & 0xfff) as u64 + inclusive;
++            return if same && limit > 0 { Some(limit) } else { None };
++        }
++        if !super::jump_tables::keeps_flags(word) || nodes[at].killed.contains(&(index as u8)) {
++            return None;
++        }
++    }
++    None
++}
++
++/// How many values the index can have at `load`, when all of them can occur.
+ fn index_count(
+     code: &[u32],
+     nodes: &[FlowNode],
+@@ -126,32 +168,7 @@ fn index_count(
+         }
+         // B.HI and B.HS leave when the index is too large.
+         if word & 0xff00_0010 == 0x5400_0000 {
+-            let inclusive = match word & 15 {
+-                8 => 1,
+-                2 => 0,
+-                _ => return None,
+-            };
+-            if nodes[at].successors.iter().filter(|&&next| next == at + 1).count() != 1 {
+-                return None;
+-            }
+-            // Nothing stands between the compare and its branch but writes to
+-            // other registers that are known to leave the flags alone.
+-            while follows(incoming, at) && load - at < WINDOW {
+-                at -= 1;
+-                let word = code[at];
+-                // CMP Wn,#imm, or SUBS that keeps its result elsewhere.
+-                if word & 0xffc0_0000 == 0x7100_0000 {
+-                    let same = field(word, 5) == index
+-                        && field(word, 0) != index
+-                        && (!wide || extended(code, nodes, incoming, at, index));
+-                    let limit = ((word >> 10) & 0xfff) as u64 + inclusive;
+-                    return if same && limit > 0 { Some(limit) } else { None };
+-                }
+-                if !super::jump_tables::keeps_flags(word) || kills(at) {
+-                    return None;
+-                }
+-            }
+-            return None;
++            return limit_after(code, nodes, incoming, at, index, wide);
+         }
+         // CBZ, CBNZ, TBZ or TBNZ may rule out more values. What the table holds
+         // for those is the compiler's choice and need not be equal.
+@@ -161,6 +178,43 @@ fn index_count(
+     }
+ }
+ 
++/// A limit on the index at `load` that holds on every way there from the start
++/// of the function, whatever else is tested on the way. Fewer values may occur.
++/// Each way back must reach a range check before anything writes the index.
++fn index_limit(
++    code: &[u32],
++    nodes: &[FlowNode],
++    incoming: &[Vec<usize>],
++    load: usize,
++    index: usize,
++    wide: bool,
++) -> Option<u64> {
++    let mut seen = vec![false; nodes.len()];
++    let mut work = vec![load];
++    let mut most = None;
++    while let Some(at) = work.pop() {
++        if at == 0 || incoming[at].is_empty() {
++            return None; // the function starts here, or the way in is unknown
++        }
++        for &from in &incoming[at] {
++            if at == from + 1 {
++                let limit = limit_after(code, nodes, incoming, from, index, wide);
++                if limit.is_some() {
++                    most = most.max(limit);
++                    continue;
++                }
++            }
++            if nodes[from].unknown_successors || nodes[from].killed.contains(&(index as u8)) {
++                return None;
++            }
++            if !std::mem::replace(&mut seen[from], true) {
++                work.push(from);
++            }
++        }
++    }
++    most
++}
++
+ /// Whether the instruction may read the general register. The common forms are
+ /// listed; for any other one every field that could name a register counts, so
+ /// some immediates and results do too.
+@@ -226,14 +280,24 @@ fn may_be_used(code: &[u32], nodes: &[FlowNode], from: usize, register: usize) -
+     false
+ }
+ 
+-/// Bytes that can be read through the address formed by ADD at `add`, or None
+-/// when that is not certain.
++/// What a function can read of a table.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) struct Extent {
++    pub bytes: u64,
++    /// Every entry can be read. Otherwise another test may leave some out, and
++    /// what the table holds there is the compiler's choice: equal entries prove
++    /// the table, but different ones prove nothing.
++    pub exact: bool,
++}
++
++/// What can be read through the address formed by ADD at `add`, or None when
++/// that is not certain.
+ pub(super) fn extent(
+     code: &[u32],
+     nodes: &[FlowNode],
+     incoming: &[Vec<usize>],
+     add: usize,
+-) -> Option<u64> {
++) -> Option<Extent> {
+     let base = field(code[add], 0);
+     if base == 31 || nodes[add].successors[..] != [add + 1] {
+         return None;
+@@ -256,13 +320,14 @@ pub(super) fn extent(
+                 } else {
+                     scaled_before(code, nodes, incoming, load, index, width)?
+                 };
+-                let count = index_count(code, nodes, incoming, from, index, wide)?;
++                let all = index_count(code, nodes, incoming, from, index, wide);
++                let count = all.or_else(|| index_limit(code, nodes, incoming, from, index, wide))?;
+                 let vector = word & (1 << 26) != 0;
+                 let reloaded = !vector && field(word, 0) == base;
+                 if !reloaded && may_be_used(code, nodes, load, base) {
+                     return None;
+                 }
+-                return count.checked_mul(width);
++                return Some(Extent { bytes: count.checked_mul(width)?, exact: all.is_some() });
+             }
+         }
+         // Anything that could touch the address, or leave, ends the search.
+@@ -342,7 +407,17 @@ mod tests {
+         nodes
+     }
+ 
++    /// The size, when every entry can be read.
+     fn measure(code: &[u32], branches: &[(usize, usize)]) -> Option<u64> {
++        reach(code, branches).filter(|found| found.exact).map(|found| found.bytes)
++    }
++
++    /// The size, when some entries may be left out.
++    fn at_most(code: &[u32], branches: &[(usize, usize)]) -> Option<u64> {
++        reach(code, branches).filter(|found| !found.exact).map(|found| found.bytes)
++    }
++
++    fn reach(code: &[u32], branches: &[(usize, usize)]) -> Option<Extent> {
+         let nodes = flow(code, branches);
+         let incoming = super::super::jump_tables::predecessors(&nodes);
+         let add = code.iter().position(|&word| word == ADD).unwrap();
+@@ -357,6 +432,7 @@ mod tests {
+     const ADD: u32 = 0x9136_4129; // add x9, x9, #0xd90
+     const LOAD: u32 = 0xb868_d935; // ldr w21, [x9, w8, sxtw #2]
+     const RET: u32 = 0xd65f_03c0;
++    const ALWAYS: u32 = 0x1400_0003; // b +3
+     const NOPS: u32 = 0x5280_0014; // mov w20, #0
+ 
+     #[test]
+@@ -410,6 +486,63 @@ mod tests {
+         assert_eq!(measure(&[CMP, HI, ADRP, ADD, unscaled, RET, RET], &[(1, 6)]), None);
+     }
+ 
++    #[test]
++    fn limits_an_index_on_every_way() {
++        let mask = 0x3600_0094; // tbz w20, #0, +4
++        // A second test leaves out some of the entries.
++        assert_eq!(
++            at_most(&[CMP, HI, mask, ADRP, ADD, LOAD, RET, RET], &[(1, 7), (2, 7)]),
++            Some(124)
++        );
++        // The ways part after the check and meet again before the lookup.
++        let parted = [CMP, HI, mask, NOPS, NOPS, ADRP, ADD, LOAD, RET, RET];
++        assert_eq!(at_most(&parted, &[(1, 9), (2, 4)]), Some(124));
++        // The same, far from the check, and around a loop.
++        let mut far = vec![CMP, HI, mask];
++        far.extend([NOPS; 40]);
++        far.extend([ADRP, ADD, LOAD, RET, RET]);
++        assert_eq!(at_most(&far, &[(1, 47), (2, 47)]), Some(124));
++        let around = [CMP, HI, NOPS, ADRP, ADD, LOAD, mask, RET, RET];
++        assert_eq!(at_most(&around, &[(1, 8), (6, 2)]), Some(124));
++        // Two checks: the larger one counts.
++        let smaller = 0x7100_291f; // cmp w8, #10
++        let two = [mask, CMP, HI, ALWAYS, smaller, HI, ADRP, ADD, LOAD, RET, RET];
++        let nodes = {
++            let mut nodes = flow(&two, &[(0, 4), (2, 10), (5, 10)]);
++            nodes[3].successors = vec![6];
++            nodes
++        };
++        let incoming = super::super::jump_tables::predecessors(&nodes);
++        assert_eq!(extent(&two, &nodes, &incoming, 7), Some(Extent { bytes: 124, exact: false }));
++    }
++
++    #[test]
++    fn refuses_an_index_with_a_way_around_the_limit() {
++        let mask = 0x3600_0094; // tbz w20, #0, +4
++        // One way skips the check.
++        let skipped = [mask, CMP, HI, NOPS, ADRP, ADD, LOAD, RET, RET];
++        assert_eq!(at_most(&skipped, &[(0, 3), (2, 8)]), None);
++        // The branch that leaves when the index is too large leads to the lookup.
++        let both = [CMP, HI, NOPS, mask, ADRP, ADD, LOAD, RET, RET];
++        assert_eq!(at_most(&both, &[(1, 3), (3, 8)]), None);
++        // The index changes after the check, on one way or around a loop.
++        let changed = 0x1100_0508; // add w8, w8, #1
++        let one = [CMP, HI, mask, changed, NOPS, ADRP, ADD, LOAD, RET, RET];
++        assert_eq!(at_most(&one, &[(1, 9), (2, 4)]), None);
++        let around = [CMP, HI, NOPS, ADRP, ADD, LOAD, changed, mask, RET, RET];
++        assert_eq!(at_most(&around, &[(1, 9), (7, 2)]), None);
++        // Another register was compared, or the wrong condition.
++        let other = 0x7100_795f; // cmp w10, #30
++        assert_eq!(at_most(&[other, HI, mask, ADRP, ADD, LOAD, RET, RET], &[(1, 7), (2, 7)]), None);
++        assert_eq!(at_most(&[CMP, LS, mask, ADRP, ADD, LOAD, RET, RET], &[(1, 7), (2, 7)]), None);
++        // A 64-bit index, whose upper half was not compared.
++        let wide = 0xb868_7935; // ldr w21, [x9, x8, lsl #2]
++        assert_eq!(at_most(&[CMP, HI, mask, ADRP, ADD, wide, RET, RET], &[(1, 7), (2, 7)]), None);
++        // Code that nothing is known to lead to.
++        let loose = [CMP, HI, RET, mask, ADRP, ADD, LOAD, RET, RET];
++        assert_eq!(at_most(&loose, &[(1, 8), (3, 8)]), None);
++    }
++
+     #[test]
+     fn measures_an_index_that_was_scaled_before() {
+         const SCALE: u32 = 0x937e_7d0a; // sbfiz x10, x8, #2, #32

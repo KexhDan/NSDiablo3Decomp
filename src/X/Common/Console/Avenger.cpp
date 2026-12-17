@@ -389,7 +389,7 @@ BOOL Avenger::Console::HasPlayerWaitedEnoughForAvengerSpawn(const ActorCommonDat
 #include "../Protobuf/ConsoleMail.pb.h"
 
 
-// NON_MATCHING: 1548 vs 1528 bytes; same calls and control flow, register allocation differs (tAvengerMail and GetSender result spilled, 0x10 more stack)
+
 void Avenger::Console::TryToGetFriendAvenger(
     BOOL bSendToServer)
 {
@@ -462,7 +462,7 @@ void Avenger::Console::TryToGetFriendAvenger(
 
             if (bSendToServer)
             {
-                MessageSendToServer(520, tAvengerAccountData, ptPlayer);
+                MessageSendToServer(520, tAvenger, ptPlayer);
             }
         }
     }
