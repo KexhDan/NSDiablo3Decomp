@@ -79,9 +79,8 @@ libraries and could be candidates if their exact versions are ever identified.
 
 ## 2.7.7 Vorbis FFT ownership
 
-Keep the current labels pending an owner decision. The evidence favours **L
-(library, FMOD's Vorbis variant)** for `drft_init` (0xb17150) and `drft_clear`
-(0xb175c0). Both remain M here. The original link appears to have selected a
+`drft_init` (0xb17150) and `drft_clear` (0xb175c0) are labelled **L (library,
+FMOD's Vorbis variant)** and have no owner file. The original link appears to have selected a
 different implementation of these two C symbols than the callers expected.
 There is no original object map to establish how the linker chose them.
 
