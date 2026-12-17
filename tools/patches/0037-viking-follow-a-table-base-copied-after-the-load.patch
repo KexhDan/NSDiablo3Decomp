@@ -1,0 +1,67 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 46cdc61..487b49c 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -377,7 +377,8 @@ pub(super) fn vector_from_general(word: u32) -> bool {
+ }
+ 
+ /// The register that holds the table for the load, the one added to the entry,
+-/// the index and the position of the load.
++/// the index and the position of the load. Both base registers are named
++/// at load time, before any copy made on the way to the ADD.
+ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+     if branch < 2 {
+         return None;
+@@ -403,13 +404,24 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+     let add = code[add_at];
+     let entry = ((add >> 5) & 31) as usize;
+     let base = ((add >> 16) & 31) as usize;
++    // Walk the ADD's base operand back across at most one MOV Xd,Xs.
++    // Before the copy the source is live. After it only the copy is live.
++    let mut live = base;
+     let load_at = loop {
+         at = at.checked_sub(1)?;
+         let word = code[at];
+         if word & 0xffe0_fc00 == 0xb8a0_7800 {
+             break at;
+         }
+-        if skipped == 128 || !neutral(word, &[target, entry, base]) {
++        if skipped == 128 {
++            return None;
++        }
++        if live == base && word & 0xffe0_ffff == (0xaa00_03e0 | base as u32) {
++            live = ((word >> 16) & 31) as usize;
++            if live == base || live == entry {
++                return None;
++            }
++        } else if !neutral(word, &[target, entry, base, live]) {
+             return None;
+         }
+         skipped += 1;
+@@ -426,10 +438,22 @@ fn shape(code: &[u32], branch: usize) -> Option<(usize, usize, usize, usize)> {
+     {
+         return None;
+     }
+-    // Between the load and the ADD the entry and the base stay intact, as
+-    // checked above. After the ADD only its result is used, so the code may
+-    // already reuse their registers.
+-    Some((loaded, base, ((load >> 16) & 31) as usize, load_at))
++    let index = ((load >> 16) & 31) as usize;
++    if live != base {
++        // The copy must come from the actual LDRSW base. Restrict this
++        // additional layout to register moves and constants around the ADD:
++        // exactly one destination, no implicit writes or memory writeback.
++        if live != loaded || base == index || (load_at + 1..branch).any(|i| {
++            let w = code[i];
++            i != add_at
++                && w & 0x7fe0_ffe0 != 0x2a00_03e0 // MOV W/X
++                && w & 0x7f80_0000 != 0x5280_0000 // MOVZ
++                && w & 0x7f80_03e0 != 0x3200_03e0 // ORR immediate from ZR
++        }) {
++            return None;
++        }
++    }
++    Some((loaded, live, index, load_at))
+ }
+ 
+ pub(super) fn predecessors(nodes: &[FlowNode]) -> Vec<Vec<usize>> {

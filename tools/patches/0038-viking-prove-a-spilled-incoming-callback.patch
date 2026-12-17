@@ -1,0 +1,211 @@
+diff --git a/viking/src/tail_calls.rs b/viking/src/tail_calls.rs
+index 06b1638..81207b0 100644
+--- a/viking/src/tail_calls.rs
++++ b/viking/src/tail_calls.rs
+@@ -13,6 +13,8 @@
+ //!     (ADR/ADRP/ADD/SUB) or a register-offset load, which is how jump tables
+ //!     and other computed local targets are formed. Conditional branches in
+ //!     between, such as the null check in `if (callback) callback()`, are fine.
++//! A separate proof covers a recursive function that spills its fifth
++//! argument on one path and tail-calls it directly on another.
+ //! Anything else stays an unresolved edge.
+ use super::FlowNode;
+ use std::collections::BTreeSet;
+@@ -330,6 +332,174 @@ fn plain_source(words: &[u32], nodes: &[FlowNode], branch: usize) -> bool {
+     true
+ }
+ 
++/// The fifth argument survives a fast path in X4. The recursive path
++/// forwards that same argument, then recovers it from one private slot.
++/// Require evidence of both paths, not just a BR through a live-in GPR.
++fn incoming_callback(words: &[u32], nodes: &[FlowNode], branch: usize) -> bool {
++    const BR_X4: u32 = 0xd61f_0080;
++    const SAVE: u32 = 0xf900_03e4; // STR X4,[SP,#imm]
++    const LOAD: u32 = 0x0040_0000;
++    let incoming = predecessors(nodes);
++    if words[branch] != BR_X4
++        || !incoming[0].is_empty()
++        || nodes
++            .iter()
++            .enumerate()
++            .any(|(i, node)| i != branch && node.unknown_successors)
++    {
++        return false; // wait for the table edges
++    }
++    let mut stores = words.iter().filter(|&&w| w & 0xffc0_03ff == SAVE);
++    let Some(&store) = stores.next() else {
++        return false;
++    };
++    let slot = ((store >> 10) & 4095) * 8;
++    let size = (words[0] >> 10) & 4095;
++    if stores.next().is_some()
++        || words[0] & 0xffc0_03ff != 0xd100_03ff
++        || size % 16 != 0
++        || slot + 8 > size
++    {
++        return false;
++    }
++
++    // One fixed frame. Contiguous STP D/D or X/X saves above the slot,
++    // ending with FP/LR. No branch can enter or repeat this prologue.
++    let mut body = 1;
++    let mut end = slot + 8;
++    let mut restores = BTreeSet::new();
++    loop {
++        let Some(&w) = words.get(body) else {
++            return false;
++        };
++        let offset = ((w >> 15) & 127) * 8;
++        if incoming[body] != [body - 1]
++            || !matches!(w & 0xffc0_03e0, 0xa900_03e0 | 0x6d00_03e0)
++            || offset < end
++            || offset + 16 > size
++        {
++            return false;
++        }
++        let pair = [w & 31, (w >> 10) & 31];
++        if pair[0] == pair[1]
++            || (w >> 26) & 1 == 0 && pair != [29, 30] && !pair.iter().all(|r| (19..=28).contains(r))
++        {
++            return false;
++        }
++        restores.insert(w | LOAD);
++        end = offset + 16;
++        body += 1;
++        if w & 0xffc0_7fff == 0xa900_7bfd {
++            break;
++        }
++    }
++    if words.get(body) == Some(&(0x9100_03fd | ((end - 16) << 10))) {
++        if incoming[body] != [body - 1] {
++            return false;
++        }
++        body += 1;
++    }
++
++    // Validate each epilogue backwards. Allow result preparation between
++    // restores, but no side entry, call or change of SP, LR or X4.
++    let mut exits = BTreeSet::new();
++    for (i, &w) in words.iter().enumerate() {
++        if i != branch && w != 0xd65f_03c0 {
++            continue;
++        }
++        if i <= body || incoming[i] != [i - 1] || words[i - 1] != (words[0] ^ 0x4000_0000) {
++            return false;
++        }
++        exits.insert(i - 1);
++        let mut pending = restores.clone();
++        let mut at = i - 1;
++        while !pending.is_empty() {
++            if at <= body || incoming[at] != [at - 1] {
++                return false;
++            }
++            at -= 1;
++            let op = words[at];
++            // MOV X0,Xn or AND W1,Wn,#imm prepares callback arguments.
++            let argument = op & 0xffe0_ffff == 0xaa00_03e0 || op & 0xff80_001f == 0x1200_0001;
++            if !pending.remove(&op) && !argument {
++                return false;
++            }
++            if nodes[at].killed.contains(&4) {
++                return false;
++            }
++            exits.insert(at);
++        }
++    }
++
++    // Explore the finite product of the CFG and the callback state. A
++    // backedge carrying a different state must be checked all over again.
++    #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++    enum Source {
++        Entry,
++        Saved,
++        Clobbered,
++        Reloaded,
++    }
++    use Source::*;
++    let mut seen = BTreeSet::new();
++    let mut work = vec![(body, Entry)];
++    while let Some((at, mut source)) = work.pop() {
++        if at < body || at >= words.len() {
++            return false;
++        }
++        if !seen.insert((at, source)) {
++            continue;
++        }
++        let w = words[at];
++        if at == branch {
++            if source == Clobbered {
++                return false;
++            }
++        } else if exits.contains(&at) {
++            // Checked above.
++        } else if w == store && source == Entry {
++            source = Saved;
++        } else if w == (store | LOAD) && source != Entry {
++            if source == Clobbered {
++                source = Reloaded;
++            }
++        } else if w & 0xfc00_0000 == 0x9400_0000 {
++            if sext(w & 0x03ff_ffff, 26) != -(at as i64) || !matches!(source, Saved | Reloaded) {
++                return false;
++            }
++            source = Clobbered;
++        } else {
++            // No other stores, escapes of a frame address, implicit
++            // writeback or calls. Only plain loads from outside the frame
++            // and the table read can access memory here.
++            let memory = w & 0x0a00_0000 == 0x0800_0000;
++            let load = matches!(w & 0xffc0_0000,
++                0xb940_0000 | 0xf940_0000 | 0xbd40_0000 | 0xb980_0000)
++                || w & 0xffe0_0c00 == 0xb880_0000 // LDURSW
++                || w & 0xffe0_fc00 == 0xb8a0_7800 // LDRSW indexed
++                || w & 0xffc0_0000 == 0x2940_0000 && (w >> 10) & 31 != 4; // LDP W
++            if memory && !load
++                || nodes[at].mentions_frame
++                || writes(w, &nodes[at], 4)
++                || nodes[at].killed.contains(&30)
++                || w & 0xfe00_0000 == 0xd400_0000 && w != 0xd503_201f // system except NOP
++                || w & 0xffff_fc1f == 0xd63f_0000
++                || w & 0xffff_fc1f == 0xd61f_0000 && nodes[at].successors.is_empty()
++            {
++                return false;
++            }
++        }
++        work.extend(nodes[at].successors.iter().map(|&next| (next, source)));
++    }
++    seen.contains(&(branch, Entry))
++        && seen.contains(&(branch, Reloaded))
++        && (body..words.len()).all(|i| {
++            [Entry, Saved, Clobbered, Reloaded]
++                .iter()
++                .any(|&s| seen.contains(&(i, s)))
++        })
++}
++
+ /// Marks proven tail calls as exits. Returns whether anything changed.
+ pub(super) fn resolve(original: &[u32], rebuilt: &[u32], nodes: &mut [FlowNode]) -> bool {
+     let candidates: Vec<usize> = (0..nodes.len())
+@@ -352,11 +522,17 @@ pub(super) fn resolve(original: &[u32], rebuilt: &[u32], nodes: &mut [FlowNode])
+                 .as_ref()
+                 .map_or(false, |f| f.sp == Some(0) && f.lr)
+         };
+-        if ok(&left[n])
+-            && ok(&right[n])
+-            && plain_source(original, nodes, n)
+-            && plain_source(rebuilt, nodes, n)
+-        {
++        // Do not let a replaced fast path fall back to the unrelated
++        // "plain load or move" rule for a spilled fifth argument.
++        let spilled = |code: &[u32]| {
++            code[n] == 0xd61f_0080 && code.iter().any(|w| w & 0xffc0_03ff == 0xf900_03e4)
++        };
++        let source = if spilled(original) || spilled(rebuilt) {
++            incoming_callback
++        } else {
++            plain_source
++        };
++        if ok(&left[n]) && ok(&right[n]) && source(original, nodes, n) && source(rebuilt, nodes, n) {
+             nodes[n].unknown_successors = false;
+             nodes[n].successors.clear();
+             changed = true;

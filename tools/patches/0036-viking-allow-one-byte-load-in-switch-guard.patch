@@ -1,0 +1,29 @@
+diff --git a/viking/src/jump_tables.rs b/viking/src/jump_tables.rs
+index 46cdc61..dbaaffe 100644
+--- a/viking/src/jump_tables.rs
++++ b/viking/src/jump_tables.rs
+@@ -897,10 +897,22 @@ fn prove(
+         };
+         let mut between = vec![cmp_at];
+         let mut blocked = false;
++        let mut byte_load = false;
+         for _ in 0..16 {
+             let passes = passes_flags(code[cmp_at]);
+-            if !passes && !keeps_flags(code[cmp_at]) {
+-                break;
++            let word = code[cmp_at];
++            if !passes && !keeps_flags(word) {
++                // One LDRB Wt,[Xn,#imm12] preserves NZCV. Require the full
++                // register kill used by both step() and Copies::step() below.
++                // Keep this exception local to the jump-table guard walk.
++                if byte_load
++                    || word & 0xffc0_0000 != 0x3940_0000
++                    || (word >> 5) & 31 == 31
++                    || !nodes[cmp_at].killed.contains(&((word & 31) as u8))
++                {
++                    break;
++                }
++                byte_load = true;
+             }
+             // Require the CMP on every entry to the store, including after
+             // the tentative jump-table edges have been added.
