@@ -580,3 +580,74 @@
 
    EVT VT = N->getValueType(0);
    EVT NarrowVT = N->getOperand(0)->getValueType(0);
+--- a/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
++++ b/lib/CodeGen/SelectionDAG/DAGCombiner.cpp
+@@ -85,6 +85,14 @@
+       "experiment-disable-o0-indexed-loads", cl::Hidden, cl::init(false),
+       cl::desc("Disable only O0 indexed-load formation"));
+
++  static cl::opt<bool> ExperimentDisableO0StoreChain(
++      "experiment-disable-o0-store-chain", cl::Hidden, cl::init(false),
++      cl::desc("Disable only the O0 store better-chain rewrite"));
++
++  static cl::opt<bool> ExperimentKeepO0SharedTrunc(
++      "experiment-keep-o0-shared-trunc", cl::Hidden, cl::init(false),
++      cl::desc("Do not fold a truncate of a shared load into an O0 store"));
++
+   static cl::opt<bool> ExperimentDisableO0LoadChain(
+       "experiment-disable-o0-load-chain", cl::Hidden, cl::init(false),
+       cl::desc("Disable only the O0 load better-chain rewrite"));
+@@ -13322,7 +13330,8 @@
+   if (ST->isUnindexed()) {
+     // Walk up chain skipping non-aliasing memory nodes, on this store and any
+     // adjacent stores.
+-    if (findBetterNeighborChains(ST)) {
++    if (!(ExperimentDisableO0StoreChain && OptLevel == CodeGenOpt::None) &&
++        findBetterNeighborChains(ST)) {
+       // replaceStoreChain uses CombineTo, which handled all of the worklist
+       // manipulation. Return the original node to not do anything else.
+       return SDValue(ST, 0);
+@@ -13403,7 +13412,10 @@
+   if ((Value.getOpcode() == ISD::FP_ROUND || Value.getOpcode() == ISD::TRUNCATE)
+       && Value.getNode()->hasOneUse() && ST->isUnindexed() &&
+       TLI.isTruncStoreLegal(Value.getOperand(0).getValueType(),
+-                            ST->getMemoryVT())) {
++                            ST->getMemoryVT()) &&
++      !(ExperimentKeepO0SharedTrunc && OptLevel == CodeGenOpt::None &&
++        isa<LoadSDNode>(Value.getOperand(0)) &&
++        !Value.getOperand(0).hasOneUse())) {
+     // Experiment: preserve a pre-legalization truncate(load) long enough for
+     // visitTRUNCATE's existing ReduceLoadWidth legality checks and rewrite.
+     // Do not construct a narrower load here. If that fold is not legal or
+--- a/lib/CodeGen/SelectionDAG/SelectionDAG.cpp
++++ b/lib/CodeGen/SelectionDAG/SelectionDAG.cpp
+@@ -51,6 +51,7 @@
+ #include "llvm/IR/Value.h"
+ #include "llvm/Support/Casting.h"
+ #include "llvm/Support/CodeGen.h"
++#include "llvm/Support/CommandLine.h"
+ #include "llvm/Support/Compiler.h"
+ #include "llvm/Support/Debug.h"
+ #include "llvm/Support/ErrorHandling.h"
+@@ -5224,6 +5225,10 @@
+   }
+ }
+
++static cl::opt<bool> ExperimentVoidMemcpyLibcall(
++    "experiment-void-memcpy-libcall", cl::Hidden, cl::init(false),
++    cl::desc("Give the memcpy call made for a struct copy no result"));
++
+ SDValue SelectionDAG::getMemcpy(SDValue Chain, const SDLoc &dl, SDValue Dst,
+                                 SDValue Src, SDValue Size, unsigned Align,
+                                 bool isVol, bool AlwaysInline, bool isTailCall,
+@@ -5286,7 +5291,9 @@
+   CLI.setDebugLoc(dl)
+       .setChain(Chain)
+       .setLibCallee(TLI->getLibcallCallingConv(RTLIB::MEMCPY),
+-                    Dst.getValueType().getTypeForEVT(*getContext()),
++                    ExperimentVoidMemcpyLibcall
++                        ? Type::getVoidTy(*getContext())
++                        : Dst.getValueType().getTypeForEVT(*getContext()),
+                     getExternalSymbol(TLI->getLibcallName(RTLIB::MEMCPY),
+                                       TLI->getPointerTy(getDataLayout())),
+                     std::move(Args))

@@ -74,6 +74,15 @@ does not fold a 32-bit value's zero extension into an add when the extension is 
 followed by a sign extension into one bitfield extract
 (`-aarch64-experiment-no-sext-shift-extract` keeps both).
 
+Three more switches concern stores. LLVM 5.0.1 runs neighbouring stores that do not
+overlap in parallel even at `-O0` (`-experiment-disable-o0-store-chain` keeps them in
+order). It folds the narrowing of a loaded value into the store when that value is also
+used elsewhere (`-experiment-keep-o0-shared-trunc` keeps it separate). It gives the
+`memcpy` call that it makes for a struct copy a result
+(`-experiment-void-memcpy-libcall` gives it none). LibTom's own `memcpy` calls do keep
+their result in the original, so they were real calls: LibTom is built with
+`-fno-builtin`.
+
 The remaining `libtom_flags` switch off optimizations newer than LLVM 3.8. LibTom
 also needs the older clang front end, which evaluates an array index before its
 base. `libtom_frontend` in `config.json` pins the official clang 3.8.1 release for
