@@ -477,6 +477,20 @@ rebuilt address in every function that passes, and also have at least one of:
 - zero-filled, file-local data that only its own file's start-up function refers to in the
   original.
 
+One more case, added later, covers data that a single function uses, such as a static local variable.
+Nothing else can confirm such a name. But no other code reads or writes the variable either, so a wrong
+choice could only give a private variable another name. All of these must hold:
+
+- only that function uses it in the original, and only the same function does in the linked build;
+- both have the same size and starting contents, and hold no pointer. The original has no recorded
+  size, so the size of the rebuilt one is compared;
+- the function matches otherwise, and this is the only address it leaves unverified. With two, nothing
+  tells which is which, so both stay unverified.
+
+`tools/private_data.py` checks this. It follows the addresses a function forms along every path,
+through calls, indirect jumps and pointers the code loads. When it is not sure, it counts a use. It
+cannot see a use through an index from another object. The wrong-reference trials must still pass.
+
 Tried on addresses that already had a name, the first three gave the recorded variable 5,659
 times out of 5,659. The fourth agreed 3,252 times out of 3,259. Five of the seven others were
 another spelling of the same name and one is `__dso_handle`. The last was an error in the table:
