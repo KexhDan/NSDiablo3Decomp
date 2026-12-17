@@ -1195,7 +1195,7 @@ bdBool bdSocketRouter::tryDecryptPacket(void * data,
     }
     return found;
 }
-// NON_MATCHING: 1580 bytes in both, different layout; the original keeps the 1259 getAddrHandle temporary in its own stack slot (frame 0x5c0 vs 0x5b0) and places the iterator-advance block before the migration code; tried 756 combinations of loop order, found placement, verified spelling and handle comparison.
+
 bdBool bdSocketRouter::tryToFindConnection(void * data,
     const bdUInt & size,
     const bdSecurityID & secID,
@@ -1208,9 +1208,8 @@ bdBool bdSocketRouter::tryToFindConnection(void * data,
     bdHashMap<bdEndpoint, bdDTLSAssociation *, bdEndpointHashingClass>::Iterator iterator = m_dtls.getIterator();
     bdBool found = false;
 
-    while (!found && iterator)
+    while (iterator && !found)
     {
-
         bdEndpoint key = m_dtls.getKey(iterator);
 
         bdDTLSAssociation * dtls = m_dtls.getValue(iterator);
@@ -1225,84 +1224,66 @@ bdBool bdSocketRouter::tryToFindConnection(void * data,
             if (dtlsAddrHandle.notNull())
             {
                 dtlsRealAddr = dtlsAddrHandle->getRealAddr();
-            } }
-        // Inference: no dtls test here: 1230:71 (bdAddr ==) and 1230:84 (&&) columns fit only this spelling; a null dtls leaves dtlsAddrHandle null.
+            }
+        }
+
+        // A null association leaves dtlsAddrHandle null.
         bdBool verifiedRealAddr = dtlsAddrHandle.notNull() && (dtlsRealAddr == realAddr) &&
             (!checkSecID || key.getSecID() == secID);
 
-
-
         if (verifiedRealAddr)
         {
-
-
-
             bdInt returnVal = dtls->receiveFrom(realAddr, data, val, addrHandle, data, size);
-
 
             if (returnVal >= 0 || returnVal == BD_NET_WOULD_BLOCK)
             {
-                // Inference: successful receive sets found; original +0x574 materializes true after migration handling.
                 found = true;
                 val = returnVal;
+            }
 
-
-
-
-
-
-
-
-
-
-                if (dtlsAddrHandle !=
-                    dtls->getAddrHandle()) {
-
-                    if (!dtls->getAddrHandle().isNull())
+            // Inference: the handle change test is a separate guard after receive
+            // succeeds. The temporary is released before the next handle query.
+            if (found &&
+                dtls->getAddrHandle() != dtlsAddrHandle)
+            {
+                if (!dtls->getAddrHandle().isNull())
+                {
+                    bdAddrHandleRef newDtlsHandle = dtls->getAddrHandle();
+                    bdEndpoint newEndpoint(newDtlsHandle->m_endpoint.getCommonAddr(),
+                        newDtlsHandle->m_endpoint.getSecID());
+                    if (!(newEndpoint == key))
                     {
-                        bdAddrHandleRef newDtlsHandle = dtls->getAddrHandle();
-                        bdEndpoint newEndpoint(newDtlsHandle->m_endpoint.getCommonAddr(),
-                            newDtlsHandle->m_endpoint.getSecID());
-                        if (!(newEndpoint == key))
+                        bdNChar8 oldPublicAddrBuf[64];
+                        bdNChar8 newPublicAddrBuf[64];
+                        dtlsAddrHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(oldPublicAddrBuf, sizeof(oldPublicAddrBuf));
+                        newDtlsHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(newPublicAddrBuf, sizeof(newPublicAddrBuf));
+                        bdUseVAArgs(oldPublicAddrBuf, newPublicAddrBuf);
+
+                        const bdBool removed = m_dtls.remove(key);
+
+                        const bdBool added = m_dtls.put(newEndpoint, dtls);
+                        if (!added)
                         {
-                            bdNChar8 oldPublicAddrBuf[64];
-                            bdNChar8 newPublicAddrBuf[64];
-                            dtlsAddrHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(oldPublicAddrBuf, sizeof(oldPublicAddrBuf));
-                            newDtlsHandle->m_endpoint.getCommonAddr()->getPublicAddr().toString(newPublicAddrBuf, sizeof(newPublicAddrBuf));
-                            bdUseVAArgs(oldPublicAddrBuf, newPublicAddrBuf);
+                            bdNChar8 commonAddrString[1024];
+                            bdCommonAddrInfo::getInfo(newEndpoint.getCommonAddr(), commonAddrString, sizeof(commonAddrString));
 
-                            const bdBool removed = m_dtls.remove(key);
+                            bdNChar8 secIDString[18];
+                            bdSecurityInfo::toString(newEndpoint.getSecID(), secIDString, sizeof(secIDString));
 
+                            bdUseVAArgs(secIDString);
 
+                            bdUseVAArgs(commonAddrString);
 
-                            const bdBool added = m_dtls.put(newEndpoint, dtls);
-                            if (!added)
+                            if (removed)
                             {
-                                bdNChar8 commonAddrString[1024];
-                                bdCommonAddrInfo::getInfo(newEndpoint.getCommonAddr(), commonAddrString, sizeof(commonAddrString));
-
-
-                                bdNChar8 secIDString[18];
-                                bdSecurityInfo::toString(newEndpoint.getSecID(), secIDString, sizeof(secIDString));
-
-
-                                bdUseVAArgs(secIDString);
-
-                                bdUseVAArgs(commonAddrString);
-
-                                if (removed)
-                                {
-                                    delete dtls;
-                                }
+                                delete dtls;
                             }
                         }
                     }
-
-                    else
-                    {
-
-                        bdUseVAArgs();
-                    }
+                }
+                else
+                {
+                    bdUseVAArgs();
                 }
             }
         }
