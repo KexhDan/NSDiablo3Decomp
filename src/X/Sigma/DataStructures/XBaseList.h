@@ -870,12 +870,12 @@ TYPE& XBaseList<TYPE, ARG_TYPE, NODE_ALLOCATOR>::sGetNext(POS& pos) {
 
 template <typename TYPE, typename ARG_TYPE, typename NODE_ALLOCATOR>
 POS XBaseList<TYPE, ARG_TYPE, NODE_ALLOCATOR>::Find(ARG_TYPE tData) const {
-    for (XBaseListNodeType* pNode = m_pHead; pNode != NULL; pNode = pNode->m_pNext) {
+    XBaseListNodeType* pNode;
+    for (pNode = m_pHead; pNode != NULL; pNode = pNode->m_pNext) {
         if (tData == pNode->m_tData) {
             return (POS)pNode;
         }
     }
-
     return NULL;
 }
 

@@ -505,15 +505,15 @@ void GamePerfCtrDelete(
     XMemoryAllocatorInterface* ptMemoryInterface)
 {
     GamePerfGlobals* ptGamePerfGlobals = gtSigmaGlobals.ptGamePerfGlobals;
+    PerfCtrList& tPerfCtrList = ptGamePerfGlobals->tPerfCtrList;
     PerfCtrData& tPerfCtrData = *(PerfCtrData*)pos;
-
 
     if (tPerfCtrData.dwParentRef != 0)
     {
-        POS posChild = ptGamePerfGlobals->tPerfCtrList.GetHeadPosition();
+        POS posChild = tPerfCtrList.GetHeadPosition();
         while (posChild != NULL)
         {
-            PerfCtrData& tPerfCtrChild = ptGamePerfGlobals->tPerfCtrList.GetNext(posChild);
+            PerfCtrData& tPerfCtrChild = tPerfCtrList.GetNext(posChild);
             if (tPerfCtrChild.posMyParent == pos)
             {
                 tPerfCtrChild.posMyParent = tPerfCtrData.posMyParent;
@@ -563,7 +563,7 @@ void GamePerfCtrDelete(
         ptGamePerfGlobals->tPerfCtrStack.RemoveAt(posStack);
     }
 
-    ptGamePerfGlobals->tPerfCtrList.RemoveAt(pos);
+    tPerfCtrList.RemoveAt(pos);
 
 
 }
