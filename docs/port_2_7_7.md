@@ -367,6 +367,37 @@ were relabelled from their call structure).
   GizmoOperate's new gizmo types, `sub_71004b8900` (needs its own file, unassigned range
   0x4b8080..0x4b9958; its matching body is in `build/agents/integrator.md`).
 
+## Three unassigned DemonWare initializers
+
+These 144-byte functions initialize local network addresses. The table uses module offsets
+and zero-based indices into the original 2.7.7 `.init_array`. The last column lists hypotheses.
+
+| Function | Index | First variable | Surrounding source files in text order | Possible owner |
+|---|---:|---|---|---|
+| `bf3ab0` | 345 | `1aa0398` | bdContentStreaming, bdTencentResponse | bdContentStreamingBase |
+| `bf71e0` | 348 | `1aa03f8` | bdChannelMember, bdContextUserStorageFileInfo | bdFileMetaData |
+| `bf86c0` | 349 | `1aa0418` | bdProtobufHelper, bdEventLog | bdSummaryMetaHandler |
+
+The 2.6.2 class layout explains this guess. `bdContentStreaming` derives from
+`bdContentStreamingBase`, which contains `m_fileMetaData` before `m_summaryMeta`.
+Member order does not determine which object the linker pulled in first. Even the
+known initializers changed order between versions.
+
+In 2.7.7, slots 344 through 350 run bdContentStreaming, the first unknown, bdUno,
+bdTags, the other two unknowns and bdABTesting. Their variable blocks start at
+`1aa0378` and advance by `0x20` in that same order. All seven begin with 28 zero
+bytes and no relocations. The rebuilt link puts the three proposed files together
+immediately after bdContentStreaming. The first gap agrees, but the distance from
+the first unknown to bdUno is `0x20` in the original and `0xc0` for the proposed
+owner in the rebuild. The later pair does not follow bdTags in the rebuild.
+
+In isolated inventories all six permutations passed the linked comparison when the
+three file-qualified address labels per function moved with the proposed owners.
+That test demonstrates the ambiguity. The [private start-up data rule](checker_policy.md#naming-an-unverified-address)
+can identify variables once the file is known. Using those same variables to pick
+the file would be circular. Keep the three entries unnamed until independent evidence
+distinguishes them.
+
 ## Accepted limits (same as 2.6.2)
 
 The port keeps the 2.6.2 policy for code that cannot or should not match:
