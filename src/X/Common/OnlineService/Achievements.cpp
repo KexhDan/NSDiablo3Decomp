@@ -256,20 +256,31 @@ BOOL Achievements::IsAchievementHardcoreByCriteria(AchievementId idAchievement) 
     }
     return FALSE;
 }
-// NON_MATCHING: 216/220 bytes. The two partition paths and stack key match in the caller,
-// but the standalone lookup shares the table pointer move across the two cycle lengths.
+// Inference: the original control flow is not known. The base record's code sits after the return and
+// jumps back to the shared lookup, which gives the original block order.
 AchievementId Achievements::GetSeasonJourneyRankSeriesTail(uint32 nAchievementSet, uint32 nSeasonId) const
 {
+    AchievementId idSeriesTail = INVALID_ACHIEVEMENT_ID;
+    AchievementsEngine::AchievementsStaticData * ptStaticData;
     if (!nSeasonId)
-        return INVALID_ACHIEVEMENT_ID;
-    AchievementsEngine::AchievementsStaticData * ptStaticData = GetStaticDataFile();
+        goto done;
+
     if (nAchievementSet)
-        ++ptStaticData;
-    uint32 seasonPartition = GetSeasonDataPartition(nSeasonId);
-    AchievementsEngine::SeasonJourneyRankTailsMap::const_iterator it = ptStaticData->GetSeasonJourneyRankTails().find(seasonPartition);
-    if (it == ptStaticData->GetSeasonJourneyRankTails().end())
-        return INVALID_ACHIEVEMENT_ID;
-    return it->second;
+    {
+        ptStaticData = GetStaticDataFile() + 1;
+    lookup:
+        {
+            const uint32 seasonPartition = GetSeasonDataPartition(nSeasonId);
+            const AchievementsEngine::SeasonJourneyRankTailsMap & mapRankTails = ptStaticData->GetSeasonJourneyRankTails();
+            AchievementsEngine::SeasonJourneyRankTailsMap::const_iterator it = mapRankTails.find(seasonPartition);
+            idSeriesTail = it == mapRankTails.end() ? INVALID_ACHIEVEMENT_ID : it->second;
+        }
+    done:
+        return idSeriesTail;
+    }
+
+    ptStaticData = GetStaticDataFile();
+    goto lookup;
 }
 AchievementId Achievements::GetHighestEarnedSeasonJourneyAchievement(uint32 nAchievementSet, uint32 nSeasonId, const GameAccountHandle & gameAccountId, AchievementsInterface * ptAchievementsInterface)
 {
